@@ -3353,7 +3353,7 @@
     },
     "/api/v1/contacts/{contactId}/groups": {
       "get": {
-        "description": "Lists reachable active contact groups containing the contact. Group membership grants no access.",
+        "description": "Lists reachable active contact groups containing the contact, with the membership label and primary account flag. Group membership grants no access.",
         "operationId": "contacts_list_groups",
         "parameters": [
           {
@@ -15475,7 +15475,7 @@
         "x-member-access": "deny"
       },
       "get": {
-        "description": "Every group of the organization, by type, then home location, then priority. A group has a type,\na label, an optional parent and an optional home location. Filter with `type`, for example\n`contact_group` for households and client companies, or `team` for crews.\n\nThe list holds no archived group unless `include_archived` is true.\n\nA member’s or manager’s credential reads the groups whose home location it reaches and the groups granted to it. An own-records member reads only the granted ones, and a location-limited key only those at a home location in the key. Territory groups follow `territories_list`: none of these credentials reads one. Any other group answers 404.",
+        "description": "Every group of the organization, by type, then home location, then priority. A group has a type,\na label, an optional parent and an optional home location. Filter with `type`, for example\n`contact_group` for households and client companies, or `team` for crews.\n\nFilter by a name substring with `search`, a staff owner with `owner`, or archived state with `archived=only` and `include_archived=true`. List rows include parent label, member count, first member, owner ID and lifecycle stage.\n\nA member’s or manager’s credential reads the groups whose home location it reaches and the groups granted to it. An own-records member reads only the granted ones, and a location-limited key only those at a home location in the key. Territory groups follow `territories_list`: none of these credentials reads one. Any other group answers 404.",
         "operationId": "groups_list",
         "parameters": [
           {
@@ -15499,6 +15499,16 @@
               "maximum": 100,
               "default": 25,
               "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Case-insensitive substring of the group name",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
             }
           },
           {
@@ -15526,6 +15536,28 @@
               "default": false,
               "type": "boolean"
             }
+          },
+          {
+            "name": "archived",
+            "required": false,
+            "in": "query",
+            "description": "List archived groups only.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "only"
+              ]
+            }
+          },
+          {
+            "name": "owner",
+            "required": false,
+            "in": "query",
+            "description": "Only groups assigned to this staff owner.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -15550,7 +15582,7 @@
             }
           },
           "403": {
-            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `groups:read` scope; `required` names it",
+            "description": "The credential supplies an owner filter and cannot view the owner field.\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `groups:read` scope; `required` names it",
             "content": {
               "application/json": {
                 "schema": {
@@ -15630,6 +15662,16 @@
               }
             }
           },
+          "400": {
+            "description": "An account field or value is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Missing, malformed, unknown, revoked or expired API key",
             "content": {
@@ -15641,7 +15683,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `groups` power, at their locations",
+            "description": "The credential cannot edit an account field.\n\nThe key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `groups` power, at their locations",
             "content": {
               "application/json": {
                 "schema": {
@@ -15661,7 +15703,7 @@
             }
           },
           "409": {
-            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.",
+            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.\n\nAn account field or the lifecycle stage field is archived.",
             "content": {
               "application/json": {
                 "schema": {
@@ -15686,7 +15728,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Change a group’s name, home location, type label or booking flag",
+        "summary": "Change a group’s name, location, type label, booking flag, account fields or lifecycle stage",
         "tags": [
           "Groups",
           "Public API"
@@ -15700,6 +15742,10 @@
             "args": {
               "groupId": "request.groupId"
             }
+          },
+          "noUndo": {
+            "fields": "Account field values are not restored automatically.",
+            "lifecycle_stage_id": "Lifecycle stage changes are not restored automatically."
           }
         },
         "x-iris-scope": "groups:write",
@@ -15707,7 +15753,7 @@
         "x-member-access": "deny"
       },
       "get": {
-        "description": "One group by id, archived or not. A group of another organization answers 404.\nIt includes every postal code, served location id, owner contact id and outgoing link of the group,\neach list in full and in a stable order. These grant no access.\n\nA member’s or manager’s credential reads the groups whose home location it reaches and the groups granted to it. An own-records member reads only the granted ones, and a location-limited key only those at a home location in the key. Territory groups follow `territories_list`: none of these credentials reads one. Any other group answers 404.",
+        "description": "One group by id, archived or not. A group of another organization answers 404.\nIt includes every postal code, served location id, owner contact id and outgoing link of the group,\neach list in full and in a stable order. These grant no access.\nContact groups also include account fields with their sources, the staff owner ID and lifecycle stage key.\n\nA member’s or manager’s credential reads the groups whose home location it reaches and the groups granted to it. An own-records member reads only the granted ones, and a location-limited key only those at a home location in the key. Territory groups follow `territories_list`: none of these credentials reads one. Any other group answers 404.",
         "operationId": "groups_get",
         "parameters": [
           {
@@ -16197,6 +16243,16 @@
               }
             }
           },
+          "400": {
+            "description": "The membership or its dates are invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Missing, malformed, unknown, revoked or expired API key",
             "content": {
@@ -16253,6 +16309,111 @@
         ],
         "x-iris-reverse": {
           "irreversible": "Membership history cannot be restored automatically. Add a new membership after checking current and renewal rows."
+        },
+        "x-iris-scope": "groups:write",
+        "x-manager-power": "groups",
+        "x-member-access": "deny"
+      },
+      "patch": {
+        "operationId": "groups_update_member",
+        "parameters": [
+          {
+            "name": "groupId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupUpdateMemberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupMembershipUpdateResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The membership change is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `groups` power, at their locations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The current membership could not be found.\n\nNo such group in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Change a member's role or make the group their primary",
+        "tags": [
+          "Groups",
+          "Public API"
+        ],
+        "x-iris-changes": [
+          "groups"
+        ],
+        "x-iris-reverse": {
+          "irreversible": "Changing a primary account can clear another account’s primary flag."
         },
         "x-iris-scope": "groups:write",
         "x-manager-power": "groups",
@@ -16372,6 +16533,116 @@
         "x-member-access": "action"
       }
     },
+    "/api/v1/groups/owner": {
+      "put": {
+        "operationId": "groups_set_owner",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupSetAccountOwnerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupSetAccountOwnerResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Supply 1 to 100 distinct account IDs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credential cannot edit the owner field.\n\nThe key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `groups` power, at their locations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "An account is missing or out of scope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The account owner field is not configured or is archived.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The owner must be a staff record in the organization."
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Set the owner of one or more groups",
+        "tags": [
+          "Groups",
+          "Public API"
+        ],
+        "x-iris-changes": [
+          "groups"
+        ],
+        "x-iris-reverse": {
+          "irreversible": "Read and save the previous owner of each group before a bulk assignment."
+        },
+        "x-iris-scope": "groups:write",
+        "x-manager-power": "groups",
+        "x-member-access": "deny"
+      }
+    },
     "/api/v1/groups/{groupId}/members/end": {
       "post": {
         "description": "Ends the earliest current membership row only. Later renewal rows remain. A future row ended before its start is removed.",
@@ -16404,6 +16675,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GroupMembershipWriteDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The membership or its end date is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
                 }
               }
             }
@@ -17204,6 +17485,16 @@
               }
             }
           },
+          "400": {
+            "description": "The downtime dates are invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Missing, malformed, unknown, revoked or expired API key",
             "content": {
@@ -17702,6 +17993,66 @@
         },
         "x-iris-scope": "groups:write",
         "x-member-access": "deny"
+      }
+    },
+    "/api/v1/group-lifecycle-stages": {
+      "get": {
+        "operationId": "group_lifecycle_stages_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupLifecycleStageListDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not carry the `groups:read` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "List active account lifecycle stages",
+        "tags": [
+          "Groups",
+          "Public API"
+        ],
+        "x-iris-scope": "groups:read",
+        "x-member-access": "scoped"
       }
     },
     "/api/v1/sequences/capabilities": {
@@ -61884,6 +62235,12 @@
             "type": "array",
             "items": {
               "type": "object",
+              "required": [
+                "id",
+                "label",
+                "member_label",
+                "primary"
+              ],
               "properties": {
                 "id": {
                   "type": "string",
@@ -61891,6 +62248,13 @@
                 },
                 "label": {
                   "type": "string"
+                },
+                "member_label": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "primary": {
+                  "type": "boolean"
                 }
               }
             }
@@ -69110,6 +69474,16 @@
           },
           "bookable": {
             "type": "boolean"
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Account field values keyed by name. Null clears a value."
+          },
+          "lifecycle_stage_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "Lifecycle stage option key. Null clears the stage."
           }
         }
       },
@@ -69199,6 +69573,109 @@
           "label",
           "since",
           "until"
+        ]
+      },
+      "GroupUpdateMemberDto": {
+        "type": "object",
+        "properties": {
+          "member_kind": {
+            "type": "string",
+            "enum": [
+              "staff",
+              "contact"
+            ]
+          },
+          "member_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200
+          },
+          "primary": {
+            "type": "boolean",
+            "description": "Make this the primary account for a contact, or clear the flag."
+          }
+        },
+        "required": [
+          "member_kind",
+          "member_id"
+        ]
+      },
+      "GroupMembershipUpdateResultDto": {
+        "type": "object",
+        "properties": {
+          "member_kind": {
+            "type": "string",
+            "enum": [
+              "staff",
+              "contact"
+            ]
+          },
+          "member_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string",
+            "nullable": true
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "primary": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "member_kind",
+          "member_id",
+          "label",
+          "since",
+          "until",
+          "primary"
+        ]
+      },
+      "GroupSetAccountOwnerDto": {
+        "type": "object",
+        "properties": {
+          "group_ids": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "owner_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "group_ids",
+          "owner_id"
+        ]
+      },
+      "GroupSetAccountOwnerResultDto": {
+        "type": "object",
+        "properties": {
+          "updated": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "updated"
         ]
       },
       "GroupEndMemberDto": {
@@ -69523,13 +70000,118 @@
           "downtime_id"
         ]
       },
+      "GroupListItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "container",
+              "team",
+              "territory",
+              "asset",
+              "contact_group"
+            ],
+            "description": "What the group is. It never changes. A `container` holds other groups. A `team` is people who work together. A `territory` is an area the business covers. An `asset` is a thing, such as a truck or a customer’s property. A `contact_group` is a set of contacts, such as a household."
+          },
+          "label": {
+            "type": "string",
+            "description": "The group’s label: its own name, such as Rivera household"
+          },
+          "type_label_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The type label: the business name of the type, such as Household. Read the type labels with `group_type_labels_list`."
+          },
+          "parent_group_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The group this one sits under. Null at the top."
+          },
+          "home_location_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The location the group works from. A team and a territory always have one."
+          },
+          "priority": {
+            "type": "number",
+            "description": "The order among groups of one type at one home location. Lower comes first, and a tie goes to the lower id."
+          },
+          "bookable": {
+            "type": "boolean",
+            "description": "Whether a booking can reserve the group. Only a team or an asset can be bookable."
+          },
+          "needs_review": {
+            "type": "boolean",
+            "description": "True for a group a migration made that an owner has not reviewed yet"
+          },
+          "archived_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "parent_label": {
+            "type": "string",
+            "nullable": true
+          },
+          "member_count": {
+            "type": "number"
+          },
+          "first_member": {
+            "type": "string",
+            "nullable": true
+          },
+          "owner_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "lifecycle_stage_id": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "label",
+          "type_label_id",
+          "parent_group_id",
+          "home_location_id",
+          "priority",
+          "bookable",
+          "needs_review",
+          "archived_at",
+          "created_at",
+          "updated_at",
+          "parent_label",
+          "member_count",
+          "first_member",
+          "owner_id",
+          "lifecycle_stage_id"
+        ]
+      },
       "GroupPageDto": {
         "type": "object",
         "properties": {
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/GroupDto"
+              "$ref": "#/components/schemas/GroupListItemDto"
             }
           },
           "total": {
@@ -69547,6 +70129,64 @@
           "total",
           "page",
           "limit"
+        ]
+      },
+      "AccountFieldSourceDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "typed",
+              "imported",
+              "inferred"
+            ],
+            "nullable": true
+          },
+          "by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "kind",
+          "by",
+          "at"
+        ]
+      },
+      "AccountFieldDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "value": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "object"
+              }
+            ]
+          },
+          "source": {
+            "$ref": "#/components/schemas/AccountFieldSourceDto"
+          }
+        },
+        "required": [
+          "key",
+          "value",
+          "source"
         ]
       },
       "GroupPostalCodeDto": {
@@ -69648,6 +70288,21 @@
             "type": "string",
             "format": "date-time"
           },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccountFieldDto"
+            }
+          },
+          "owner_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "lifecycle_stage_id": {
+            "type": "string",
+            "nullable": true
+          },
           "postal_codes": {
             "description": "The postal codes a territory covers, by country code, then postal code",
             "type": "array",
@@ -69690,6 +70345,9 @@
           "archived_at",
           "created_at",
           "updated_at",
+          "fields",
+          "owner_id",
+          "lifecycle_stage_id",
           "postal_codes",
           "serves",
           "owners",
@@ -69733,6 +70391,11 @@
           "restricted": {
             "type": "boolean",
             "description": "This entry grants no access to the contact"
+          },
+          "reachable": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Whether a contact has a usable phone or email. Null for staff, a restricted contact, or a reader who cannot view contact endpoints. A credential that reads identity only counts only active primary endpoints."
           }
         },
         "required": [
@@ -69742,7 +70405,8 @@
           "label",
           "since",
           "until",
-          "restricted"
+          "restricted",
+          "reachable"
         ]
       },
       "GroupMemberPageDto": {
@@ -69873,6 +70537,35 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/GroupTypeLabelDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "GroupLifecycleStageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ]
+      },
+      "GroupLifecycleStageListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupLifecycleStageDto"
             }
           }
         },

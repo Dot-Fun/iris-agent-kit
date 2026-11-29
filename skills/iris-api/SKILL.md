@@ -758,7 +758,7 @@ A key carries scopes, one read and one write per noun:
 | `billing:read` | read the subscription and list the plans it can switch to |
 | `billing:write` | switch the subscription's plan and keep a subscription that is set to cancel |
 | `organizations:write` | create another organization you own |
-| `groups:read` | read groups (containers, teams, territories, assets and contact groups) and their type labels |
+| `groups:read` | Read groups, memberships, type labels and account lifecycle stages. |
 | `fields:write` | configure, archive and restore fields, and set object labels and owner fields (OWNER or ADMIN) |
 | `fields:read` | read the custom fields of each record kind and the labels of each kind |
 | `task_types:read` | read the task types with their statuses and moves, and the task templates |
@@ -1880,19 +1880,19 @@ set of contacts, such as a household or a client company.
 1. Call `group_type_labels_list` to learn the names the business uses for each type, such as
    Household. Use those names when you talk to the user.
 2. Call `groups_list`, with `type` to read one type only, for example `team` for crews. Groups
-   come by type, then home location, then priority. A lower `priority` comes first.
+   come by type, then home location, then priority. A lower `priority` comes first. Use `search` to find part of a name.
 3. Call `groups_get` with a `groupId` for one group. `parent_group_id` names the group it sits
    under, and `type_label_id` names its label. It also returns postal codes, served location ids,
-   owner contact ids and outgoing links. Each list comes in full, so there is no page to fetch.
+   owner contact IDs and outgoing links. Contact groups include standard fields with their sources, the staff owner ID and the lifecycle stage key.
 4. Call `groups_list_members` for staff or contacts. A membership is current while `until` is null,
    or later than both now and `since`. `include_ended=true` adds the ended ones. A restricted contact has no name or
-   role label. The group grants no access to that contact.
+   role label. `reachable` shows whether the contact has a usable phone or email. It is null when the credential cannot view contact endpoints, and a credential that reads identity only counts only active primary endpoints. The group grants no access to that contact.
 
 A member's or manager's credential reads the groups whose home location it reaches and the groups
 granted to it. An own-records member reads only the granted ones, and a location-limited key only
 those at a home location in the key. None of them reads a territory group. Any other group answers
-404: do not retry, because an owner or admin must grant it. A list holds no archived group unless
-you send `include_archived=true`. Nothing writes groups through the API yet.
+404: do not retry, because an owner or admin must grant it. A list excludes archived groups by default.
+Send `include_archived=true` to include them, or `archived=only` to list only archived groups.
 
 ### 46. Read the task types and their statuses
 
@@ -2470,6 +2470,14 @@ These four writes require `contacts:write`. A manager needs the contacts power a
 6. Use `groups_set_priority_order` with every id of the target group's type and home location, in order.
 7. Use `groups_archive` and `groups_restore` to retain or recover the group. An archive keeps its history.
 8. Read `groups_get` and `groups_list_members` to verify the result.
+
+For account records, use these operations.
+
+1. Read active stage keys with `group_lifecycle_stages_list`.
+2. Send fields or a lifecycle stage key through `groups_update`. Pass the last `updated_at` as the `expected_updated_at` query parameter. Null clears a value.
+3. Assign a staff owner with `groups_set_owner` and up to 100 account IDs. Null clears the owner.
+4. Change a role label or mark a contact's primary account with `groups_update_member`.
+5. Check the result with `groups_get` or `contacts_list_groups`.
 
 Asset availability: use `groups_list_downtime` (action `group.list`) to inspect an asset, `groups_add_downtime` to block
 new bookings for a time range, and `groups_end_downtime` with its downtime id to clear the block.

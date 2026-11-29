@@ -3266,6 +3266,12 @@ Change a field of a form
 
 ## Groups
 
+### group_lifecycle_stages_list
+
+`GET /api/v1/group-lifecycle-stages`. Scope: `groups:read`. Member: `scoped`.
+
+List active account lifecycle stages
+
 ### group_type_labels_archive
 
 `POST /api/v1/group-type-labels/{labelId}/archive`. Scope: `groups:write`. Member: `deny`. Confirm: required. Changes: `groups`.
@@ -3384,8 +3390,11 @@ List the business’s groups: containers, teams, territories, assets and contact
 
 - `page` (query, number): 1-based page number
 - `limit` (query, number): Page size (capped at 100)
+- `search` (query, string): Case-insensitive substring of the group name
 - `type` (query, string, one of `container`, `team`, `territory`, `asset`, `contact_group`): Only groups of this type
 - `include_archived` (query, boolean): Also list archived rows. An archived row keeps its id, and nothing it names is cancelled.
+- `archived` (query, string, one of `only`): List archived groups only.
+- `owner` (query, string uuid): Only groups assigned to this staff owner.
 
 ### groups_list_downtime
 
@@ -3438,6 +3447,15 @@ Replace all links of a group
   - `to_group_id` (body, string uuid, required)
   - `link_kind` (body, string, required, one of `serves_territory`, `uses_asset`)
 
+### groups_set_owner
+
+`PUT /api/v1/groups/owner`. Scope: `groups:write`. Member: `deny`. Manager power: `groups`. Changes: `groups`.
+
+Set the owner of one or more groups
+
+- `group_ids` (body, array of string uuid, required)
+- `owner_id` (body, string uuid, required)
+
 ### groups_set_owners
 
 `PUT /api/v1/groups/{groupId}/owners`. Scope: `groups:write`. Member: `deny`. Manager power: `groups`. Changes: `groups`.
@@ -3483,7 +3501,7 @@ Replace all serves of a group
 
 `PATCH /api/v1/groups/{groupId}`. Scope: `groups:write`. Member: `deny`. Manager power: `groups`. Changes: `groups`.
 
-Change a group’s name, home location, type label or booking flag
+Change a group’s name, location, type label, booking flag, account fields or lifecycle stage
 
 - `groupId` (path, string uuid, required)
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
@@ -3491,6 +3509,20 @@ Change a group’s name, home location, type label or booking flag
 - `home_location_id` (body, string uuid)
 - `type_label_id` (body, string uuid)
 - `bookable` (body, boolean)
+- `fields` (body, object): Account field values keyed by name. Null clears a value.
+- `lifecycle_stage_id` (body, string): Lifecycle stage option key. Null clears the stage.
+
+### groups_update_member
+
+`PATCH /api/v1/groups/{groupId}/members`. Scope: `groups:write`. Member: `deny`. Manager power: `groups`. Changes: `groups`.
+
+Change a member's role or make the group their primary
+
+- `groupId` (path, string uuid, required)
+- `member_kind` (body, string, required, one of `staff`, `contact`)
+- `member_id` (body, string uuid, required)
+- `label` (body, string)
+- `primary` (body, boolean): Make this the primary account for a contact, or clear the flag.
 
 ## Integrations
 
