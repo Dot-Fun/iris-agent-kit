@@ -1902,6 +1902,211 @@
         "x-member-access": "action"
       }
     },
+    "/api/v1/contacts/{contactId}/merges": {
+      "get": {
+        "description": "Returns the merge history for the kept contact, newest first. Includes counts and references for accessible rows the merge moved to the kept contact. The counts exclude moved addresses and sequence enrollments.",
+        "operationId": "contacts_list_merges",
+        "parameters": [
+          {
+            "name": "contactId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactMergeHistoryDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `contacts:read` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such contact in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "List the merges into a contact",
+        "tags": [
+          "Contacts",
+          "Public API"
+        ],
+        "x-iris-action": "contact.view",
+        "x-iris-scope": "contacts:read",
+        "x-member-access": "action"
+      }
+    },
+    "/api/v1/contacts/{contactId}/timeline": {
+      "get": {
+        "description": "Returns contact activity with stable cursors, per-kind counts, upcoming bookings and pending approvals. Recurring bookings expand over the next 92 days. One-off future bookings have no date window. Cancellations are omitted. History lists each stored event once, including cancelled events. Notes require the contact notes view grant and contacts.details. Calls require calls:read and calls.view. Texts and email require conversations:read and conversations.view. Bookings require appointments:read and appointment.list. Stage changes require changes:read and the stage field view grant. Payments and their amounts require payments:read. Approvals require approvals:read. Kinds outside the credential’s access are omitted throughout the response.",
+        "operationId": "contacts_list_timeline",
+        "parameters": [
+          {
+            "name": "contactId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "call",
+                "text",
+                "email",
+                "booking",
+                "note",
+                "stage_change",
+                "money",
+                "approval"
+              ]
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor returned as next_cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactTimelineDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid kind, cursor or limit"
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `contacts:read` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such contact in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "List a contact's activity in time order",
+        "tags": [
+          "Contacts",
+          "Public API"
+        ],
+        "x-iris-action": "contact.view",
+        "x-iris-scope": "contacts:read",
+        "x-member-access": "action"
+      }
+    },
     "/api/v1/contacts/{contactId}": {
       "get": {
         "description": "The contact with its pipeline stage, tags, custom fields, relationships, number of notes and location ids.\nThe relationships map holds target ids by catalog field key. Contact targets resolve through merges.\nA MEMBER, and a MANAGER without the contacts power, get its `id`, `name`, `email` and `phone` only.\nA MEMBER at the own-records level gets only the clients of their own appointments (404 otherwise).\nexternal_sync keeps token-loss outages as disconnected with their last sync time. Retired bindings are omitted.",
@@ -4045,7 +4250,7 @@
     },
     "/api/v1/contacts/{contactId}/notes": {
       "post": {
-        "description": "Stores the note with source `api`. Its author is the user the credential acts for: the user who granted an OAuth client, or a personal key’s owner. A note added with an organization key has no author. `contacts_list_notes` lists it. Notes cannot be edited or deleted.",
+        "description": "Stores the note with source `api`. Its author is the user the credential acts for: the user who granted an OAuth client, or a personal key’s owner. A note added with an organization key has no author. `contacts_list_notes` lists it. To reverse it, call `contacts_delete_note` with the returned note id and confirm the deletion. Adding or deleting a note leaves the contact’s `updated_at` unchanged.",
         "operationId": "contacts_add_note",
         "parameters": [
           {
@@ -4156,7 +4361,20 @@
         ],
         "x-iris-idempotent": true,
         "x-iris-reverse": {
-          "irreversible": "Contact notes cannot be deleted."
+          "operation": "contacts_delete_note",
+          "args": {
+            "contactId": "request.contactId",
+            "noteId": "response.id"
+          },
+          "record": {
+            "operation": "contacts_list_notes",
+            "args": {
+              "contactId": "request.contactId"
+            },
+            "watch": [
+              "items"
+            ]
+          }
         },
         "x-iris-scope": "contacts:write",
         "x-member-access": "action"
@@ -4265,6 +4483,117 @@
         ],
         "x-iris-action": "contacts.details",
         "x-iris-scope": "contacts:read",
+        "x-member-access": "action"
+      }
+    },
+    "/api/v1/contacts/{contactId}/notes/{noteId}": {
+      "delete": {
+        "description": "Deletes one organization-shared note on the contact. A note at another location cannot be deleted. The optional `expected_updated_at` checks the contact’s `updated_at`. Adding or deleting a note leaves that timestamp unchanged.",
+        "operationId": "contacts_delete_note",
+        "parameters": [
+          {
+            "name": "contactId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "noteId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "expected_updated_at",
+            "required": false,
+            "in": "query",
+            "description": "The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Note deleted"
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `contacts:write` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such contact in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Delete a note on a contact",
+        "tags": [
+          "Contacts",
+          "Public API"
+        ],
+        "x-iris-action": "contact.edit",
+        "x-iris-changes": [
+          "contacts"
+        ],
+        "x-iris-confirm": true,
+        "x-iris-reverse": {
+          "irreversible": "The deleted note cannot be restored."
+        },
+        "x-iris-scope": "contacts:write",
         "x-member-access": "action"
       }
     },
@@ -60703,6 +61032,252 @@
           "total",
           "page",
           "limit"
+        ]
+      },
+      "ContactMergeMovedCountsDto": {
+        "type": "object",
+        "properties": {
+          "calls": {
+            "type": "number"
+          },
+          "texts": {
+            "type": "number"
+          },
+          "emails": {
+            "type": "number"
+          },
+          "notes": {
+            "type": "number"
+          },
+          "other": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "calls",
+          "texts",
+          "emails",
+          "notes",
+          "other"
+        ]
+      },
+      "ContactMergeMovedRowDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "interaction",
+              "sms_message",
+              "email_message",
+              "note"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ]
+      },
+      "ContactMergeHistoryItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from_contact_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "moved": {
+            "$ref": "#/components/schemas/ContactMergeMovedCountsDto"
+          },
+          "moved_rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContactMergeMovedRowDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "from_contact_id",
+          "from_name",
+          "at",
+          "moved",
+          "moved_rows"
+        ]
+      },
+      "ContactMergeHistoryDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContactMergeHistoryItemDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "ContactTimelineSourceDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "interaction",
+              "sms_message",
+              "email_message",
+              "appointment",
+              "note",
+              "change",
+              "payment",
+              "approval"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ]
+      },
+      "ContactTimelineConversationDto": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "enum": [
+              "sms",
+              "email"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "channel",
+          "id"
+        ]
+      },
+      "ContactTimelineItemDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "call",
+              "text",
+              "email",
+              "booking",
+              "note",
+              "stage_change",
+              "money",
+              "approval"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "title": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "contact_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ContactTimelineSourceDto"
+          },
+          "conversation": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ContactTimelineConversationDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "at",
+          "title",
+          "detail",
+          "status",
+          "contact_id",
+          "source",
+          "conversation"
+        ]
+      },
+      "ContactTimelineDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContactTimelineItemDto"
+            }
+          },
+          "counts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "coming_up": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContactTimelineItemDto"
+            }
+          },
+          "pinned": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContactTimelineItemDto"
+            }
+          }
+        },
+        "required": [
+          "items",
+          "counts",
+          "next_cursor",
+          "coming_up",
+          "pinned"
         ]
       },
       "ContactEndpointDto": {

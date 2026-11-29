@@ -1301,6 +1301,16 @@ Link several contacts to one location
 - `contact_ids` (body, array of string uuid, required)
 - `location_id` (body, string uuid, required): An active location from `locations_list`
 
+### contacts_delete_note
+
+`DELETE /api/v1/contacts/{contactId}/notes/{noteId}`. Scope: `contacts:write`. Member: `action`. Action (`x-iris-action`): `contact.edit`. Confirm: required. Changes: `contacts`.
+
+Delete a note on a contact
+
+- `contactId` (path, string uuid, required)
+- `noteId` (path, string uuid, required)
+- `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
+
 ### contacts_dismiss_merge_suggestion
 
 `POST /api/v1/contacts/{contactId}/merge-suggestions/{suggestionId}/dismiss`. Scope: `contacts:write`. Member: `action`. Action (`x-iris-action`): `contact.edit`. Changes: `contacts`.
@@ -1412,6 +1422,14 @@ List merge suggestions
 - `status` (query, string, one of `open`, `merged`, `dismissed`)
 - `contact_id` (query, string uuid): Only suggestions that name this contact, on either side
 
+### contacts_list_merges
+
+`GET /api/v1/contacts/{contactId}/merges`. Scope: `contacts:read`. Member: `action`. Action (`x-iris-action`): `contact.view`.
+
+List the merges into a contact
+
+- `contactId` (path, string uuid, required)
+
 ### contacts_list_notes
 
 `GET /api/v1/contacts/{contactId}/notes`. Scope: `contacts:read`. Member: `action`. Action (`x-iris-action`): `contacts.details`.
@@ -1439,6 +1457,17 @@ List suppressed email addresses and phone numbers
 - `channel` (query, string, one of `email`, `sms`): One channel. Both when left out.
 - `q` (query, string): Matches the suppressed email or phone, without regard to case
 - `include_lifted` (query, boolean): Also list lifted SMS opt-outs, with `active` false
+
+### contacts_list_timeline
+
+`GET /api/v1/contacts/{contactId}/timeline`. Scope: `contacts:read`. Member: `action`. Action (`x-iris-action`): `contact.view`.
+
+List a contact's activity in time order
+
+- `contactId` (path, string uuid, required)
+- `kind` (query, string, one of `call`, `text`, `email`, `booking`, `note`, `stage_change`, `money`, `approval`)
+- `before` (query, string): Opaque cursor returned as next_cursor
+- `limit` (query, integer)
 
 ### contacts_remove_tag
 

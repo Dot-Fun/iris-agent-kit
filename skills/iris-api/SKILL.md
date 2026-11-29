@@ -875,6 +875,16 @@ It may book a new client: any contact at its locations whose id it has.
    Keep a token-loss entry with `status: disconnected` and its last sync time. Ask the owner to reconnect.
    Retired bindings are omitted. Google integration account health uses calendar bindings, so event bindings cannot hide token loss.
 
+Call `contacts_list_merges` with the kept contact's `contactId` to read its merge history.
+It lists the newest merges first, with counts and references for accessible rows the merge moved to the kept contact.
+The counts exclude moved addresses and sequence enrollments.
+
+Call `contacts_list_timeline` for activity across sources. Pass `next_cursor` back as `before` to read older activity.
+The answer includes only the sources the credential can read. Calls use `calls:read`, texts and email use `conversations:read`,
+and bookings use `appointments:read`. Stage changes use `changes:read`, and approvals use `approvals:read`.
+`payments:read` includes payment amounts. Notes use `contacts:read` and require the notes view grant.
+Each source also applies its action and field grants where required.
+
 Never create a contact to "find" one. `contacts_upsert` creates or updates by email, or by phone
 alone when there is no email, so use it only when the user wants a contact created or changed.
 
@@ -1209,9 +1219,15 @@ A MEMBER can transition and record minutes only for appointments whose primary s
    or a second address.
 3. Call `contacts_add_note` with what you learned. The note is stored with source `api` and, as its
    author, the user you act for (an organization key stores no author).
-4. Call `contacts_add_tag` or `contacts_remove_tag` to change tags. Both are safe to repeat. An added
+   Save the returned note `id` if you may need to delete the note.
+4. To delete an organization-shared note, get its `noteId` from `contacts_list_notes` or `contacts_add_note`.
+   Show the note and ask the user to confirm the deletion. After they confirm, call
+   `contacts_delete_note` with `contactId` and `noteId`. The deleted note cannot be restored.
+   To check the contact's revision, send its `updated_at` from `contacts_get` as `expected_updated_at`.
+   Adding or deleting a note leaves the contact's `updated_at` unchanged.
+5. Call `contacts_add_tag` or `contacts_remove_tag` to change tags. Both are safe to repeat. An added
    tag is applied with source `api`, by the user you act for (an organization key records no user).
-5. When a person asks to stop email or SMS, call `contacts_suppress` with the channels at once.
+6. When a person asks to stop email or SMS, call `contacts_suppress` with the channels at once.
 
 ### 11. Read the custom fields of a record kind
 
