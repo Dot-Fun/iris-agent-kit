@@ -3175,7 +3175,7 @@
     },
     "/api/v1/contacts/{contactId}/communication": {
       "get": {
-        "description": "The communication facts of each active phone number and email address of the contact, for\neach channel of its kind (a phone: `sms` and `voice`; an email: `email`) and each purpose\n(`service`, `billing`, `marketing`). Phones come first, the primary of each kind first.\n\nEach item gives, in the order a send check reads them: `stopped`, a stop on the value for every\npurpose; `restricted` with `restriction_reasons`, one entry per restriction a connected system\nsuch as HubSpot stored, each with its own `refreshed` flag; and `rule_state` with `rule_source`,\nthe opt-in or opt-out recorded on the endpoint (`rule`), else on the value (`consent`), else null.\n\nThese are facts, not a send decision. They do not say whether Iris may send: a value with no\nrecorded opt-in or opt-out falls to the send rules of its channel and purpose, and those\nrules decide.\n\nA MANAGER with the contacts power reads a contact at their locations (404 otherwise). A MEMBER with the\n`contacts.details` action reads the same facts for a reachable contact.",
+        "description": "The communication facts of each active phone number and email address of the contact, for\neach channel of its kind (a phone: `sms` and `voice`; an email: `email`) and each purpose\n(`service`, `billing`, `marketing`). Phones come first, the primary of each kind first.\n\nThe contact-level `do_not_contact` switch applies to all its active endpoints.\nEach item gives, in the order a send check reads them: `stopped`, a stop on the value for every\npurpose; `restricted` with `restriction_reasons`, one entry per restriction a connected system\nsuch as HubSpot stored, each with its own `refreshed` flag; and `rule_state` with `rule_source`,\nthe opt-in or opt-out recorded on the endpoint (`rule`), else on the value (`consent`), else null.\n\nThese are facts, not a send decision. They do not say whether Iris may send: a value with no\nrecorded opt-in or opt-out falls to the send rules of its channel and purpose, and those\nrules decide.\n\nA MANAGER with the contacts power reads a contact at their locations (404 otherwise). A MEMBER with the\n`contacts.details` action reads the same facts for a reachable contact.",
         "operationId": "contacts_get_communication",
         "parameters": [
           {
@@ -3349,6 +3349,308 @@
         },
         "x-iris-scope": "contacts:write",
         "x-member-access": "scoped"
+      }
+    },
+    "/api/v1/contacts/{contactId}/sms-consent": {
+      "get": {
+        "description": "Returns the latest text opt-in receipt and earlier receipt count for each active phone endpoint in reach.",
+        "operationId": "contacts_get_sms_consent",
+        "parameters": [
+          {
+            "name": "contactId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmsContactConsentReceiptsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `contacts:read` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such contact in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Read a contact's text consent records",
+        "tags": [
+          "Contacts",
+          "Public API"
+        ],
+        "x-iris-action": "contact.list",
+        "x-iris-scope": "contacts:read",
+        "x-member-access": "action"
+      },
+      "post": {
+        "description": "`opt_in` records consent the contact gave you, for example on your web form. Iris may text\nthe contact a one-time confirmation. A contact who texted STOP cannot be opted back in\nthis way: the answer is 409 `sms_not_permitted` with `reason: opted_out`, and the contact must text START.\nA connected integration restriction answers 409 `sms_not_permitted` with `reason: communication_blocked`. Texting START does not remove that restriction.\n`opt_out` revokes consent, suppresses the number and cancels the contact’s SMS sequences.\nThe contact is not told. Both are safe to repeat.",
+        "operationId": "contacts_record_sms_consent",
+        "parameters": [
+          {
+            "name": "contactId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SmsConsentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmsConsentResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, or the contact has no phone number"
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `contacts:write` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such contact in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`sms_not_permitted`: `reason: opted_out` means the contact opted out by text and must text START. `reason: communication_blocked` means a connected integration restricts the number.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Record a contact’s SMS opt-in or opt-out",
+        "tags": [
+          "Conversations",
+          "Public API"
+        ],
+        "x-iris-action": "contact.edit",
+        "x-iris-changes": [
+          "contacts",
+          "sequences"
+        ],
+        "x-iris-confirm": true,
+        "x-iris-idempotent": true,
+        "x-iris-reverse": {
+          "irreversible": "Iris keeps SMS consent as a compliance record."
+        },
+        "x-iris-scope": "contacts:write",
+        "x-member-access": "action"
+      }
+    },
+    "/api/v1/contacts/{contactId}/do-not-contact": {
+      "post": {
+        "description": "Set the switch for all current and future endpoints of a contact. Returns the switch and any communication facts the credential can read.",
+        "operationId": "contacts_set_do_not_contact",
+        "parameters": [
+          {
+            "name": "contactId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactSetDoNotContactDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactCommunicationDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not carry the `contacts:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `contacts` power, at their locations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such contact in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Turn Do not contact on or off for a person",
+        "tags": [
+          "Contacts",
+          "Public API"
+        ],
+        "x-iris-changes": [
+          "contacts"
+        ],
+        "x-iris-reverse": {
+          "irreversible": "Set the prior switch state again with contacts_set_do_not_contact."
+        },
+        "x-iris-scope": "contacts:write",
+        "x-manager-power": "contacts",
+        "x-member-access": "deny"
       }
     },
     "/api/v1/contacts/{contactId}/groups": {
@@ -12569,7 +12871,7 @@
     },
     "/api/v1/conversations/sms": {
       "post": {
-        "description": "Sends to `contact_id`’s phone or to `phone`. Send exactly one of them. The text goes from the\nnumber of the contact’s location when that number can text, else from the organization’s\ndefault SMS number, and joins the contact’s thread on that number, filed under that location.\nFor a manager, only their own locations count. A staff member (MEMBER) may send only while\ntheir SMS setting is on, and only to their own clients at their locations: any other contact\nor number answers 404. Pass `purpose` (`service`, `billing` or `marketing`): the communication\ngate checks the contact’s consent for it. Without `purpose`, a text into a live thread (the number\ntexted that thread in the last 24 hours) is `service` with the `reactive_reply` exemption, and any\nother text is `marketing`, which needs a marketing opt-in. So pass `service` for a reminder or an\nupdate. A staff member’s text always needs the client’s SMS opt-in, in a live thread too.\nA refused send answers 409 `sms_not_permitted` with the gate’s `reason` (for example\n`no_opt_in`), `step` and `alternatives`, and nothing is sent. The daily per-contact cap applies.\nWithout `idempotency_key`, a retry after a 5xx can send twice.",
+        "description": "Sends to `contact_id`’s phone or to `phone`. Send exactly one of them. The text goes from the\nnumber of the contact’s location when that number can text, else from the organization’s\ndefault SMS number, and joins the contact’s thread on that number, filed under that location.\nFor a manager, only their own locations count. A staff member (MEMBER) may send only while\ntheir SMS setting is on, and only to their own clients at their locations: any other contact\nor number answers 404. Pass `purpose` (`service`, `billing` or `marketing`): the communication\ngate checks the contact’s consent for it. Without `purpose`, a text into a live thread (the number\ntexted that thread in the last 24 hours) is `service` with the `reactive_reply` exemption, and any\nother text is `marketing`, which needs a marketing opt-in. So pass `service` for a reminder or an\nupdate. A staff member’s text always needs the client’s SMS opt-in, in a live thread too.\nA refused send answers 409 `sms_not_permitted` with the gate’s `reason` (for example\n`no_opt_in`), `step` and `alternatives`, and nothing is sent. The daily per-contact cap applies.\nThe response leaves `to` blank when the caller cannot view contact endpoints or an identity-only caller sends by phone.\nWithout `idempotency_key`, a retry after a 5xx can send twice.",
         "operationId": "conversations_send_sms",
         "parameters": [],
         "requestBody": {
@@ -12644,7 +12946,7 @@
             }
           },
           "422": {
-            "description": "No number can text the contact (no location number and no default), the daily cap is reached, the provider refused the send, or (for a manager) the contact’s thread on that number belongs to another location"
+            "description": "The contact has no active primary phone when the credential can only use the primary endpoint. The organization has no SMS sender for the contact, the daily cap was reached, or the provider refused the send. A manager also gets 422 when the existing thread belongs to another location."
           },
           "429": {
             "description": "More than 600 requests in 60 seconds from this client address",
@@ -12691,44 +12993,31 @@
         "x-member-access": "action"
       }
     },
-    "/api/v1/contacts/{contactId}/sms-consent": {
+    "/api/v1/conversations/email": {
       "post": {
-        "description": "`opt_in` records consent the contact gave you, for example on your web form. Iris may text\nthe contact a one-time confirmation. A contact who texted STOP cannot be opted back in\nthis way: the answer is 409 `sms_not_permitted` with `reason: opted_out`, and the contact must text START.\nA connected integration restriction answers 409 `sms_not_permitted` with `reason: communication_blocked`. Texting START does not remove that restriction.\n`opt_out` revokes consent, suppresses the number and cancels the contact’s SMS sequences.\nThe contact is not told. Both are safe to repeat.",
-        "operationId": "contacts_record_sms_consent",
-        "parameters": [
-          {
-            "name": "contactId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
+        "description": "Opens an email thread at the contact’s location from the business mailbox. Pass service, billing or marketing as purpose. Defaults to marketing outside a live thread. If delivery_unconfirmed is true, the provider may have accepted the email. Do not resend it. Read the thread later with conversations_get. For callers without endpoint access, outbound messages omit the contact’s to address and inbound messages omit the contact’s from address.",
+        "operationId": "conversations_send_email",
+        "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SmsConsentDto"
+                "$ref": "#/components/schemas/EmailFirstMessageDto"
               }
             }
           }
         },
         "responses": {
-          "200": {
+          "201": {
             "description": "",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SmsConsentResultDto"
+                  "$ref": "#/components/schemas/FirstEmailConversationDto"
                 }
               }
             }
-          },
-          "400": {
-            "description": "Invalid body, or the contact has no phone number"
           },
           "401": {
             "description": "Missing, malformed, unknown, revoked or expired API key",
@@ -12741,17 +13030,7 @@
             }
           },
           "403": {
-            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `contacts:write` scope; `required` names it",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PublicApiErrorDto"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No such contact in this organization",
+            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `conversations:write` scope; `required` names it",
             "content": {
               "application/json": {
                 "schema": {
@@ -12761,7 +13040,17 @@
             }
           },
           "409": {
-            "description": "`sms_not_permitted`: `reason: opted_out` means the contact opted out by text and must text START. `reason: communication_blocked` means a connected integration restricts the number.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "Email refused by communication policy\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "No email endpoint or business mailbox",
             "content": {
               "application/json": {
                 "schema": {
@@ -12796,22 +13085,22 @@
             "apiKey": []
           }
         ],
-        "summary": "Record a contact’s SMS opt-in or opt-out",
+        "summary": "Send a first email to a contact",
         "tags": [
           "Conversations",
           "Public API"
         ],
-        "x-iris-action": "contact.edit",
+        "x-iris-action": "conversations.reply",
         "x-iris-changes": [
-          "contacts",
-          "sequences"
+          "conversations"
         ],
         "x-iris-confirm": true,
         "x-iris-idempotent": true,
         "x-iris-reverse": {
-          "irreversible": "Iris keeps SMS consent as a compliance record."
+          "irreversible": "An email sent to a contact cannot be recalled."
         },
-        "x-iris-scope": "contacts:write",
+        "x-iris-scope": "conversations:write",
+        "x-iris-sms-setting": true,
         "x-member-access": "action"
       }
     },
@@ -19938,6 +20227,208 @@
           "Public API"
         ],
         "x-iris-action": "sequences.manage",
+        "x-iris-scope": "sequences:read",
+        "x-member-access": "action"
+      }
+    },
+    "/api/v1/sequences/{sequenceId}/enrollments/{enrollmentId}/advance": {
+      "post": {
+        "description": "Makes a contact enrollment’s pending run due now. Send windows still apply. Returns 404 when the contact enrollment is outside reach and 409 enrollment_not_waiting when no future run can advance.",
+        "operationId": "sequences_advance_enrollment",
+        "parameters": [
+          {
+            "name": "sequenceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "enrollmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnrollmentDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `sequences:write` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such sequence in this organization\n\nNo such enrollment in this sequence",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "End an enrollment's wait and run the next step now",
+        "tags": [
+          "Sequences",
+          "Public API"
+        ],
+        "x-iris-action": "sequences.manage",
+        "x-iris-changes": [
+          "sequences"
+        ],
+        "x-iris-confirm": true,
+        "x-iris-reverse": {
+          "irreversible": "The next step may already have run."
+        },
+        "x-iris-scope": "sequences:write",
+        "x-member-access": "action"
+      }
+    },
+    "/api/v1/sequences/{sequenceId}/enrollments/preview": {
+      "post": {
+        "description": "Checks which contacts in reach could enroll and returns the IDs already enrolled. Saves nothing.",
+        "operationId": "sequences_preview_enroll",
+        "parameters": [
+          {
+            "name": "sequenceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SequencePreviewEnrollDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SequencePreviewEnrollResultDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `sequences:read` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such sequence in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Report which contacts are already in a sequence before you enroll them",
+        "tags": [
+          "Sequences",
+          "Public API"
+        ],
+        "x-iris-action": "sequences.manage",
+        "x-iris-changes": [],
+        "x-iris-reverse": "nothing",
         "x-iris-scope": "sequences:read",
         "x-member-access": "action"
       }
@@ -52012,7 +52503,7 @@
     },
     "/api/v1/invoices/{id}/deliveries": {
       "get": {
-        "description": "Each send with its channel, state and safe reason, oldest first by created_at then id. Pages by page and limit, default 25 and maximum 100. Read until page * limit reaches total. A past-end range, including PGRST103, returns an empty page with total preserved. An invoice of another organization, wrong type or outside permitted locations answers 404. reason_code is an exact allowlisted failure code, provider_failed for valid callback diagnostics, delivery_failed for unknown failures or delivery_needs_review for the exact sending warning. Other states have null reasons. Blocked stopped maps to channel_stop and no_endpoint maps to invalid_endpoint. restricted, opted_out and no_consent stay unchanged. Unlike invoices_send, this read translates stored blocked values. reason_text is a fixed sentence and never stored recipient or provider text. reason_code values: delivery_read_failed, sender_unavailable, link_unavailable, opted_out, channel_stop, no_consent, communication_denied, hosted_invoice_blocked, hosted_payment_method_save_unverified, hosted_payment_method_save_not_never, invalid_endpoint, restricted, no_opt_in, voice_not_supported, provider_failed, automatic_send_expired, superseded_version, recipient_removed, superseded_by_later_send, collection_stopped:not_invoice, collection_stopped:voided, collection_stopped:not_issued, collection_stopped:paid, collection_stopped:closed_unpaid, collection_stopped:collection_held, collection_stopped:collection_paused, automatic_send_not_allowed:not_agent_eligible, automatic_send_not_allowed:principal_unresolved, automatic_send_not_allowed:second_person, automatic_send_not_allowed:amount_limit, automatic_send_not_allowed:machine_actor, collection_stopped:amount_limit, delivery_failed, delivery_needs_review.",
+        "description": "Each send with its channel, state and safe reason, oldest first by created_at then id. Pages by page and limit, default 25 and maximum 100. Read until page * limit reaches total. A past-end range, including PGRST103, returns an empty page with total preserved. An invoice of another organization, wrong type or outside permitted locations answers 404. reason_code is an exact allowlisted failure code, provider_failed for valid callback diagnostics, delivery_failed for unknown failures or delivery_needs_review for the exact sending warning. Other states have null reasons. Blocked stopped maps to channel_stop and no_endpoint maps to invalid_endpoint. restricted, opted_out, no_consent and do_not_contact stay unchanged. Unlike invoices_send, this read translates stored blocked values. reason_text is a fixed sentence and never stored recipient or provider text. reason_code values: delivery_read_failed, sender_unavailable, link_unavailable, opted_out, do_not_contact, channel_stop, no_consent, communication_denied, hosted_invoice_blocked, hosted_payment_method_save_unverified, hosted_payment_method_save_not_never, invalid_endpoint, restricted, no_opt_in, voice_not_supported, provider_failed, automatic_send_expired, superseded_version, recipient_removed, superseded_by_later_send, collection_stopped:not_invoice, collection_stopped:voided, collection_stopped:not_issued, collection_stopped:paid, collection_stopped:closed_unpaid, collection_stopped:collection_held, collection_stopped:collection_paused, automatic_send_not_allowed:not_agent_eligible, automatic_send_not_allowed:principal_unresolved, automatic_send_not_allowed:second_person, automatic_send_not_allowed:amount_limit, automatic_send_not_allowed:machine_actor, collection_stopped:amount_limit, delivery_failed, delivery_needs_review.",
         "operationId": "invoices_list_deliveries",
         "parameters": [
           {
@@ -62058,6 +62549,29 @@
           }
         }
       },
+      "ContactDoNotContactStateDto": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "boolean"
+          },
+          "turned_on_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "turned_on_by_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "on",
+          "turned_on_at",
+          "turned_on_by_user_id"
+        ]
+      },
       "CommunicationRestrictionReasonDto": {
         "type": "object",
         "properties": {
@@ -62172,6 +62686,9 @@
       "ContactCommunicationDto": {
         "type": "object",
         "properties": {
+          "do_not_contact": {
+            "$ref": "#/components/schemas/ContactDoNotContactStateDto"
+          },
           "contact_id": {
             "type": "string",
             "format": "uuid"
@@ -62187,6 +62704,106 @@
         "required": [
           "contact_id",
           "items"
+        ]
+      },
+      "SmsConsentReceiptDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recorded_by": {
+            "type": "string",
+            "nullable": true
+          },
+          "text": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "phone",
+          "source",
+          "recorded_at",
+          "recorded_by",
+          "text"
+        ]
+      },
+      "SmsPhoneConsentReceiptsDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string"
+          },
+          "latest": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SmsConsentReceiptDto"
+              }
+            ]
+          },
+          "earlier_count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "phone",
+          "latest",
+          "earlier_count"
+        ]
+      },
+      "SmsContactConsentReceiptsDto": {
+        "type": "object",
+        "properties": {
+          "latest": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SmsConsentReceiptDto"
+              }
+            ]
+          },
+          "earlier_count": {
+            "type": "number"
+          },
+          "phones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SmsPhoneConsentReceiptsDto"
+            }
+          },
+          "restricted_fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "latest",
+          "earlier_count",
+          "phones"
+        ]
+      },
+      "ContactSetDoNotContactDto": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "on"
         ]
       },
       "ContactCommunicationSetDto": {
@@ -67782,7 +68399,9 @@
               "opted_out",
               "no_consent",
               "no_opt_in",
-              "invalid_endpoint"
+              "invalid_endpoint",
+              "do_not_contact",
+              "communication_blocked"
             ]
           },
           "step": {
@@ -67856,7 +68475,7 @@
           },
           "to": {
             "type": "string",
-            "description": "E.164"
+            "description": "The destination in E.164. Blank for callers with limited access to the destination."
           },
           "body": {
             "type": "string"
@@ -67873,6 +68492,100 @@
           "to",
           "body",
           "status"
+        ]
+      },
+      "EmailFirstMessageDto": {
+        "type": "object",
+        "properties": {
+          "idempotency_key": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`."
+          },
+          "contact_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 998
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 100000
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "service",
+              "billing",
+              "marketing"
+            ]
+          }
+        },
+        "required": [
+          "contact_id",
+          "subject",
+          "body"
+        ]
+      },
+      "FirstEmailConversationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "email",
+              "sms",
+              "chat"
+            ]
+          },
+          "contact_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "title": {
+            "type": "string",
+            "description": "The contact’s phone number, the email subject, or the chat visitor (or the site they chatted on)"
+          },
+          "messages": {
+            "description": "Oldest first. Every email or chat message, or the latest 50 SMS messages.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConversationMessageDto"
+            }
+          },
+          "response_mode": {
+            "type": "string",
+            "enum": [
+              "ai_auto",
+              "human_auto",
+              "human_manual"
+            ],
+            "nullable": true,
+            "description": "Who answers the contact: `ai_auto` the AI, `human_auto` a person for now (the AI comes back after 30 minutes without a reply), `human_manual` a person until someone resumes the AI. Null for email."
+          },
+          "subject": {
+            "type": "string"
+          },
+          "delivery_unconfirmed": {
+            "type": "boolean",
+            "description": "True when the provider has not confirmed delivery"
+          }
+        },
+        "required": [
+          "id",
+          "channel",
+          "contact_id",
+          "title",
+          "messages",
+          "response_mode",
+          "subject"
         ]
       },
       "SmsConsentDto": {
@@ -72871,6 +73584,19 @@
       "EnrollmentStepRunDto": {
         "type": "object",
         "properties": {
+          "advanced_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "advanced_by_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "advanced_by_name": {
+            "type": "string",
+            "nullable": true
+          },
           "approval_request_id": {
             "type": "string",
             "nullable": true,
@@ -73016,6 +73742,77 @@
           "enrollment",
           "step_runs",
           "events"
+        ]
+      },
+      "SequencePreviewEnrollDto": {
+        "type": "object",
+        "properties": {
+          "contact_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Contact IDs to check",
+            "minItems": 1,
+            "maxItems": 1000
+          },
+          "start_step_key": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "Enter the sequence at this step instead of the first step"
+          }
+        },
+        "required": [
+          "contact_ids"
+        ]
+      },
+      "SequencePreviewEnrollItemDto": {
+        "type": "object",
+        "properties": {
+          "contact_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "skipped",
+              "would_enroll"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "contact_id",
+          "status"
+        ]
+      },
+      "SequencePreviewEnrollResultDto": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SequencePreviewEnrollItemDto"
+            }
+          },
+          "already_enrolled": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "already_enrolled_count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "results",
+          "already_enrolled",
+          "already_enrolled_count"
         ]
       },
       "SequenceAnalyticsIterationDto": {
@@ -87942,6 +88739,7 @@
               "sender_unavailable",
               "link_unavailable",
               "opted_out",
+              "do_not_contact",
               "channel_stop",
               "no_consent",
               "communication_denied",
@@ -87973,7 +88771,7 @@
               "delivery_failed",
               "delivery_needs_review"
             ],
-            "description": "Safe allowlisted code. Blocked stopped maps to channel_stop and no_endpoint maps to invalid_endpoint. restricted, opted_out and no_consent stay unchanged. Unknown failures use delivery_failed. Unlike invoices_send, this read translates stored blocked values. Sending exposes only the exact stale-lease warning as delivery_needs_review. Other states have null reasons."
+            "description": "Safe allowlisted code. Blocked stopped maps to channel_stop and no_endpoint maps to invalid_endpoint. restricted, opted_out, no_consent and do_not_contact stay unchanged. Unknown failures use delivery_failed. Unlike invoices_send, this read translates stored blocked values. Sending exposes only the exact stale-lease warning as delivery_needs_review. Other states have null reasons."
           },
           "reason_text": {
             "type": "string",

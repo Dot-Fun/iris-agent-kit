@@ -282,6 +282,7 @@ An invoice outside organization or location reach answers 404.
 Each send has its channel and state. `reason_code` is stable and `reason_text` is a fixed staff sentence.
 Blocked `stopped` maps to `channel_stop` and `no_endpoint` maps to `invalid_endpoint`.
 `restricted`, `opted_out` and `no_consent` stay unchanged. `invoices_send` still publishes stored blocked values.
+`do_not_contact` stays unchanged.
 Known failure codes use shared sentences. Valid callback diagnostics become `provider_failed`.
 Unknown failures use `delivery_failed` with `Invoice delivery failed.` and drop the stored value.
 Sending exposes only the exact stale-lease warning as `delivery_needs_review`. Other states have null reasons.
@@ -669,7 +670,7 @@ Branch on `statusCode` and `error`. Never branch on the text of `message`.
 | 409        | `sequence_paused`                                                                                   | The sequence is paused. Resume it first, or wait.                                                                                                                                                                                             |
 | 409        | `sequence_not_paused`                                                                               | `sequences_resume` on a sequence that is not paused. Nothing changed. Read its `status`.                                                                                                                                                      |
 | 409        | `contact_not_at_location`                                                                           | The sequence runs for one location and the contact is not there. Do not retry. Tell the user.                                                                                                                                                 |
-| 409        | `sms_not_permitted`                                                                                 | The communication gate blocked the send. Read `reason`, `step` and `alternatives` (permitted endpoints are masked for agents; a PDF document is always offered), then do not send or record consent to bypass it. |
+| 409 | `sms_not_permitted` | Read `reason`, `step` and `alternatives`. `do_not_contact` means the contact’s switch is on. `communication_blocked` is a refusal without a more specific reason. Alternative endpoints follow the caller’s field access. |
 | 409        | `stale_revision`                                                                                    | The record changed after the `expected_updated_at` you sent. Nothing changed. Read it again, then decide.                                                                                                                                     |
 | 409        | `deposit_set_changed`                                                                               | A linked deposit changed while an invoice was issuing. Retry the same request with the same idempotency key.                                                                        |
 | 429        |                                                                                                     | Too many requests. Wait 60 seconds, then retry.                                                                                                                                                                                               |
@@ -959,6 +960,33 @@ and a primary flag.
    (`service`, `billing` or `marketing`). Report `stopped`, `restricted` with its
    `restriction_reasons`, and `rule_state` with its `rule_source`. These are facts. Do not tell the
    user that Iris will or will not send: when `rule_state` is null, the send rules decide.
+
+### Text consent receipts and Do not contact
+
+1. Call `contacts_get_sms_consent` with `contacts:read` to read the exact text of the latest receipt.
+   Use `phones` to check a secondary number. Each entry has an earlier receipt count.
+2. Read `contacts_get_communication` with `contacts:write` to check `do_not_contact.on`.
+3. To change the switch, call `contacts_set_do_not_contact` with `on`.
+   While the switch is on, Iris blocks calls, texts and emails to current and future endpoints.
+   Carrier compliance replies still go through. Turning the switch off restores the usual send checks.
+
+### Send a first email
+
+1. Find the contact and check its reachable email endpoints.
+2. Confirm the send with the user. Call `conversations_send_email` with `contact_id`, `subject`, `body` and `idempotency_key`.
+3. Set `purpose` to `service` for a relevant service email. Outside a live thread, an omitted purpose defaults to marketing.
+4. On 409 `email_not_permitted`, report the refusal reason. On 422, check for an email endpoint and a business mailbox.
+5. If `delivery_unconfirmed` is true, do not resend the email. Read the thread later with `conversations_get`.
+6. For callers without endpoint view, the response has `null` for outbound `to` and inbound `from`.
+
+### Preview enrollment or end a wait
+
+1. Call `sequences_preview_enroll` with `contact_ids` and `sequences:read`.
+2. Show the user `already_enrolled_count` before enrolling. Use each result to show which contacts could enroll.
+3. Confirm with the user before calling `sequences_advance_enrollment` with `sequences:write`.
+   Only contact enrollments can advance. A 404 means the contact enrollment is outside reach.
+   Send windows still apply. A 409 `enrollment_not_waiting` means no pending run can advance.
+4. Read `sequences_get_enrollment` to see who advanced the run and when.
 
 ### Contact endpoints and addresses
 

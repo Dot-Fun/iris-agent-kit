@@ -1363,6 +1363,14 @@ Read the stops, opt-outs and consents of a contact’s phones and emails
 
 - `contactId` (path, string uuid, required)
 
+### contacts_get_sms_consent
+
+`GET /api/v1/contacts/{contactId}/sms-consent`. Scope: `contacts:read`. Member: `action`. Action (`x-iris-action`): `contact.list`.
+
+Read a contact's text consent records
+
+- `contactId` (path, string uuid, required)
+
 ### contacts_lift_suppression
 
 `POST /api/v1/contacts/suppressions/{suppressionId}/lift`. Scope: `contacts:write`. Member: `deny`. Confirm: required. Changes: `contacts`.
@@ -1510,6 +1518,15 @@ Set a communication rule and return readable contact communication facts
 - `purpose` (body, string, required, one of `service`, `billing`, `marketing`)
 - `channel` (body, string, required, one of `sms`, `voice`, `email`)
 - `state` (body, string, required, one of `opted_in`, `opted_out`)
+
+### contacts_set_do_not_contact
+
+`POST /api/v1/contacts/{contactId}/do-not-contact`. Scope: `contacts:write`. Member: `deny`. Manager power: `contacts`. Changes: `contacts`.
+
+Turn Do not contact on or off for a person
+
+- `contactId` (path, string uuid, required)
+- `on` (body, boolean, required)
 
 ### contacts_set_locations
 
@@ -1925,6 +1942,18 @@ Hand an SMS or web chat conversation back to the AI
 
 - `conversationId` (path, string uuid, required)
 - `idempotency_key` (body, string): Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`.
+
+### conversations_send_email
+
+`POST /api/v1/conversations/email`. Scope: `conversations:write`. Member: `action`. Action (`x-iris-action`): `conversations.reply`. Confirm: required. Changes: `conversations`. Idempotent: send `idempotency_key`.
+
+Send a first email to a contact
+
+- `idempotency_key` (body, string): Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`.
+- `contact_id` (body, string uuid, required)
+- `subject` (body, string, required)
+- `body` (body, string, required)
+- `purpose` (body, string, one of `service`, `billing`, `marketing`)
 
 ### conversations_send_sms
 
@@ -5140,6 +5169,15 @@ Turn a sequence on
 
 - `sequenceId` (path, string uuid, required)
 
+### sequences_advance_enrollment
+
+`POST /api/v1/sequences/{sequenceId}/enrollments/{enrollmentId}/advance`. Scope: `sequences:write`. Member: `action`. Action (`x-iris-action`): `sequences.manage`. Confirm: required. Changes: `sequences`.
+
+End an enrollment's wait and run the next step now
+
+- `sequenceId` (path, string uuid, required)
+- `enrollmentId` (path, string uuid, required)
+
 ### sequences_analytics
 
 `GET /api/v1/sequences/{sequenceId}/analytics`. Scope: `sequences:read`. Member: `action`. Action (`x-iris-action`): `sequences.manage`.
@@ -5400,6 +5438,16 @@ Pause a sequence
 Pause a broadcast's schedule
 
 - `sequenceId` (path, string uuid, required)
+
+### sequences_preview_enroll
+
+`POST /api/v1/sequences/{sequenceId}/enrollments/preview`. Scope: `sequences:read`. Member: `action`. Action (`x-iris-action`): `sequences.manage`. Changes: none.
+
+Report which contacts are already in a sequence before you enroll them
+
+- `sequenceId` (path, string uuid, required)
+- `contact_ids` (body, array of string uuid, required): Contact IDs to check
+- `start_step_key` (body, string): Enter the sequence at this step instead of the first step
 
 ### sequences_preview_update
 
