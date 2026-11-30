@@ -1722,16 +1722,20 @@ Every context access operation needs an owner or admin, and its own `context_acc
 1. Call `crm_imports_get_settings` and tell the user the `merge_policy`. To change it, ask the
    user, then call `crm_imports_update_settings` with `merge_policy` and the `updated_at` you read
    as `expected_updated_at`.
-2. Call `crm_imports_list` to see an import already queued, running or paused. Only one import
-   per provider runs at a time.
+2. Call `crm_imports_list` to see an import already queued, running, or paused. Only one import
+   per external provider runs at a time. File-upload jobs (`provider` `"file"`) also appear in
+   `crm_imports_list` and `crm_imports_get`.
 3. Ask the user, then call `crm_imports_start` with `provider`, optional `object_types` and an
    `idempotency_key`. The import writes contacts, and nothing takes them back. A 503 means no
    import source is available for the provider: tell the user.
-4. Call `crm_imports_get` until `status` is `completed` or `failed`. To stop it, call
-   `crm_imports_pause`. To go on, ask the user, then call `crm_imports_resume` with the job's
-   `updated_at` as `expected_updated_at`.
-5. For a `failed` job, read `recent_errors`, then ask the user and call `crm_imports_retry_failed`
-   to read the failed records again.
+4. Call `crm_imports_get` until `status` is `completed` or `failed`. For external-provider jobs
+   (`provider` other than `"file"`), call `crm_imports_pause` to stop a run. To continue an
+   external-provider job, ask the user, then call `crm_imports_resume` with the job's `updated_at`
+   as `expected_updated_at`.
+5. For a `failed` external-provider job, read `recent_errors`, then ask the user and call
+   `crm_imports_retry_failed` to read the failed records again. File-upload jobs (`provider`
+   `"file"`) return 400 on generic pause, resume, and retry, and run through the dashboard
+   file-import flow.
 6. Call `crm_imports_list_review_items` for the records the import could not match, and
    `crm_imports_get_review_item` for one of them. Show the user the `record` and its
    `candidates`. Ask the user, then call `crm_imports_resolve_review_item` with `merge`

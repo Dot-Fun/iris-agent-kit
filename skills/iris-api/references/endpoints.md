@@ -2140,7 +2140,7 @@ List the imported records that wait for a review decision
 
 `POST /api/v1/crm-imports/jobs/{jobId}/pause`. Scope: `crm_imports:write`. Member: `deny`. Changes: `crm_imports`.
 
-Pause a CRM import
+Pause an external CRM import
 
 - `jobId` (path, string uuid, required)
 
@@ -2158,7 +2158,7 @@ Decide which contact an imported record is
 
 `POST /api/v1/crm-imports/jobs/{jobId}/resume`. Scope: `crm_imports:write`. Member: `deny`. Confirm: required. Changes: `crm_imports`, `contacts`.
 
-Resume a paused or failed CRM import
+Resume a paused or failed external CRM import
 
 - `jobId` (path, string uuid, required)
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
@@ -2167,7 +2167,7 @@ Resume a paused or failed CRM import
 
 `POST /api/v1/crm-imports/jobs/{jobId}/retry-failed`. Scope: `crm_imports:write`. Member: `deny`. Confirm: required. Changes: `crm_imports`, `contacts`.
 
-Retry the records a failed CRM import could not import
+Retry the records a failed external CRM import could not import
 
 - `jobId` (path, string uuid, required)
 

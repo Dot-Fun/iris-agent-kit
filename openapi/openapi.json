@@ -41491,7 +41491,7 @@
     },
     "/api/v1/crm-imports/jobs/{jobId}/pause": {
       "post": {
-        "description": "Stops a `queued` or `running` import after the page it is on, and keeps its place. Contacts it wrote stay.\nRead `crm_imports_get` first for the status. `crm_imports_resume` goes on from the same place.",
+        "description": "Stops a `queued` or `running` external-provider import after the page it is on, and keeps its place.\nContacts it wrote stay. Read `crm_imports_get` first for the status. `crm_imports_resume` goes on from the\nsame place. File-upload jobs (`provider: \"file\"`) answer 400.",
         "operationId": "crm_imports_pause",
         "parameters": [
           {
@@ -41514,6 +41514,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "External CRM imports only. File-upload jobs (provider \"file\") cannot be paused, resumed, or retried through this endpoint."
           },
           "401": {
             "description": "Missing, malformed, unknown, revoked or expired API key",
@@ -41564,7 +41567,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Pause a CRM import",
+        "summary": "Pause an external CRM import",
         "tags": [
           "CRM imports",
           "Public API"
@@ -41581,7 +41584,7 @@
     },
     "/api/v1/crm-imports/jobs/{jobId}/resume": {
       "post": {
-        "description": "Queues a `paused` or `failed` import again from where it stopped, so it writes more contacts. Ask the user\nfirst. Read `crm_imports_get` for the status and send its `updated_at` as `expected_updated_at`.",
+        "description": "Queues a `paused` or `failed` external-provider import again from where it stopped, so it writes more\ncontacts. Ask the user first. Read `crm_imports_get` for the status and send its `updated_at` as\n`expected_updated_at`. File-upload jobs (`provider: \"file\"`) answer 400.",
         "operationId": "crm_imports_resume",
         "parameters": [
           {
@@ -41614,6 +41617,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "External CRM imports only. File-upload jobs (provider \"file\") cannot be paused, resumed, or retried through this endpoint."
           },
           "401": {
             "description": "Missing, malformed, unknown, revoked or expired API key",
@@ -41671,7 +41677,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Resume a paused or failed CRM import",
+        "summary": "Resume a paused or failed external CRM import",
         "tags": [
           "CRM imports",
           "Public API"
@@ -41690,7 +41696,7 @@
     },
     "/api/v1/crm-imports/jobs/{jobId}/retry-failed": {
       "post": {
-        "description": "Reads again only the records of a `failed` import that failed, and writes them as contacts. Read\n`crm_imports_get` first: its `recent_errors` say why they failed, and a cause not fixed fails them again.\nAsk the user first.",
+        "description": "Reads again only the records of a `failed` external-provider import that failed, and writes them as contacts.\nRead `crm_imports_get` first: its `recent_errors` say why they failed, and a cause not fixed fails them\nagain. Ask the user first. File-upload jobs (`provider: \"file\"`) answer 400.",
         "operationId": "crm_imports_retry_failed",
         "parameters": [
           {
@@ -41713,6 +41719,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "External CRM imports only. File-upload jobs (provider \"file\") cannot be paused, resumed, or retried through this endpoint."
           },
           "401": {
             "description": "Missing, malformed, unknown, revoked or expired API key",
@@ -41766,7 +41775,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Retry the records a failed CRM import could not import",
+        "summary": "Retry the records a failed external CRM import could not import",
         "tags": [
           "CRM imports",
           "Public API"
@@ -83877,7 +83886,8 @@
               "zapier",
               "hubspot",
               "mcp",
-              "ghl"
+              "ghl",
+              "file"
             ]
           },
           "connection_id": {
@@ -83900,9 +83910,10 @@
             "type": "string",
             "enum": [
               "full",
-              "retry_failed"
+              "retry_failed",
+              "dry_run"
             ],
-            "description": "`full` reads every page. `retry_failed` reads only the records that failed."
+            "description": "`full` reads every page and writes contacts. `retry_failed` reads only the records that failed. `dry_run` checks every row of a file import without writing contacts."
           },
           "object_types": {
             "type": "array",
@@ -84195,7 +84206,8 @@
               "zapier",
               "hubspot",
               "mcp",
-              "ghl"
+              "ghl",
+              "file"
             ]
           },
           "object_type": {
