@@ -1511,7 +1511,7 @@ Search viewable contact fields
 
 - `page` (query, number): 1-based page number
 - `limit` (query, number): Page size (capped at 100)
-- `columns` (query, string): Comma-separated list of plan, next_visit and owed
+- `columns` (query, string): Comma-separated list of plan, next_visit, owed and account
 - `archived` (query, string, one of `exclude`, `include`, `only`)
 - `owner_id` (query, string uuid): Filter by the contact owner’s membership ID
 - `q` (query, string): Free text. Matches contacts whose name, email or phone contains it, without regard to case.
@@ -5171,6 +5171,108 @@ Set the locations a phone line answers for
 - `phoneLineId` (path, string uuid, required)
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
 - `location_ids` (body, array of string uuid, required): Every location the line answers for, from `locations_list`. Replaces the set. Empty leaves none.
+
+## Record facts
+
+### contacts_keep_fact
+
+`POST /api/v1/contacts/{contactId}/facts/{factId}/keep`. Scope: `contacts:write`. Member: `deny`. Changes: `contacts`.
+
+Keep a pending contact fact
+
+- `contactId` (path, string uuid, required)
+- `factId` (path, string uuid, required)
+
+### contacts_list_facts
+
+`GET /api/v1/contacts/{contactId}/facts`. Scope: `contacts:read`. Member: `action`. Action (`x-iris-action`): `contact.view`.
+
+List contact facts or read one by ID
+
+- `contactId` (path, string uuid, required)
+- `status` (query, string, one of `pending`, `kept`)
+- `fact_id` (query, string uuid): Return only the fact with this ID.
+
+### contacts_remove_fact
+
+`DELETE /api/v1/contacts/{contactId}/facts/{factId}`. Scope: `contacts:write`. Member: `deny`. Confirm: required. Changes: `contacts`.
+
+Remove a contact fact
+
+- `contactId` (path, string uuid, required)
+- `factId` (path, string uuid, required)
+- `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
+
+### contacts_update_fact
+
+`PATCH /api/v1/contacts/{contactId}/facts/{factId}`. Scope: `contacts:write`. Member: `deny`. Changes: `contacts`.
+
+Edit the text of a contact fact
+
+- `contactId` (path, string uuid, required)
+- `factId` (path, string uuid, required)
+- `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
+- `text` (body, string, required): Fact text, trimmed before saving.
+
+### contacts_write_fact
+
+`POST /api/v1/contacts/{contactId}/facts`. Scope: `contacts:write`. Member: `deny`. Changes: `contacts`. Idempotent: send `idempotency_key`.
+
+Add a kept fact about a contact
+
+- `contactId` (path, string uuid, required)
+- `idempotency_key` (body, string): Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`.
+- `text` (body, string, required): Fact text, trimmed before saving.
+
+### groups_keep_fact
+
+`POST /api/v1/groups/{groupId}/facts/{factId}/keep`. Scope: `groups:write`. Member: `deny`. Changes: `groups`.
+
+Keep a pending account fact
+
+- `groupId` (path, string uuid, required)
+- `factId` (path, string uuid, required)
+
+### groups_list_facts
+
+`GET /api/v1/groups/{groupId}/facts`. Scope: `groups:read`. Member: `action`. Action (`x-iris-action`): `group.view`.
+
+List account facts or read one by ID
+
+- `groupId` (path, string uuid, required)
+- `status` (query, string, one of `pending`, `kept`)
+- `fact_id` (query, string uuid): Return only the fact with this ID.
+
+### groups_remove_fact
+
+`DELETE /api/v1/groups/{groupId}/facts/{factId}`. Scope: `groups:write`. Member: `deny`. Confirm: required. Changes: `groups`.
+
+Remove an account fact
+
+- `groupId` (path, string uuid, required)
+- `factId` (path, string uuid, required)
+- `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
+
+### groups_update_fact
+
+`PATCH /api/v1/groups/{groupId}/facts/{factId}`. Scope: `groups:write`. Member: `deny`. Changes: `groups`.
+
+Edit the text of an account fact
+
+- `groupId` (path, string uuid, required)
+- `factId` (path, string uuid, required)
+- `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
+- `text` (body, string, required): Fact text, trimmed before saving.
+
+### groups_write_fact
+
+`POST /api/v1/groups/{groupId}/facts`. Scope: `groups:write`. Member: `deny`. Changes: `groups`. Idempotent: send `idempotency_key`.
+
+Add a kept fact about an account
+
+- `groupId` (path, string uuid, required)
+- `idempotency_key` (body, string): Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`.
+- `text` (body, string, required): Fact text, trimmed before saving.
 
 ## Sequences
 

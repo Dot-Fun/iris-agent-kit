@@ -1798,7 +1798,10 @@ active membership ID as `owner_id`. Pass null to clear it. Filter `contacts_sear
 For archived contacts, call `contacts_search` with `archived: only`. Use `include` for both states.
 Archive filters require an owner, admin or manager with the contacts power.
 
-Use `columns=plan,next_visit,owed` on `contacts_search` to show the requested facts.
+Use `columns=plan,next_visit,owed` on `contacts_search` to show the requested values.
+Add `account` for the reachable primary account and the count of reachable accounts. With that
+column, `q` also matches their labels.
+
 Call `contacts_get_money` with `invoices:read` for current balances by currency.
 Use `invoices_list` and `payments_list` with `contact_id` to read the records for that contact. Both return 404 if you cannot read the contact.
 A null amount means the credential cannot see that figure. Lifetime paid also requires `payments:read`.
@@ -1814,6 +1817,19 @@ A null amount means the credential cannot see that figure. Lifetime paid also re
    as a person, and answer 404 while GoHighLevel is not on for the organization.
 
 A MANAGER with the contacts power moves contacts at their own locations only.
+
+### 38a. Read and review contact or account facts
+
+Use `contacts_list_facts` for a contact or `groups_list_facts` for an account. Set
+`status=kept` when reading facts for an agent, or `status=pending` when reviewing conversation
+suggestions. Pass `fact_id` to read a single fact. Keep a suggestion with `contacts_keep_fact`
+or `groups_keep_fact`.
+
+An owner or admin can add a kept fact with `contacts_write_fact` or `groups_write_fact`. Include
+an `idempotency_key` when the caller may retry. Edit its text with `contacts_update_fact` or
+`groups_update_fact`, sending the fact's `updated_at` as `expected_updated_at`.
+After confirmation, permanently remove a fact with `contacts_remove_fact` or `groups_remove_fact`.
+Send `expected_updated_at` on removal to refuse a changed revision.
 
 ### 39. Set up the email provider
 
