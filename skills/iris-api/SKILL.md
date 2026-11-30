@@ -66,6 +66,9 @@ Package and signup creation needs an OWNER or ADMIN credential, or a key acting 
 6. Use `payment_links_cancel` to revoke the link if collection should stop.
 
 An ended hold, one without a positive deposit, or one with mixed currencies answers 422 `hold_not_payable`.
+Hold booking admission runs before new links and keyed replays for holds created by agents or sequences, even when Stripe is unready.
+Pending booking approval answers 422 `hold_not_payable` with message `booking_approval_pending` until approval executes.
+Refused booking approval retains its refusal reason. These booking checks precede the payment-account check.
 A missing payer answers 422 `payer_missing`.
 A second live link answers 409 `payment_link_exists`. The id requires `payment_links:read` and current access. Reuse a sendable link. Revocation alone does not release a completed unpaid session.
 Hold reads use the hold location and the customer contact for own-client access. Writes need the same billing gate as invoice links.
