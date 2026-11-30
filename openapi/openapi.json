@@ -15902,6 +15902,7 @@
     },
     "/api/v1/groups": {
       "post": {
+        "description": "Iris returns 403 `group_creator_out_of_reach` if a person’s credential fails the D1-17 create rule, also when the parent leaves its reach before the write takes the group lock. An organization key gets `group_out_of_reach` if the parent leaves its reach before the write takes the group lock.",
         "operationId": "groups_create",
         "parameters": [],
         "requestBody": {
@@ -15936,7 +15937,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `groups` power, at their locations",
+            "description": "Iris returns 403 `group_creator_out_of_reach` if a person’s credential fails the D1-17 create rule, also when the parent leaves its reach before the write takes the group lock. An organization key gets `group_out_of_reach` if the parent leaves its reach before the write takes the group lock.\n\nThe key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `groups` power, at their locations",
             "content": {
               "application/json": {
                 "schema": {
@@ -16130,6 +16131,7 @@
     },
     "/api/v1/groups/{groupId}": {
       "patch": {
+        "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.",
         "operationId": "groups_update",
         "parameters": [
           {
@@ -16194,7 +16196,7 @@
             }
           },
           "403": {
-            "description": "The credential cannot edit an account field.\n\nThe key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `groups` power, at their locations",
+            "description": "The credential cannot edit an account field.\n\nIris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.\n\nThe key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `groups` power, at their locations",
             "content": {
               "application/json": {
                 "schema": {
@@ -16346,6 +16348,7 @@
     },
     "/api/v1/groups/{groupId}/move": {
       "post": {
+        "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.",
         "operationId": "groups_move",
         "parameters": [
           {
@@ -16400,7 +16403,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `groups` power, at their locations",
+            "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.\n\nThe key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `groups` power, at their locations",
             "content": {
               "application/json": {
                 "schema": {
@@ -16468,6 +16471,7 @@
     },
     "/api/v1/groups/{groupId}/archive": {
       "post": {
+        "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.",
         "operationId": "groups_archive",
         "parameters": [
           {
@@ -16522,7 +16526,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `groups` power, at their locations",
+            "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.\n\nThe key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `groups` power, at their locations",
             "content": {
               "application/json": {
                 "schema": {
@@ -16595,6 +16599,7 @@
     },
     "/api/v1/groups/{groupId}/restore": {
       "post": {
+        "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.",
         "operationId": "groups_restore",
         "parameters": [
           {
@@ -16649,7 +16654,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `groups` power, at their locations",
+            "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.\n\nThe key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `groups` power, at their locations",
             "content": {
               "application/json": {
                 "schema": {
@@ -16721,6 +16726,7 @@
     },
     "/api/v1/groups/{groupId}/members": {
       "post": {
+        "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.",
         "operationId": "groups_add_member",
         "parameters": [
           {
@@ -16775,7 +16781,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `groups` power, at their locations",
+            "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.\n\nThe key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `groups` power, at their locations",
             "content": {
               "application/json": {
                 "schema": {
@@ -16826,6 +16832,7 @@
         "x-member-access": "deny"
       },
       "patch": {
+        "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.",
         "operationId": "groups_update_member",
         "parameters": [
           {
@@ -16880,7 +16887,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `groups` power, at their locations",
+            "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.\n\nThe key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `groups` power, at their locations",
             "content": {
               "application/json": {
                 "schema": {
@@ -17046,6 +17053,7 @@
     },
     "/api/v1/groups/owner": {
       "put": {
+        "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.",
         "operationId": "groups_set_owner",
         "parameters": [],
         "requestBody": {
@@ -17090,7 +17098,7 @@
             }
           },
           "403": {
-            "description": "The credential cannot edit the owner field.\n\nThe key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `groups` power, at their locations",
+            "description": "The credential cannot edit the owner field.\n\nIris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.\n\nThe key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `groups` power, at their locations",
             "content": {
               "application/json": {
                 "schema": {
@@ -17156,7 +17164,7 @@
     },
     "/api/v1/groups/{groupId}/members/end": {
       "post": {
-        "description": "Ends the earliest current membership row only. Later renewal rows remain. A future row ended before its start is removed.",
+        "description": "Ends the earliest current membership row only. Later renewal rows remain. A future row ended before its start is removed. Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.",
         "operationId": "groups_end_member",
         "parameters": [
           {
@@ -17211,7 +17219,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `groups` power, at their locations",
+            "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.\n\nThe key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `groups` power, at their locations",
             "content": {
               "application/json": {
                 "schema": {
@@ -17265,6 +17273,7 @@
     },
     "/api/v1/groups/{groupId}/postal-codes": {
       "put": {
+        "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.",
         "operationId": "groups_set_postal_codes",
         "parameters": [
           {
@@ -17319,7 +17328,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.\n\nThe key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
             "content": {
               "application/json": {
                 "schema": {
@@ -17392,6 +17401,7 @@
     },
     "/api/v1/groups/{groupId}/serves": {
       "put": {
+        "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.",
         "operationId": "groups_set_serves",
         "parameters": [
           {
@@ -17446,7 +17456,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `groups` power, at their locations",
+            "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.\n\nThe key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `groups` power, at their locations",
             "content": {
               "application/json": {
                 "schema": {
@@ -17520,6 +17530,7 @@
     },
     "/api/v1/groups/{groupId}/links": {
       "put": {
+        "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.",
         "operationId": "groups_set_links",
         "parameters": [
           {
@@ -17574,7 +17585,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `groups` power, at their locations",
+            "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.\n\nThe key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `groups` power, at their locations",
             "content": {
               "application/json": {
                 "schema": {
@@ -17648,6 +17659,7 @@
     },
     "/api/v1/groups/{groupId}/owners": {
       "put": {
+        "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.",
         "operationId": "groups_set_owners",
         "parameters": [
           {
@@ -17702,7 +17714,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `groups` power, at their locations",
+            "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.\n\nThe key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `groups` power, at their locations",
             "content": {
               "application/json": {
                 "schema": {
@@ -17776,6 +17788,7 @@
     },
     "/api/v1/groups/{groupId}/priority-order": {
       "put": {
+        "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.",
         "operationId": "groups_set_priority_order",
         "parameters": [
           {
@@ -17820,7 +17833,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.\n\nThe key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
             "content": {
               "application/json": {
                 "schema": {

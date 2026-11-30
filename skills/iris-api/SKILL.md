@@ -2509,6 +2509,8 @@ These four writes require `contacts:write`. A manager needs the contacts power a
 7. Use `groups_archive` and `groups_restore` to retain or recover the group. An archive keeps its history.
 8. Read `groups_get` and `groups_list_members` to verify the result.
 
+A 403 `group_out_of_reach` means the group moved out of the credential's reach before the write ran. Read the group again. On `groups_create`, a 403 `group_creator_out_of_reach` means a person's credential may not create that group there or under that parent.
+
 For account records, use these operations.
 
 1. Read active stage keys with `group_lifecycle_stages_list`.
