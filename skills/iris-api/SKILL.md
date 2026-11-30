@@ -1786,6 +1786,16 @@ creator gets 403 `no_acting_user`.
 
 ### 38. Move contacts to a location
 
+To set the responsible membership, call `contacts_set_owner` with up to 100 `contact_ids` and an
+active membership ID as `owner_id`. Pass null to clear it. Filter `contacts_search` by `owner_id`.
+For archived contacts, call `contacts_search` with `archived: only`. Use `include` for both states.
+Archive filters require an owner, admin or manager with the contacts power.
+
+Use `columns=plan,next_visit,owed` on `contacts_search` to show the requested facts.
+Call `contacts_get_money` with `invoices:read` for current balances by currency.
+Use `invoices_list` and `payments_list` with `contact_id` to read the records for that contact. Both return 404 if you cannot read the contact.
+A null amount means the credential cannot see that figure. Lifetime paid also requires `payments:read`.
+
 1. To link several contacts to one more location, call `contacts_assign_location` with
    `contact_ids` (at most 100) and `location_id`. Their other locations stay.
 2. To set exactly where one contact belongs, read it with `contacts_get`, then call
@@ -2598,7 +2608,9 @@ These reads use `work_records:read`. Creation uses `work_records:write`. Work ty
 
 ### 60. Manage work records
 
-1. Call `work_records_list` with filters such as `work_type_id`, `status_id` or `ready_to_close`.
+1. Call `work_records_list` with `customer_contact_id` to see one customer's work.
+   Use `category=open` for work not started or in progress. Other filters include `work_type_id`,
+   `status_id` and `ready_to_close`.
 2. Call `work_records_get` with `workRecordId` before any write. Keep its `revision`.
 3. Call `work_records_create` with `title` and optional type, status, customer, location and `links`.
    Send `links` as an array. Omit it or send `[]` when there are no links.

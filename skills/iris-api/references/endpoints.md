@@ -1363,6 +1363,14 @@ Read the stops, opt-outs and consents of a contact’s phones and emails
 
 - `contactId` (path, string uuid, required)
 
+### contacts_get_money
+
+`GET /api/v1/contacts/{contactId}/money`. Scope: `invoices:read`. Member: `scoped`.
+
+Read what a contact paid, owes and has overdue
+
+- `contactId` (path, string uuid, required)
+
 ### contacts_get_sms_consent
 
 `GET /api/v1/contacts/{contactId}/sms-consent`. Scope: `contacts:read`. Member: `action`. Action (`x-iris-action`): `contact.list`.
@@ -1503,6 +1511,9 @@ Search viewable contact fields
 
 - `page` (query, number): 1-based page number
 - `limit` (query, number): Page size (capped at 100)
+- `columns` (query, string): Comma-separated list of plan, next_visit and owed
+- `archived` (query, string, one of `exclude`, `include`, `only`)
+- `owner_id` (query, string uuid): Filter by the contact owner’s membership ID
 - `q` (query, string): Free text. Matches contacts whose name, email or phone contains it, without regard to case.
 - `email` (query, string email): Exact email, without regard to case
 - `phone` (query, string): Exact phone number with its country code. Spaces, dashes and brackets are ignored, so `+1 (415) 555-0100` works. Matches the contact's phone number, not a phone held in `custom_fields`.
@@ -1537,6 +1548,15 @@ Set the locations of a contact
 - `contactId` (path, string uuid, required)
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
 - `location_ids` (body, array of string uuid, required): Every location the contact is linked to after the call. Each must be an active location.
+
+### contacts_set_owner
+
+`POST /api/v1/contacts/owner`. Scope: `contacts:write`. Member: `deny`. Manager power: `contacts`. Changes: `contacts`.
+
+Set the owner of one or more contacts
+
+- `contact_ids` (body, array of string uuid, required)
+- `owner_id` (body, string uuid, required): An active membership or null to clear
 
 ### contacts_suggest_merge
 
@@ -2452,6 +2472,7 @@ Issue an invoice with an optional staleness check, or request staff approval
 List invoices with issuer and, for financial readers, due and provider_amount_remaining
 
 - `include_archived` (query, boolean)
+- `contact_id` (query, string uuid): Filter to invoices billed to this contact or its merged contacts
 
 ### invoices_list_deliveries
 
@@ -4944,7 +4965,9 @@ Get a recorded payment
 
 `GET /api/v1/payments`. Scope: `payments:read`. Member: `scoped`.
 
-List recorded payments
+List recorded payments, optionally for one payer contact
+
+- `contact_id` (query, string uuid)
 
 ### payments_list_returns
 
@@ -6460,7 +6483,8 @@ List work records with readiness and links
 - `limit` (query, number)
 - `work_type_id` (query, string uuid)
 - `status_id` (query, string uuid)
-- `category` (query, string, one of `not_started`, `in_progress`, `completed`, `cancelled`)
+- `customer_contact_id` (query, string uuid): Filter to work for this customer contact
+- `category` (query, string, one of `not_started`, `in_progress`, `completed`, `cancelled`, `open`): Open includes not started and in progress
 - `location_id` (query, string uuid)
 - `ready_to_close` (query, boolean)
 - `include_archived` (query, boolean)
