@@ -675,7 +675,7 @@ Branch on `statusCode` and `error`. Never branch on the text of `message`.
 | 409        | `contact_not_at_location`                                                                           | The sequence runs for one location and the contact is not there. Do not retry. Tell the user.                                                                                                                                                 |
 | 409 | `sms_not_permitted` | Read `reason`, `step` and `alternatives`. `do_not_contact` means the contact’s switch is on. `communication_blocked` is a refusal without a more specific reason. Alternative endpoints follow the caller’s field access. |
 | 409        | `stale_revision`                                                                                    | The record changed after the `expected_updated_at` you sent. Nothing changed. Read it again, then decide.                                                                                                                                     |
-| 409 | `contact_forgotten` | Stop the affiliation write. Iris permanently deleted the contact. |
+| 409 | `contact_forgotten` | Stop `contacts_add_note` or `contacts_update_affiliation`. Iris permanently deleted the contact. Do not retry. |
 | 409        | `deposit_set_changed`                                                                               | A linked deposit changed while an invoice was issuing. Retry the same request with the same idempotency key.                                                                        |
 | 429        |                                                                                                     | Too many requests. Wait 60 seconds, then retry.                                                                                                                                                                                               |
 | 5xx        |                                                                                                     | For other 5xx responses, retry once after a few seconds. Then stop and report. A read may retry a 503 with backoff. Read the current state before retrying a write whose outcome is unknown.                                                                                                                                                                                         |
@@ -1251,6 +1251,8 @@ A MEMBER can transition and record minutes only for appointments whose primary s
    or a second address.
 3. Call `contacts_add_note` with what you learned. The note is stored with source `api` and, as its
    author, the user you act for (an organization key stores no author).
+   If the contact changed during the write, retry with a new `idempotency_key` because the same key answers 409 `idempotency_outcome_unknown` for 24 hours.
+   On a 409 with `contact_forgotten` in `error`, stop. Iris permanently deleted the contact. Do not retry.
    Save the returned note `id` if you may need to delete the note.
 4. To delete an organization-shared note, get its `noteId` from `contacts_list_notes` or `contacts_add_note`.
    Show the note and ask the user to confirm the deletion. After they confirm, call

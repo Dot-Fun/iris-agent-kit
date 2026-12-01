@@ -4912,7 +4912,7 @@
     },
     "/api/v1/contacts/{contactId}/notes": {
       "post": {
-        "description": "Stores the note with source `api`. Its author is the user the credential acts for: the user who granted an OAuth client, or a personal key’s owner. A note added with an organization key has no author. `contacts_list_notes` lists it. To reverse it, call `contacts_delete_note` with the returned note id and confirm the deletion. Adding or deleting a note leaves the contact’s `updated_at` unchanged.",
+        "description": "Stores the note with source `api`. Its author is the user the credential acts for: the user who granted an OAuth client, or a personal key’s owner. A note added with an organization key has no author. `contacts_list_notes` lists it. To reverse it, call `contacts_delete_note` with the returned note id and confirm the deletion. Adding or deleting a note leaves the contact’s `updated_at` unchanged.\nIf Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.",
         "operationId": "contacts_add_note",
         "parameters": [
           {
@@ -4977,7 +4977,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "If the contact changed during the write, it returns `This contact changed. Try again.` Retry with a new `idempotency_key` because the same key answers 409 `idempotency_outcome_unknown` for 24 hours. If Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
             "content": {
               "application/json": {
                 "schema": {
