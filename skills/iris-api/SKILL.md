@@ -1814,6 +1814,9 @@ A null amount means the credential cannot see that figure. Lifetime paid also re
 2. To set exactly where one contact belongs, read it with `contacts_get`, then call
    `contacts_set_locations` with `location_ids` (at least one) and its `updated_at` as
    `expected_updated_at`. Every location left out is removed.
+   If the contact has `merged_into_contact_id`, follow it with `contacts_get` until
+   `merged_into_contact_id` is null. One hop can give a middle contact. Send the `updated_at` of
+   that last contact, the kept contact, as `expected_updated_at`.
 3. To change the contact's company or owner at a location, call `contacts_get_affiliation`, then
    `contacts_update_affiliation` with the `revision` it answered as `expected_revision`.
    On a 409 with `contact_forgotten` in `error`, stop. Iris permanently deleted the contact.

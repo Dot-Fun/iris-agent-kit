@@ -1559,7 +1559,7 @@ Turn Do not contact on or off for a person
 Set the locations of a contact
 
 - `contactId` (path, string uuid, required)
-- `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
+- `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check. When `contactId` names a merged contact, send the `updated_at` of the kept contact at the end of the merge chain.
 - `location_ids` (body, array of string uuid, required): Every location the contact is linked to after the call. Each must be an active location.
 
 ### contacts_set_owner

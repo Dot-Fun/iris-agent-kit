@@ -4331,7 +4331,7 @@
     },
     "/api/v1/contacts/{contactId}/locations": {
       "put": {
-        "description": "Replaces the contact’s locations with `location_ids`: it stays linked to those only. At least one,\neach an active location. A MANAGER sets only locations of their own. Returns the contact as\n`contacts_get` does. To add one location to several contacts, use `contacts_assign_location`.",
+        "description": "Replaces the contact’s locations with `location_ids`: it stays linked to those only. At least one,\neach an active location. A MANAGER sets only locations of their own. Returns the contact as\n`contacts_get` does. To add one location to several contacts, use `contacts_assign_location`.\nWhen `contactId` names a merged contact, send the kept contact’s `updated_at` as `expected_updated_at`.",
         "operationId": "contacts_set_locations",
         "parameters": [
           {
@@ -4347,7 +4347,7 @@
             "name": "expected_updated_at",
             "required": false,
             "in": "query",
-            "description": "The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.",
+            "description": "The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check. When `contactId` names a merged contact, send the `updated_at` of the kept contact at the end of the merge chain.",
             "schema": {
               "format": "date-time",
               "type": "string"
