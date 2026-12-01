@@ -675,6 +675,7 @@ Branch on `statusCode` and `error`. Never branch on the text of `message`.
 | 409        | `contact_not_at_location`                                                                           | The sequence runs for one location and the contact is not there. Do not retry. Tell the user.                                                                                                                                                 |
 | 409 | `sms_not_permitted` | Read `reason`, `step` and `alternatives`. `do_not_contact` means the contact’s switch is on. `communication_blocked` is a refusal without a more specific reason. Alternative endpoints follow the caller’s field access. |
 | 409        | `stale_revision`                                                                                    | The record changed after the `expected_updated_at` you sent. Nothing changed. Read it again, then decide.                                                                                                                                     |
+| 409 | `contact_forgotten` | Stop the affiliation write. Iris permanently deleted the contact. |
 | 409        | `deposit_set_changed`                                                                               | A linked deposit changed while an invoice was issuing. Retry the same request with the same idempotency key.                                                                        |
 | 429        |                                                                                                     | Too many requests. Wait 60 seconds, then retry.                                                                                                                                                                                               |
 | 5xx        |                                                                                                     | For other 5xx responses, retry once after a few seconds. Then stop and report. A read may retry a 503 with backoff. Read the current state before retrying a write whose outcome is unknown.                                                                                                                                                                                         |
@@ -1812,9 +1813,11 @@ A null amount means the credential cannot see that figure. Lifetime paid also re
    `contacts_set_locations` with `location_ids` (at least one) and its `updated_at` as
    `expected_updated_at`. Every location left out is removed.
 3. To change the contact's company or owner at a location, call `contacts_get_affiliation`, then
-   `contacts_update_affiliation` with the `revision` it answered as `expected_revision`. Create or
-   rename a company with `contacts_upsert_company`. A 409 means it changed: read it again. These act
-   as a person, and answer 404 while GoHighLevel is not on for the organization.
+   `contacts_update_affiliation` with the `revision` it answered as `expected_revision`.
+   On a 409 with `contact_forgotten` in `error`, stop. Iris permanently deleted the contact.
+   If the revision changed, read the affiliation again before editing.
+   Create or rename a company with `contacts_upsert_company`. On a company revision conflict, read the company again.
+   These operations act as a person and return 404 when the organization has GoHighLevel turned off.
 
 A MANAGER with the contacts power moves contacts at their own locations only.
 

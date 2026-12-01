@@ -4544,7 +4544,7 @@
         "x-member-access": "scoped"
       },
       "put": {
-        "description": "GoHighLevel organizations only. Changes only the fields sent. Send `expected_revision` from\n`contacts_get_affiliation`, or 0 when its `affiliation` is null: another change since answers 409.\n`business_id` names a company from `companies`. Create one with `contacts_upsert_company`.\nThe primary email and phone never change here.\nA MEMBER at the own-records level reaches only the clients of their own appointments (404 otherwise).",
+        "description": "GoHighLevel organizations only. Changes only the fields sent. Send `expected_revision` from\n`contacts_get_affiliation`, or 0 when its `affiliation` is null.\nTwo cases return HTTP 409. If the affiliation changed since `expected_revision`, read it again. If Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.\n`business_id` names a company from `companies`. Create one with `contacts_upsert_company`.\nThe primary email and phone never change here.\nA MEMBER at the own-records level reaches only the clients of their own appointments (404 otherwise).",
         "operationId": "contacts_update_affiliation",
         "parameters": [
           {
@@ -4621,7 +4621,14 @@
             }
           },
           "409": {
-            "description": "The affiliation changed since `expected_revision`. Read it again."
+            "description": "If the affiliation changed since `expected_revision`, read it again. If Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
           },
           "429": {
             "description": "More than 600 requests in 60 seconds from this client address",
