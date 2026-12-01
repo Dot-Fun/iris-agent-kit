@@ -239,7 +239,10 @@ Switching between `select_all` and an explicit list is a changed request and als
 For `proposals_send`, `credit_notes_send` and `receipts_send`, the existing resolved-recipient conflict rules still apply.
 For `proposals_send` and `credit_notes_send`, a pending same-key retry answers 202 again. After approval, a changed or renamed recipient list answers 403 `approval_denied`. A changed explicit list that resolves to the same recipients replays with 200.
 For `invoices_send`, a pending retry of the same request answers 202 again. After approval, a changed caller list gets a new send key, files a new approval and answers 202. Only an unchanged request whose resolved recipients changed, or whose contact was renamed under `select_all` or defaults, answers 403 `approval_denied`.
-`receipts_send` replays its stored answer for 24 hours without sending again. For those 24 hours a changed request answers 409 `idempotency_key_reused`, also while approval is pending and after it. Only an unchanged request, or a retry after the 24 hours, reaches the recipient check and can answer 403 `approval_denied`.
+`receipts_send` can replay its stored answer for 24 hours without sending again. During that period a
+changed request answers 409 `idempotency_key_reused` while the receipt exists. An unchanged retry of a
+pending approval rechecks approval. Only an unchanged request, or a changed one after the receipt is gone,
+reaches the recipient check and can answer 403 `approval_denied`.
 Once one body under a key has deliveries, another body under that key answers 409 `idempotency_key_reused`, also while the first send still runs.
 Only one body is delivered. A body that waits for approval or resolves no recipients has no deliveries and does not reserve the key.
 `invoices_send` answers `409 hosted_invoice_blocked` until the send key has deliveries: a new key,
@@ -347,7 +350,11 @@ Stripe or another payment provider.
    `payments_void` answers 409 `payment_has_returns` while the payment has a refund that is
    requested, approved, pending or succeeded.
 6. Call `payments_create_claim` to submit a payment claim for approval. Send the claim details,
-   a unique `idempotency_key`, and confirm the submission.
+   a unique `idempotency_key`, and confirm the submission. A claim without `contact_id` does not
+   replay when Stripe issues the invoice, or when no version of the invoice was issued by the time
+   the claim was filed and Iris finds no contact for the claim. Its same-key retry answers 409
+   `idempotency_outcome_unknown`: the first claim may have been filed. Do not file it again with a
+   new key unless staff confirm.
 7. Call `receipts_list` or `receipts_get` with `receipts:read` to read receipts after recording
    or allocating a payment.
    Call `receipts_send` with `receipts:write` to send a receipt. Send a unique `idempotency_key`
@@ -358,6 +365,11 @@ Stripe or another payment provider.
    The server rechecks authority and `approval_valid_for` in the same transaction, sends once, and answers HTTP 200 with the normal result.
    A second retry replays that result. A rejected or expired request answers HTTP 403 `approval_denied`.
    A new send key files a new request.
+   A replay can be refused. `409 contact_forgotten` means Iris has since forgotten a contact the send
+   named: do not retry. On 409 `idempotency_outcome_unknown`, Iris cannot replay the first answer,
+   and the first send may have completed. This happens when the first call ended without a stored
+   answer, when Iris could not identify every contact in the result, or when the send named more
+   than 100 contacts. Do not send again with a new key unless staff confirm.
    Follow `approval_request_id` with `approvals_get` and `approvals:read`, or ask staff to review it in Iris.
    Check the approval outcome before reporting a send. The response has the decision `reason` and no amounts or deliveries.
 8. On `409 idempotency_key_reused`, use a new key only when the request details are different.
@@ -632,10 +644,21 @@ exact action. `Changes` (`x-iris-changes`) names the resources a write changes, 
 Over MCP, each tool's `_meta` carries both as `iris/confirm` and
 `iris/changes`. `Idempotent` (`x-iris-idempotent`) marks a call that takes an `idempotency_key`
 of your own. A retry on the same credential with the same key and details within 24 hours
-returns the first answer and does not run the call again. The same key with other details
+normally returns the first answer without running the call again. The same key with other details
 answers 409 `idempotency_key_reused`. A 409 `idempotency_in_progress` means the first call is
-still running. A 409 `idempotency_outcome_unknown` means the first call failed and may have
-taken effect. A 503 `idempotency_unavailable` means the call did not run.
+still running. A 409 `idempotency_outcome_unknown` means the first call may have taken effect.
+Iris also returns that code on same-key retries when the first call succeeded but Iris could
+not identify every contact in its answer, or the call named more than 100 contacts. The caller
+gets the first answer once.
+
+Before replaying a completed Redis-backed answer that names a contact, Iris checks the forget
+ledger. A match answers 409 `contact_forgotten`. Do not retry. During forget, Iris tries to clear
+stored answers for the contact. Pending approvals still reach the handler to recheck approval.
+Answers from `conversations_reply`, `conversations_send_sms` by phone, `receipts_send` and
+`payments_create_claim` stored before IRIS-8687 can lack contact IDs and replay until their
+24-hour retention period ends.
+
+A 503 `idempotency_unavailable` means the handler did not run on this request. Retry later.
 Each write in the document also carries `x-iris-reverse`: the call that undoes it, or why it
 cannot be undone.
 
@@ -675,7 +698,7 @@ Branch on `statusCode` and `error`. Never branch on the text of `message`.
 | 409        | `contact_not_at_location`                                                                           | The sequence runs for one location and the contact is not there. Do not retry. Tell the user.                                                                                                                                                 |
 | 409 | `sms_not_permitted` | Read `reason`, `step` and `alternatives`. `do_not_contact` means the contact’s switch is on. `communication_blocked` is a refusal without a more specific reason. Alternative endpoints follow the caller’s field access. |
 | 409        | `stale_revision`                                                                                    | The record changed after the `expected_updated_at` you sent. Nothing changed. Read it again, then decide.                                                                                                                                     |
-| 409 | `contact_forgotten` | Stop `contacts_add_note` or `contacts_update_affiliation`. Iris permanently deleted the contact. Do not retry. |
+| 409 | `contact_forgotten` | Iris forgot a contact named in this write or replay. A new `contacts_add_note` or `contacts_update_affiliation` call also answers it after Iris permanently deleted the contact: stop that call. Do not retry. |
 | 409        | `deposit_set_changed`                                                                               | A linked deposit changed while an invoice was issuing. Retry the same request with the same idempotency key.                                                                        |
 | 429        |                                                                                                     | Too many requests. Wait 60 seconds, then retry.                                                                                                                                                                                               |
 | 5xx        |                                                                                                     | For other 5xx responses, retry once after a few seconds. Then stop and report. A read may retry a 503 with backoff. Read the current state before retrying a write whose outcome is unknown.                                                                                                                                                                                         |

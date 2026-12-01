@@ -127,7 +127,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -147,7 +147,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2709,7 +2709,7 @@
             }
           },
           "409": {
-            "description": "The primary phone is already held by another contact\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "The primary phone is already held by another contact\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2729,7 +2729,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3134,7 +3134,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3154,7 +3154,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3724,7 +3724,7 @@
             }
           },
           "409": {
-            "description": "`sms_not_permitted`: `reason: opted_out` means the contact opted out by text and must text START. `reason: communication_blocked` means a connected integration restricts the number.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`sms_not_permitted`: `reason: opted_out` means the contact opted out by text and must text START. `reason: communication_blocked` means a connected integration restricts the number.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3744,7 +3744,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4857,7 +4857,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4877,7 +4877,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4977,7 +4977,7 @@
             }
           },
           "409": {
-            "description": "If the contact changed during the write, it returns `This contact changed. Try again.` Retry with a new `idempotency_key` because the same key answers 409 `idempotency_outcome_unknown` for 24 hours. If Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "If the contact changed during the write, it returns `This contact changed. Try again.` Retry with a new `idempotency_key` because the same key answers 409 `idempotency_outcome_unknown` for 24 hours. If Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4997,7 +4997,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5949,7 +5949,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5969,7 +5969,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8765,7 +8765,7 @@
             }
           },
           "409": {
-            "description": "Team scheduling is not available for this organization.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "Team scheduling is not available for this organization.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8785,7 +8785,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10604,7 +10604,7 @@
             }
           },
           "409": {
-            "description": "Team scheduling is not available to the organization yet: views, feeds and view links answer 409 until it is.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "Team scheduling is not available to the organization yet: views, feeds and view links answer 409 until it is.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10624,7 +10624,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -12939,7 +12939,7 @@
             }
           },
           "409": {
-            "description": "`sms_not_permitted`: the SMS recipient opted out or has not consented\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`sms_not_permitted`: the SMS recipient opted out or has not consented\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -12965,7 +12965,7 @@
             "description": "The SMS or email provider refused the send"
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -13165,7 +13165,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -13195,7 +13195,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -13289,7 +13289,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key\n\n`sms_not_permitted`: the communication gate refused this purpose for the recipient, for example `no_opt_in` for a `marketing` text (the default outside a live thread) to a number with no marketing opt-in. Idempotency conflicts use the generic public API error envelope.",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.\n\n`sms_not_permitted`: the communication gate refused this purpose for the recipient, for example `no_opt_in` for a `marketing` text (the default outside a live thread) to a number with no marketing opt-in. Idempotency conflicts use the generic public API error envelope.",
             "content": {
               "application/json": {
                 "schema": {
@@ -13319,7 +13319,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -13400,7 +13400,7 @@
             }
           },
           "409": {
-            "description": "Email refused by communication policy\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "Email refused by communication policy\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -13430,7 +13430,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -13866,7 +13866,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -13896,7 +13896,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -14963,7 +14963,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -14983,7 +14983,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -18759,7 +18759,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -18789,7 +18789,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -19351,7 +19351,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -19381,7 +19381,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -21899,7 +21899,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -21919,7 +21919,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -22523,7 +22523,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -22543,7 +22543,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -23189,7 +23189,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -23209,7 +23209,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -24640,7 +24640,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -24660,7 +24660,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -25908,7 +25908,7 @@
             }
           },
           "409": {
-            "description": "`EMAIL_ALREADY_EXISTS`\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`EMAIL_ALREADY_EXISTS`\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -25928,7 +25928,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -26027,7 +26027,7 @@
             }
           },
           "409": {
-            "description": "`ROLE_NOT_RESENDABLE`, or `EMAIL_ALREADY_EXISTS` when another PENDING invitation for the email took its place\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`ROLE_NOT_RESENDABLE`, or `EMAIL_ALREADY_EXISTS` when another PENDING invitation for the email took its place\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -26057,7 +26057,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -26331,7 +26331,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -26351,7 +26351,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -27946,7 +27946,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -27966,7 +27966,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -29173,7 +29173,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -29193,7 +29193,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -29830,7 +29830,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -29850,7 +29850,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -30563,7 +30563,7 @@
             }
           },
           "409": {
-            "description": "The two records are linked already, or the source has its most targets\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "The two records are linked already, or the source has its most targets\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -30583,7 +30583,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -31322,7 +31322,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -31342,7 +31342,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -32230,7 +32230,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -32250,7 +32250,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -32348,7 +32348,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -32368,7 +32368,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -32467,7 +32467,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -32487,7 +32487,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -32784,7 +32784,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -32804,7 +32804,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -33200,7 +33200,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -33220,7 +33220,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -33329,7 +33329,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -33349,7 +33349,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -36807,7 +36807,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -36827,7 +36827,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -37010,7 +37010,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -37030,7 +37030,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -37578,7 +37578,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -37598,7 +37598,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -37782,7 +37782,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -37802,7 +37802,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -38514,7 +38514,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -38534,7 +38534,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -39086,7 +39086,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -39106,7 +39106,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -39743,7 +39743,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -39763,7 +39763,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -39845,7 +39845,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -39865,7 +39865,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -40558,7 +40558,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -40578,7 +40578,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -41239,7 +41239,7 @@
             }
           },
           "409": {
-            "description": "Team scheduling is not available for this organization, so nothing changed.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "Team scheduling is not available for this organization, so nothing changed.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -41259,7 +41259,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -42451,7 +42451,7 @@
             }
           },
           "409": {
-            "description": "Team scheduling is not available for this organization, so nothing changed. Or the entry overlaps one already there.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "Team scheduling is not available for this organization, so nothing changed. Or the entry overlaps one already there.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -42471,7 +42471,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -42758,7 +42758,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -42778,7 +42778,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -42940,7 +42940,7 @@
             }
           },
           "409": {
-            "description": "An import of this provider is already queued, running or paused, or the CRM refused the import.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "An import of this provider is already queued, running or paused, or the CRM refused the import.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -42960,7 +42960,7 @@
             }
           },
           "503": {
-            "description": "No import source is registered for the provider, so nothing was imported.\n\n`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "No import source is registered for the provider, so nothing was imported.\n\n`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -43861,7 +43861,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -43881,7 +43881,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -43980,7 +43980,7 @@
             }
           },
           "409": {
-            "description": "A message on this interview is still running\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "A message on this interview is still running\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -44000,7 +44000,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -44100,7 +44100,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -44120,7 +44120,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -44322,7 +44322,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -44342,7 +44342,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -45200,7 +45200,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -45220,7 +45220,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -45527,7 +45527,7 @@
             }
           },
           "409": {
-            "description": "A template with that name already exists\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "A template with that name already exists\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -45547,7 +45547,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -45939,7 +45939,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -45959,7 +45959,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -46120,7 +46120,7 @@
             }
           },
           "409": {
-            "description": "A part of the kind has that name\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "A part of the kind has that name\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -46140,7 +46140,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -46552,7 +46552,7 @@
             }
           },
           "409": {
-            "description": "A part of the kind has that name\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "A part of the kind has that name\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -46572,7 +46572,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -46881,7 +46881,7 @@
             }
           },
           "409": {
-            "description": "The subscription changed under the switch\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "The subscription changed under the switch\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -46901,7 +46901,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -46993,7 +46993,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -47013,7 +47013,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -47173,7 +47173,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -47203,7 +47203,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -53192,7 +53192,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -53212,7 +53212,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -53803,7 +53803,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -53823,7 +53823,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -54164,7 +54164,7 @@
             }
           },
           "409": {
-            "description": "`credit_link_not_editable`, `fee_line_not_editable`, `deposit_refund_refused`, or `idempotency_key_reused`\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`credit_link_not_editable`, `fee_line_not_editable`, `deposit_refund_refused`, or `idempotency_key_reused`\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -54194,7 +54194,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -54846,7 +54846,7 @@
             }
           },
           "409": {
-            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.\n\ndocument_not_draft\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.\n\ndocument_not_draft\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -54866,7 +54866,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -54986,7 +54986,7 @@
             }
           },
           "409": {
-            "description": "`stale_revision`: the token differs from the document updated_at. Nothing changed. Read the document again and send a new idempotency_key. A same-key retry answers 409 `idempotency_outcome_unknown`. A current token keeps `document_not_draft` for an invoice in the wrong state. `deposit_set_changed`: the linked deposit set changed while issuing. Retry the same request. `milestone_out_of_plan`: this invoice milestone is outside the accepted proposal plan.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`stale_revision`: the token differs from the document updated_at. Nothing changed. Read the document again and send a new idempotency_key. A same-key retry answers 409 `idempotency_outcome_unknown`. A current token keeps `document_not_draft` for an invoice in the wrong state. `deposit_set_changed`: the linked deposit set changed while issuing. Retry the same request. `milestone_out_of_plan`: this invoice milestone is outside the accepted proposal plan.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -55006,7 +55006,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -55554,7 +55554,7 @@
             }
           },
           "409": {
-            "description": "`credit_link_not_editable`, `fee_line_not_editable` or `idempotency_key_reused`\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`credit_link_not_editable`, `fee_line_not_editable` or `idempotency_key_reused`\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -55574,7 +55574,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -56018,7 +56018,7 @@
             }
           },
           "409": {
-            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.\n\ndocument_not_draft\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.\n\ndocument_not_draft\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -56038,7 +56038,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -56158,7 +56158,7 @@
             }
           },
           "409": {
-            "description": "`stale_revision`: the token differs from the draft updated_at, or the draft is gone. Nothing changed. Read the document again and send a new idempotency_key. A same-key retry answers 409 `idempotency_outcome_unknown`. A current token keeps `document_not_draft` or `proposal_not_revisable` for a proposal in the wrong state. `milestone_out_of_plan`: shares exceed 1000000 or the plan falls short without a final milestone.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`stale_revision`: the token differs from the draft updated_at, or the draft is gone. Nothing changed. Read the document again and send a new idempotency_key. A same-key retry answers 409 `idempotency_outcome_unknown`. A current token keeps `document_not_draft` or `proposal_not_revisable` for a proposal in the wrong state. `milestone_out_of_plan`: shares exceed 1000000 or the plan falls short without a final milestone.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -56178,7 +56178,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -56593,7 +56593,7 @@
             }
           },
           "409": {
-            "description": "`stale_revision`: the proposal token differs, or a revision draft already exists. Nothing changed. Read the document again and send a new idempotency_key. A same-key retry answers 409 `idempotency_outcome_unknown`. A current token keeps `proposal_not_revisable` for a proposal in the wrong state. `credit_link_not_editable`, `fee_line_not_editable`, `document_draft_exists`, or `proposal_not_revisable`\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`stale_revision`: the proposal token differs, or a revision draft already exists. Nothing changed. Read the document again and send a new idempotency_key. A same-key retry answers 409 `idempotency_outcome_unknown`. A current token keeps `proposal_not_revisable` for a proposal in the wrong state. `credit_link_not_editable`, `fee_line_not_editable`, `document_draft_exists`, or `proposal_not_revisable`\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -56613,7 +56613,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -56713,7 +56713,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -56733,7 +56733,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -56833,7 +56833,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -56853,7 +56853,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -57079,7 +57079,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key\n\n`idempotency_conflict`: the key already names another invoice, reason or line set. `stale_revision`: the invoice changed after the server priced the lines",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.\n\n`idempotency_conflict`: the key already names another invoice, reason or line set. `stale_revision`: the invoice changed after the server priced the lines",
             "content": {
               "application/json": {
                 "schema": {
@@ -57099,7 +57099,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -57269,7 +57269,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -57289,7 +57289,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -57732,7 +57732,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -57752,7 +57752,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -57911,7 +57911,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -57931,7 +57931,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -58021,7 +58021,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -58041,7 +58041,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -58121,7 +58121,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -58141,7 +58141,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -58647,7 +58647,7 @@
     },
     "/api/v1/receipts/{id}/send": {
       "post": {
-        "description": "Sends an issued receipt by email, SMS or PDF. Each recipient passes the billing communication gate. A blocked recipient comes back with its reason and the permitted alternatives. The same key with other details is 409 idempotency_key_reused. For API keys and OAuth grants, this operation can return 202 approval_requested. Staff approve the request in Iris. Retry with the same idempotency or send key (idempotency_key). The server rechecks authority and approval_valid_for in the same transaction, executes once, and returns 200 with the normal result. Another retry replays that result. A rejected or expired request returns 403 approval_denied. A new idempotency_key files a new request. The stored answer replays for 24 hours without sending again. For those 24 hours a changed request answers 409 `idempotency_key_reused`, also while staff approval is pending and after it. After that, a same-key retry of a completed send replays while the resolved recipients stay the same. It answers 409 `idempotency_conflict` when they change: a group member joins or leaves, a default recipient changes, an endpoint is archived, an endpoint value changes, or a contact gets a new primary email. Switching between select_all and an explicit list is a changed request and also answers 409. While staff approval is pending, an unchanged retry answers 202 again. After approval, an unchanged request whose resolved recipients changed or were renamed, or a changed request after the 24 hours, answers 403 `approval_denied`.",
+        "description": "Sends an issued receipt by email, SMS or PDF. Each recipient passes the billing communication gate. A blocked recipient comes back with its reason and the permitted alternatives. While the receipt exists, the same key with other details is 409 idempotency_key_reused. For API keys and OAuth grants, this operation can return 202 approval_requested. Staff approve the request in Iris. Retry with the same idempotency or send key (idempotency_key). The server rechecks authority and approval_valid_for in the same transaction, executes once, and returns 200 with the normal result. Another retry replays that result. A rejected or expired request returns 403 approval_denied. A new idempotency_key files a new request. The stored answer replays for 24 hours without sending again. A replay answers 409 `contact_forgotten` if Iris forgot a contact the send named. Do not retry. On 409 `idempotency_outcome_unknown`, Iris cannot replay the first answer, and the first send may have completed. This happens when the first call ended without a stored answer, when Iris could not identify every contact in the result, or when the send named more than 100 contacts. Do not send again with a new key unless staff confirm. For those 24 hours, while the receipt exists, a changed request answers 409 `idempotency_key_reused`, also while staff approval is pending and after it. After that, a same-key retry of a completed send replays while the resolved recipients stay the same. It answers 409 `idempotency_conflict` when they change: a group member joins or leaves, a default recipient changes, an endpoint is archived, an endpoint value changes, or a contact gets a new primary email. Switching between select_all and an explicit list is a changed request and also answers 409. While staff approval is pending, an unchanged retry answers 202 again. After approval, an unchanged request whose resolved recipients changed or were renamed, or a changed request after the 24 hours, answers 403 `approval_denied`.",
         "operationId": "receipts_send",
         "parameters": [
           {
@@ -58722,7 +58722,7 @@
             }
           },
           "409": {
-            "description": "`receipt_payment_voided`: the payment behind the receipt is voided, so the receipt is not sent. `idempotency_conflict`: after the stored answer expires, the same idempotency key was used and the resolved recipients changed.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`receipt_payment_voided`: the payment behind the receipt is voided, so the receipt is not sent. `idempotency_conflict`: after the stored answer expires, the same idempotency key was used and the resolved recipients changed.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -58742,7 +58742,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -59441,7 +59441,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key\n\n`allowance_conflict`: the allowance write conflicts with an existing record. Read the current state before retrying.",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.\n\n`allowance_conflict`: the allowance write conflicts with an existing record. Read the current state before retrying.",
             "content": {
               "application/json": {
                 "schema": {
@@ -59461,7 +59461,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -59735,7 +59735,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key\n\n`allowance_conflict`: the allowance write conflicts with an existing record. Read the current state before retrying.",
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.\n\n`allowance_conflict`: the allowance write conflicts with an existing record. Read the current state before retrying.",
             "content": {
               "application/json": {
                 "schema": {
@@ -59755,7 +59755,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -60751,7 +60751,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_conflict`: the key already names a subscription with other details\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "description": "`idempotency_conflict`: the key already names a subscription with other details\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -60781,7 +60781,7 @@
             }
           },
           "503": {
-            "description": "`stripe_connect_unavailable`: `issuer` `stripe` needs an active Stripe connection\n\n`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "description": "`stripe_connect_unavailable`: `issuer` `stripe` needs an active Stripe connection\n\n`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -92890,7 +92890,7 @@
           "idempotency_key": {
             "type": "string",
             "maxLength": 255,
-            "description": "Your own key for this send. The stored answer replays for 24 hours without sending again. For those 24 hours a changed request answers 409 `idempotency_key_reused`, including while approval is pending and after it. After that, a same-key retry of a completed send replays while resolved recipients stay the same. Changed recipients or select_all mode answer 409 `idempotency_conflict`. While staff approval is pending, an unchanged retry answers 202. After approval, changed approval material can answer 403 `approval_denied`."
+            "description": "Your own key for this send. The stored answer replays for 24 hours without sending again. For those 24 hours, while the receipt exists, a changed request answers 409 `idempotency_key_reused`, including while approval is pending and after it. After that, a same-key retry of a completed send replays while resolved recipients stay the same. Changed recipients or select_all mode answer 409 `idempotency_conflict`. While staff approval is pending, an unchanged retry answers 202. After approval, changed approval material can answer 403 `approval_denied`. A replay answers 409 `contact_forgotten` when Iris has since forgotten a contact the send named. Do not retry. On 409 `idempotency_outcome_unknown`, Iris cannot replay the first answer, and the first send may have completed. This happens when the first call ended without a stored answer, when Iris could not identify every contact in the result, or when the send named more than 100 contacts. Do not send again with a new key unless staff confirm. Receipt send answers stored before IRIS-8687 can lack contact IDs and replay until their 24 hours end."
           },
           "recipients": {
             "type": "array",
