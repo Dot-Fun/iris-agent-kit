@@ -1481,9 +1481,22 @@ List suppressed email addresses and phone numbers
 List a contact's activity in time order
 
 - `contactId` (path, string uuid, required)
-- `kind` (query, string, one of `call`, `text`, `email`, `booking`, `note`, `stage_change`, `money`, `approval`)
+- `kind` (query, string, one of `call`, `text`, `email`, `booking`, `note`, `stage_change`, `money`, `approval`, `logged`)
 - `before` (query, string): Opaque cursor returned as next_cursor
 - `limit` (query, integer)
+
+### contacts_log_activity
+
+`POST /api/v1/contacts/{contactId}/activities`. Scope: `contacts:write`. Member: `action`. Action (`x-iris-action`): `contact.edit`. Changes: `contacts`, `groups`. Idempotent: send `idempotency_key`.
+
+Log a call, meeting or email for a contact
+
+- `contactId` (path, string uuid, required)
+- `at` (body, string date-time, required): When the activity happened, at most 60 seconds in the future
+- `kind` (body, string, required, one of `call`, `meeting`, `email`)
+- `text` (body, string, required): What happened, with surrounding whitespace removed
+- `group_id` (body, string uuid): An account the contact currently belongs to
+- `idempotency_key` (body, string): Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`.
 
 ### contacts_remove_tag
 
@@ -2473,6 +2486,7 @@ List invoices with issuer and, for financial readers, due and provider_amount_re
 
 - `include_archived` (query, boolean)
 - `contact_id` (query, string uuid): Filter to invoices billed to this contact or its merged contacts
+- `group_id` (query, string uuid): Filter to invoices currently billed to this account
 
 ### invoices_list_deliveries
 
@@ -3432,6 +3446,14 @@ Read one group
 
 - `groupId` (path, string uuid, required)
 
+### groups_get_money
+
+`GET /api/v1/groups/{groupId}/money`. Scope: `invoices:read`. Member: `scoped`.
+
+Read what an account paid, owes and has overdue
+
+- `groupId` (path, string uuid, required)
+
 ### groups_list
 
 `GET /api/v1/groups`. Scope: `groups:read`. Member: `action`. Action (`x-iris-action`): `group.list`.
@@ -3440,6 +3462,8 @@ List the business’s groups: containers, teams, territories, assets and contact
 
 - `page` (query, number): 1-based page number
 - `limit` (query, number): Page size (capped at 100)
+- `columns` (query, string): Comma-separated list of owed, pipeline, plan and last_activity for contact_group lists. Pipeline requires work_records:read.
+- `plan` (query, string, one of `yes`): List only accounts with an active group-billed subscription
 - `search` (query, string): Case-insensitive substring of the group name
 - `type` (query, string, one of `container`, `team`, `territory`, `asset`, `contact_group`): Only groups of this type
 - `include_archived` (query, boolean): Also list archived rows. An archived row keeps its id, and nothing it names is cancelled.
@@ -3465,6 +3489,19 @@ List a group’s staff or contact memberships
 - `page` (query, number): 1-based page number
 - `limit` (query, number): Page size (capped at 100)
 - `include_ended` (query, boolean): Include ended memberships. A membership is current while until is null, or later than both now and since.
+
+### groups_list_timeline
+
+`GET /api/v1/groups/{groupId}/timeline`. Scope: `groups:read`. Member: `action`. Action (`x-iris-action`): `group.view`.
+
+List an account's activity in time order
+
+- `groupId` (path, string uuid, required)
+- `kind` (query, string, one of `call`, `text`, `email`, `booking`, `note`, `stage_change`, `money`, `approval`, `logged`)
+- `before` (query, string): Opaque cursor returned as next_cursor
+- `limit` (query, integer)
+- `person` (query, string uuid): Only activity for this current account member
+- `since` (query, string date-time): Include history at or after this instant. Counts are unchanged.
 
 ### groups_move
 
@@ -6586,6 +6623,8 @@ List work records with readiness and links
 - `work_type_id` (query, string uuid)
 - `status_id` (query, string uuid)
 - `customer_contact_id` (query, string uuid): Filter to work for this customer contact
+- `customer_group_id` (query, string uuid): Filter to work for this customer account and include totals
+- `include_child_groups` (query, boolean): Also include the accounts below customer_group_id that the reader reaches. Requires customer_group_id.
 - `category` (query, string, one of `not_started`, `in_progress`, `completed`, `cancelled`, `open`): Open includes not started and in progress
 - `location_id` (query, string uuid)
 - `ready_to_close` (query, boolean)

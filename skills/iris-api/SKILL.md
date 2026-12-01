@@ -1945,6 +1945,20 @@ set of contacts, such as a household or a client company.
    Household. Use those names when you talk to the user.
 2. Call `groups_list`, with `type` to read one type only, for example `team` for crews. Groups
    come by type, then home location, then priority. A lower `priority` comes first. Use `search` to find part of a name.
+Use `groups_get_money` with the account ID to read balances by currency. It needs `invoices:read`.
+Include `payments:read` to read lifetime paid. For the invoices behind the balance, send `group_id`
+to `invoices_list`. Use either `group_id` or `contact_id`.
+
+Use `groups_list_timeline` with the account ID. Pass `person` to read one current member and
+`since` to limit history by time. Follow `next_cursor` in `before` for the next page.
+The operation uses `groups:read` and the `group.view` action bound to the account.
+Each kind also checks its own access rules.
+
+Use `groups_list` with `type=contact_group` and a comma-separated `columns` value.
+Choose from `owed`, `pipeline`, `plan` and `last_activity`. Add `plan=yes` to find accounts with
+active plans. The pipeline column needs `work_records:read` and the `work_record.list` action. The plan column and filter need
+`customer_subscriptions:read`.
+
 3. Call `groups_get` with a `groupId` for one group. `parent_group_id` names the group it sits
    under, and `type_label_id` names its label. It also returns postal codes, served location ids,
    owner contact IDs and outgoing links. Contact groups include standard fields with their sources, the staff owner ID and the lifecycle stage key.
@@ -2515,6 +2529,11 @@ or `refund`. Archive a non-default policy through `booking_policies_update` with
 5. Read `contacts_list_merge_suggestions` to review the pair. A person confirms the merge in the dashboard.
 6. Call `contacts_dismiss_merge_suggestion` to close an incorrect suggestion.
 
+To record a call, meeting or email, call `contacts_log_activity` with the contact ID, `kind`,
+`at` and `text`. Send `group_id` only for an account the contact currently belongs to.
+Use `contacts:write` and the `contact.edit` action. Reuse the same `idempotency_key` for a retry.
+Read the entry with `kind=logged` on the contact timeline.
+
 These four writes require `contacts:write`. A manager needs the contacts power and access to both contacts. Archive and restore refuse a contact shared outside the manager's locations.
 
 ## Configure booking policies
@@ -2631,6 +2650,11 @@ Acknowledging a dispute is an owner and admin action on the payments page in the
 2. Call `work_records_create` with a title, type and optional links to tasks or appointments.
 3. Call `work_records_get` to read links, completed appointment minutes and computed `ready_to_close`.
 4. Call `work_records_list` with `ready_to_close=true` to page open records that have no linked open task or active appointment.
+
+To read an account pipeline, pass `customer_group_id` to `work_records_list`. Set
+`include_child_groups=true` to include descendant accounts the reader reaches. A page includes totals for
+matching work records in those accounts. Open deals without proposals count toward `open_count`.
+Financial readers with `proposals:read` can see values from the newest eligible proposal in their document locations.
 
 These reads use `work_records:read`. Creation uses `work_records:write`. Work type reads use `work_types:read`.
 

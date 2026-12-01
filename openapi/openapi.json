@@ -2208,7 +2208,7 @@
     },
     "/api/v1/contacts/{contactId}/timeline": {
       "get": {
-        "description": "Returns contact activity with stable cursors, per-kind counts, upcoming bookings and pending approvals. Recurring bookings expand over the next 92 days. One-off future bookings have no date window. Cancellations are omitted. History lists each stored event once, including cancelled events. Notes require the contact notes view grant and contacts.details. Calls require calls:read and calls.view. Texts and email require conversations:read and conversations.view. Bookings require appointments:read and appointment.list. Stage changes require changes:read and the stage field view grant. Payments and their amounts require payments:read. Approvals require approvals:read. Kinds outside the credential’s access are omitted throughout the response.",
+        "description": "Returns contact activity with stable cursors, per-kind counts, upcoming bookings and pending approvals. Recurring bookings expand over the next 92 days. One-off future bookings have no date window. Cancellations are omitted. History lists each stored event once, including cancelled events. Notes require the contact notes view grant and contacts.details. Calls require calls:read and calls.view. Texts and email require conversations:read and conversations.view. Bookings require appointments:read and appointment.list. Stage changes require changes:read and the stage field view grant. Payments and their amounts require payments:read. Manually logged calls, meetings and emails use kind logged. Approvals require approvals:read. Kinds outside the credential’s access are omitted throughout the response.",
         "operationId": "contacts_list_timeline",
         "parameters": [
           {
@@ -2234,7 +2234,8 @@
                 "note",
                 "stage_change",
                 "money",
-                "approval"
+                "approval",
+                "logged"
               ]
             }
           },
@@ -4777,6 +4778,136 @@
         },
         "x-iris-scope": "contacts:write",
         "x-member-access": "scoped"
+      }
+    },
+    "/api/v1/contacts/{contactId}/activities": {
+      "post": {
+        "description": "Saves a past activity to the contact timeline. Supply an account only if the contact is a current member. Retry with the same idempotency_key to receive the original activity.",
+        "operationId": "contacts_log_activity",
+        "parameters": [
+          {
+            "name": "contactId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicLogContactActivityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoggedActivityDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid activity or the contact is not a current account member",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Group reach was lost before the write\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `contacts:write` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Contact or account not found in scope\n\nNo such contact in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call failed after it started and may have taken effect, so read the current state before you retry with a new key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`idempotency_unavailable`: an `idempotency_key` was sent, but the store that keeps it is down. The call did not run",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Log a call, meeting or email for a contact",
+        "tags": [
+          "Contacts",
+          "Public API"
+        ],
+        "x-iris-action": "contact.edit",
+        "x-iris-changes": [
+          "contacts",
+          "groups"
+        ],
+        "x-iris-idempotent": true,
+        "x-iris-reverse": {
+          "irreversible": "Logged activities have no delete operation."
+        },
+        "x-iris-scope": "contacts:write",
+        "x-member-access": "action"
       }
     },
     "/api/v1/contacts/{contactId}/notes": {
@@ -15994,7 +16125,7 @@
         "x-member-access": "deny"
       },
       "get": {
-        "description": "Every group of the organization, by type, then home location, then priority. A group has a type,\na label, an optional parent and an optional home location. Filter with `type`, for example\n`contact_group` for households and client companies, or `team` for crews.\n\nFilter by a name substring with `search`, a staff owner with `owner`, or archived state with `archived=only` and `include_archived=true`. List rows include parent label, member count, first member, owner ID and lifecycle stage.\n\nA member’s or manager’s credential reads the groups whose home location it reaches and the groups granted to it. An own-records member reads only the granted ones, and a location-limited key only those at a home location in the key. Territory groups follow `territories_list`: none of these credentials reads one. Any other group answers 404.",
+        "description": "Every group of the organization, by type, then home location, then priority. A group has a type,\na label, an optional parent and an optional home location. Filter with `type`, for example\n`contact_group` for households and client companies, or `team` for crews.\n\nFilter by a name substring with `search`, a staff owner with `owner`, or archived state with `archived=only` and `include_archived=true`. List rows include parent label, member count, first member, owner ID and lifecycle stage.\nFor contact_group lists only, request columns owed, pipeline, plan and last_activity. The pipeline column requires work_records:read and the work_record.list action. The plan column and plan=yes filter require customer_subscriptions:read and show only subscriptions the credential may read. last_activity is null unless the credential may open the account timeline.\n\nA member’s or manager’s credential reads the groups whose home location it reaches and the groups granted to it. An own-records member reads only the granted ones, and a location-limited key only those at a home location in the key. Territory groups follow `territories_list`: none of these credentials reads one. Any other group answers 404.",
         "operationId": "groups_list",
         "parameters": [
           {
@@ -16018,6 +16149,27 @@
               "maximum": 100,
               "default": 25,
               "type": "number"
+            }
+          },
+          {
+            "name": "columns",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated list of owed, pipeline, plan and last_activity for contact_group lists. Pipeline requires work_records:read.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "plan",
+            "required": false,
+            "in": "query",
+            "description": "List only accounts with an active group-billed subscription",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "yes"
+              ]
             }
           },
           {
@@ -16090,6 +16242,16 @@
               }
             }
           },
+          "400": {
+            "description": "columns or plan without type=contact_group, or a page past the supported offset",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Missing, malformed, unknown, revoked or expired API key",
             "content": {
@@ -16101,7 +16263,7 @@
             }
           },
           "403": {
-            "description": "The credential supplies an owner filter and cannot view the owner field.\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `groups:read` scope; `required` names it",
+            "description": "The credential cannot view the owner field, lacks work_records:read or the work_record.list action for a pipeline request, or lacks customer_subscriptions:read for a plan request.\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `groups:read` scope; `required` names it",
             "content": {
               "application/json": {
                 "schema": {
@@ -18184,6 +18346,238 @@
         "x-iris-scope": "groups:write",
         "x-manager-power": "groups",
         "x-member-access": "deny"
+      }
+    },
+    "/api/v1/groups/{groupId}/money": {
+      "get": {
+        "description": "Amounts are in minor units. The top level uses the currency with the largest owed amount, then lifetime paid. Payments require payments:read. Balances follow invoice financial access.",
+        "operationId": "groups_get_money",
+        "parameters": [
+          {
+            "name": "groupId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactMoneyDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not carry the `invoices:read` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Account not found in scope\n\nNo such account in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Read what an account paid, owes and has overdue",
+        "tags": [
+          "Groups",
+          "Public API"
+        ],
+        "x-iris-scope": "invoices:read",
+        "x-member-access": "scoped"
+      }
+    },
+    "/api/v1/groups/{groupId}/timeline": {
+      "get": {
+        "description": "Lists activity across current, reachable members and their merged contacts. Each item names its current member in person_id. Activity kinds follow their own read scopes and action rules. Logged activity requires contacts:read and contact.view.",
+        "operationId": "groups_list_timeline",
+        "parameters": [
+          {
+            "name": "groupId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "call",
+                "text",
+                "email",
+                "booking",
+                "note",
+                "stage_change",
+                "money",
+                "approval",
+                "logged"
+              ]
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor returned as next_cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "person",
+            "required": false,
+            "in": "query",
+            "description": "Only activity for this current account member",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "since",
+            "required": false,
+            "in": "query",
+            "description": "Include history at or after this instant. Counts are unchanged.",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountTimelineDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid kind, cursor, since or limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `groups:read` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Account not found in scope or person is not a current member\n\nNo such account in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "List an account's activity in time order",
+        "tags": [
+          "Groups",
+          "Public API"
+        ],
+        "x-iris-action": "group.view",
+        "x-iris-scope": "groups:read",
+        "x-member-access": "action"
       }
     },
     "/api/v1/contacts/{contactId}/facts": {
@@ -50609,7 +51003,7 @@
     },
     "/api/v1/work-records": {
       "get": {
-        "description": "Lists work records newest by updated_at. Filter by customer_contact_id. Set category=open for work not started or in progress, or ready_to_close to find work with no open links.",
+        "description": "Lists work records newest by updated_at. Filter by customer_contact_id or customer_group_id. customer_group_id adds totals across the matching records. include_child_groups adds the accounts below it that the reader reaches. Set category=open for work not started or in progress, or ready_to_close to find work with no open links.",
         "operationId": "work_records_list",
         "parameters": [
           {
@@ -50658,6 +51052,26 @@
             "schema": {
               "format": "uuid",
               "type": "string"
+            }
+          },
+          {
+            "name": "customer_group_id",
+            "required": false,
+            "in": "query",
+            "description": "Filter to work for this customer account and include totals",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "include_child_groups",
+            "required": false,
+            "in": "query",
+            "description": "Also include the accounts below customer_group_id that the reader reaches. Requires customer_group_id.",
+            "schema": {
+              "default": false,
+              "type": "boolean"
             }
           },
           {
@@ -50714,7 +51128,7 @@
             }
           },
           "400": {
-            "description": "Invalid customer_contact_id",
+            "description": "Invalid contact or account filter, or include_child_groups without customer_group_id",
             "content": {
               "application/json": {
                 "schema": {
@@ -50744,7 +51158,7 @@
             }
           },
           "404": {
-            "description": "The customer contact is outside the reader’s scope",
+            "description": "The customer contact or account is outside the reader’s scope",
             "content": {
               "application/json": {
                 "schema": {
@@ -53573,6 +53987,7 @@
     },
     "/api/v1/invoices": {
       "get": {
+        "description": "Filter by the bill-to account with group_id or by the bill-to contact family with contact_id. The two filters cannot be combined.",
         "operationId": "invoices_list",
         "parameters": [
           {
@@ -53589,6 +54004,16 @@
             "required": false,
             "in": "query",
             "description": "Filter to invoices billed to this contact or its merged contacts",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "group_id",
+            "required": false,
+            "in": "query",
+            "description": "Filter to invoices currently billed to this account",
             "schema": {
               "format": "uuid",
               "type": "string"
@@ -53610,7 +54035,7 @@
             }
           },
           "400": {
-            "description": "Invalid contact_id",
+            "description": "Invalid contact_id or group_id, or both supplied",
             "content": {
               "application/json": {
                 "schema": {
@@ -53640,7 +54065,7 @@
             }
           },
           "404": {
-            "description": "Bill-to contact not found in scope",
+            "description": "Bill-to contact or account not found in scope",
             "content": {
               "application/json": {
                 "schema": {
@@ -63692,7 +64117,8 @@
               "note",
               "change",
               "payment",
-              "approval"
+              "approval",
+              "logged_activity"
             ]
           },
           "id": {
@@ -63738,7 +64164,8 @@
               "note",
               "stage_change",
               "money",
-              "approval"
+              "approval",
+              "logged"
             ]
           },
           "at": {
@@ -64947,6 +65374,97 @@
         "required": [
           "expected_revision",
           "name"
+        ]
+      },
+      "PublicLogContactActivityDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the activity happened, at most 60 seconds in the future"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "call",
+              "meeting",
+              "email"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 5000,
+            "description": "What happened, with surrounding whitespace removed"
+          },
+          "group_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "An account the contact currently belongs to"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`."
+          }
+        },
+        "required": [
+          "at",
+          "kind",
+          "text"
+        ]
+      },
+      "LoggedActivityDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "contact_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "group_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "call",
+              "meeting",
+              "email"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "text": {
+            "type": "string"
+          },
+          "author_membership_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "contact_id",
+          "group_id",
+          "kind",
+          "at",
+          "text",
+          "author_membership_id",
+          "created_at"
         ]
       },
       "ContactNoteCreateDto": {
@@ -72454,6 +72972,25 @@
           "downtime_id"
         ]
       },
+      "AccountListPlanDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "paused"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "status"
+        ]
+      },
       "GroupListItemDto": {
         "type": "object",
         "properties": {
@@ -72537,6 +73074,40 @@
           "lifecycle_stage_id": {
             "type": "string",
             "nullable": true
+          },
+          "owed_minor": {
+            "type": "number",
+            "nullable": true
+          },
+          "owed_currency": {
+            "type": "string",
+            "nullable": true
+          },
+          "open_count": {
+            "type": "number"
+          },
+          "open_minor": {
+            "type": "number",
+            "nullable": true,
+            "description": "Limit: Deal value uses the newest eligible proposal. It will use the work record amount when IRIS-8549 lands."
+          },
+          "open_currency": {
+            "type": "string",
+            "nullable": true
+          },
+          "plan": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountListPlanDto"
+              }
+            ]
+          },
+          "last_activity_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         },
         "required": [
@@ -72583,6 +73154,113 @@
           "total",
           "page",
           "limit"
+        ]
+      },
+      "AccountTimelineItemDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "call",
+              "text",
+              "email",
+              "booking",
+              "note",
+              "stage_change",
+              "money",
+              "approval",
+              "logged"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "title": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "contact_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ContactTimelineSourceDto"
+          },
+          "conversation": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ContactTimelineConversationDto"
+              }
+            ]
+          },
+          "person_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Current account member whose merge family contains the activity"
+          }
+        },
+        "required": [
+          "kind",
+          "at",
+          "title",
+          "detail",
+          "status",
+          "contact_id",
+          "source",
+          "conversation",
+          "person_id"
+        ]
+      },
+      "AccountTimelineDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccountTimelineItemDto"
+            }
+          },
+          "counts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "History totals for readable kinds. A readable kind may appear with a zero count."
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "coming_up": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccountTimelineItemDto"
+            }
+          },
+          "pinned": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccountTimelineItemDto"
+            }
+          }
+        },
+        "required": [
+          "items",
+          "counts",
+          "next_cursor",
+          "coming_up",
+          "pinned"
         ]
       },
       "AccountFieldSourceDto": {
@@ -89160,6 +89838,160 @@
           "record_kind"
         ]
       },
+      "WorkRecordListItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "work_type": {
+            "$ref": "#/components/schemas/WorkRecordTypeSummaryDto"
+          },
+          "status": {
+            "$ref": "#/components/schemas/WorkRecordStatusSummaryDto"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "location_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "customer_contact_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "customer_group_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkRecordLinkResponseDto"
+            }
+          },
+          "restricted_fields": {
+            "description": "Field keys hidden from this reader.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ready_to_close": {
+            "type": "boolean"
+          },
+          "actual_minutes": {
+            "type": "number"
+          },
+          "completed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "revision": {
+            "type": "number"
+          },
+          "archived_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "customer_group_label": {
+            "type": "string",
+            "nullable": true,
+            "description": "Account name when the reader reaches the account"
+          }
+        },
+        "required": [
+          "id",
+          "work_type",
+          "status",
+          "title",
+          "description",
+          "location_id",
+          "customer_contact_id",
+          "customer_group_id",
+          "links",
+          "ready_to_close",
+          "actual_minutes",
+          "completed_at",
+          "revision",
+          "archived_at",
+          "created_at",
+          "updated_at",
+          "customer_group_label"
+        ]
+      },
+      "WorkRecordTotalsDto": {
+        "type": "object",
+        "properties": {
+          "open_count": {
+            "type": "number"
+          },
+          "open_minor": {
+            "type": "number",
+            "nullable": true
+          },
+          "won_minor": {
+            "type": "number",
+            "nullable": true
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "open_count",
+          "open_minor",
+          "won_minor",
+          "currency"
+        ]
+      },
+      "WorkRecordListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkRecordListItemDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "totals": {
+            "description": "Totals over all matching work records in accounts the reader reaches when customer_group_id is supplied. Limit: Deal value uses the newest eligible proposal in the reader’s document locations. It will use the work record amount when IRIS-8549 lands.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkRecordTotalsDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
       "WorkRecordDto": {
         "type": "object",
         "properties": {
@@ -89253,25 +90085,6 @@
           "archived_at",
           "created_at",
           "updated_at"
-        ]
-      },
-      "WorkRecordListDto": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/WorkRecordDto"
-            }
-          },
-          "next_cursor": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "required": [
-          "items",
-          "next_cursor"
         ]
       },
       "WorkRecordLinkDto": {
