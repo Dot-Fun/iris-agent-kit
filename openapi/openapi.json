@@ -16345,7 +16345,7 @@
             }
           },
           "400": {
-            "description": "An account field or value is invalid.",
+            "description": "An account field or value is invalid, or the update sets more than 30 account fields or names a key longer than 63 bytes.",
             "content": {
               "application/json": {
                 "schema": {
@@ -16426,6 +16426,7 @@
             }
           },
           "noUndo": {
+            "field_values": "Custom account field values are not restored automatically.",
             "fields": "Account field values are not restored automatically.",
             "lifecycle_stage_id": "Lifecycle stage changes are not restored automatically."
           }
@@ -16435,7 +16436,7 @@
         "x-member-access": "deny"
       },
       "get": {
-        "description": "One group by id, archived or not. A group of another organization answers 404.\nIt includes every postal code, served location id, owner contact id and outgoing link of the group,\neach list in full and in a stable order. These grant no access.\nContact groups also include account fields with their sources, the staff owner ID and lifecycle stage key.\n\nA member’s or manager’s credential reads the groups whose home location it reaches and the groups granted to it. An own-records member reads only the granted ones, and a location-limited key only those at a home location in the key. Territory groups follow `territories_list`: none of these credentials reads one. Any other group answers 404.",
+        "description": "One group by id, archived or not. A group of another organization answers 404.\nIt includes every postal code, served location id, owner contact id and outgoing link of the group,\neach list in full and in a stable order. These grant no access.\nContact groups also include account fields with their sources, the staff owner ID, lifecycle stage key, tags,\nterritory, team and readable custom field values.\n\nA member’s or manager’s credential reads the groups whose home location it reaches and the groups granted to it. An own-records member reads only the granted ones, and a location-limited key only those at a home location in the key. Territory groups follow `territories_list`: none of these credentials reads one. Any other group answers 404.",
         "operationId": "groups_get",
         "parameters": [
           {
@@ -17699,7 +17700,7 @@
     },
     "/api/v1/groups/{groupId}/links": {
       "put": {
-        "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.",
+        "description": "A team can serve a territory or use an asset. An account can link to one territory with in_territory and to one team with served_by_team. Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.",
         "operationId": "groups_set_links",
         "parameters": [
           {
@@ -18431,7 +18432,7 @@
     },
     "/api/v1/groups/{groupId}/timeline": {
       "get": {
-        "description": "Lists activity across current, reachable members and their merged contacts. Each item names its current member in person_id. Activity kinds follow their own read scopes and action rules. Logged activity requires contacts:read and contact.view.",
+        "description": "Lists activity across current, reachable members and their merged contacts. Contact activity names its current member in person_id. Account notes need only groups:read and group.view. Contact activity follows its own scopes and actions. Logged activity requires contacts:read and contact.view.",
         "operationId": "groups_list_timeline",
         "parameters": [
           {
@@ -18441,25 +18442,6 @@
             "schema": {
               "format": "uuid",
               "type": "string"
-            }
-          },
-          {
-            "name": "kind",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "call",
-                "text",
-                "email",
-                "booking",
-                "note",
-                "stage_change",
-                "money",
-                "approval",
-                "logged"
-              ]
             }
           },
           {
@@ -18480,6 +18462,26 @@
               "maximum": 100,
               "default": 25,
               "type": "integer"
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "call",
+                "text",
+                "email",
+                "booking",
+                "note",
+                "stage_change",
+                "money",
+                "approval",
+                "logged",
+                "account_note"
+              ]
             }
           },
           {
@@ -18578,6 +18580,1341 @@
         "x-iris-action": "group.view",
         "x-iris-scope": "groups:read",
         "x-member-access": "action"
+      }
+    },
+    "/api/v1/groups/{groupId}/followers": {
+      "get": {
+        "description": "Each item names one membership and its display name.",
+        "operationId": "groups_list_followers",
+        "parameters": [
+          {
+            "name": "groupId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountFollowerListDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `groups:read` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Account not found in scope\n\nNo such account in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "List the staff memberships following an account",
+        "tags": [
+          "Groups",
+          "Public API"
+        ],
+        "x-iris-action": "group.view",
+        "x-iris-scope": "groups:read",
+        "x-member-access": "action"
+      },
+      "post": {
+        "description": "A reader can follow themselves. Only OWNER, ADMIN or an organization key can follow another membership. The follower must be active and reach the account. Repeating a follow returns the same membership.",
+        "operationId": "groups_follow",
+        "parameters": [
+          {
+            "name": "groupId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountFollowDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountFollowerDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "membership_id is not a UUID, an organization key sent no membership_id, or the follower is not active or does not reach the account (group_follower_out_of_reach).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `groups:write` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Account not found in scope\n\nNo such account in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Follow an account as yourself or for another staff membership",
+        "tags": [
+          "Groups",
+          "Public API"
+        ],
+        "x-iris-action": "group.view",
+        "x-iris-changes": [
+          "groups"
+        ],
+        "x-iris-idempotent": true,
+        "x-iris-reverse": {
+          "irreversible": "A follow can already exist. Use groups_list_followers to check, and groups_unfollow to remove it."
+        },
+        "x-iris-scope": "groups:write",
+        "x-member-access": "action"
+      }
+    },
+    "/api/v1/groups/{groupId}/followers/{membershipId}": {
+      "delete": {
+        "description": "A reader can unfollow themselves. Only OWNER, ADMIN or an organization key can unfollow another membership.",
+        "operationId": "groups_unfollow",
+        "parameters": [
+          {
+            "name": "groupId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed"
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `groups:write` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Account not found in scope\n\nNo such account in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Unfollow an account for one staff membership",
+        "tags": [
+          "Groups",
+          "Public API"
+        ],
+        "x-iris-action": "group.view",
+        "x-iris-changes": [
+          "groups"
+        ],
+        "x-iris-confirm": true,
+        "x-iris-reverse": {
+          "irreversible": "The membership may not have followed the account. Use groups_follow to add it again."
+        },
+        "x-iris-scope": "groups:write",
+        "x-member-access": "action"
+      }
+    },
+    "/api/v1/groups/{groupId}/notes": {
+      "get": {
+        "description": "Pages start at 1 with 25 notes per page by default. The maximum page size is 100. Restricted notes are left out unless the reader can view the restricted class.",
+        "operationId": "groups_list_notes",
+        "parameters": [
+          {
+            "name": "groupId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "1-based page number",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size (capped at 100)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountNotePageDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `groups:read` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Account not found in scope\n\nNo such account in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "List notes on an account, newest first",
+        "tags": [
+          "Groups",
+          "Public API"
+        ],
+        "x-iris-action": "group.view",
+        "x-iris-scope": "groups:read",
+        "x-member-access": "action"
+      },
+      "post": {
+        "description": "The text can hold 10000 characters after trimming. A note written with an organization key has no author.",
+        "operationId": "groups_add_note",
+        "parameters": [
+          {
+            "name": "groupId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountNoteCreateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountNoteDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The note is blank after trimming or holds more than 10000 characters (group_note_invalid).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `groups:write` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Account not found in scope\n\nNo such account in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Add a staff note to an account",
+        "tags": [
+          "Groups",
+          "Public API"
+        ],
+        "x-iris-action": "group.view",
+        "x-iris-changes": [
+          "groups"
+        ],
+        "x-iris-idempotent": true,
+        "x-iris-reverse": {
+          "operation": "groups_delete_note",
+          "args": {
+            "groupId": "request.groupId",
+            "noteId": "response.id"
+          },
+          "record": {
+            "operation": "groups_list_notes",
+            "args": {
+              "groupId": "request.groupId"
+            },
+            "watch": [
+              "items"
+            ]
+          }
+        },
+        "x-iris-scope": "groups:write",
+        "x-member-access": "action"
+      }
+    },
+    "/api/v1/groups/{groupId}/notes/{noteId}": {
+      "delete": {
+        "description": "The author, OWNER, ADMIN or an organization key can delete the note.",
+        "operationId": "groups_delete_note",
+        "parameters": [
+          {
+            "name": "groupId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "noteId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "expected_updated_at",
+            "required": false,
+            "in": "query",
+            "description": "The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed"
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `groups:write` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Account not found in scope\n\nNo such account in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.\n\nThe check uses the account’s updated_at. Changes to notes and addresses leave it unchanged.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Delete a note on an account",
+        "tags": [
+          "Groups",
+          "Public API"
+        ],
+        "x-iris-action": "group.view",
+        "x-iris-changes": [
+          "groups"
+        ],
+        "x-iris-confirm": true,
+        "x-iris-reverse": {
+          "irreversible": "The deleted note cannot be restored."
+        },
+        "x-iris-scope": "groups:write",
+        "x-member-access": "action"
+      }
+    },
+    "/api/v1/groups/{groupId}/addresses": {
+      "get": {
+        "description": "Includes up to 50 addresses with a label and structured address lines.",
+        "operationId": "groups_list_addresses",
+        "parameters": [
+          {
+            "name": "groupId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountAddressListDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `groups:read` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Account not found in scope\n\nNo such account in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "List an account’s labeled addresses with the primary address first",
+        "tags": [
+          "Groups",
+          "Public API"
+        ],
+        "x-iris-action": "group.view",
+        "x-iris-scope": "groups:read",
+        "x-member-access": "action"
+      },
+      "post": {
+        "description": "The first address becomes primary. Set primary to true to replace the current primary address. The Assistant cannot rewind an explicit primary address addition because deleting it would not restore the previous primary address.",
+        "operationId": "groups_add_address",
+        "parameters": [
+          {
+            "name": "groupId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountAddressCreateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountAddressDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.\n\nThe key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `groups` power, at their locations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Account not found in scope\n\nNo such account in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Add a labeled address to an account",
+        "tags": [
+          "Groups",
+          "Public API"
+        ],
+        "x-iris-changes": [
+          "groups"
+        ],
+        "x-iris-idempotent": true,
+        "x-iris-reverse": {
+          "operation": "groups_remove_address",
+          "args": {
+            "groupId": "request.groupId",
+            "addressId": "response.id"
+          },
+          "record": {
+            "operation": "groups_list_addresses",
+            "args": {
+              "groupId": "request.groupId"
+            },
+            "watch": [
+              "items"
+            ]
+          }
+        },
+        "x-iris-scope": "groups:write",
+        "x-manager-power": "groups",
+        "x-member-access": "deny"
+      }
+    },
+    "/api/v1/groups/{groupId}/addresses/{addressId}": {
+      "delete": {
+        "description": "Deletes the address from the account. An address the account does not have answers 404.",
+        "operationId": "groups_remove_address",
+        "parameters": [
+          {
+            "name": "groupId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "addressId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "expected_updated_at",
+            "required": false,
+            "in": "query",
+            "description": "The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed"
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.\n\nThe key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `groups` power, at their locations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Account not found in scope, or the account has no such address\n\nNo such account in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.\n\nThe check uses the account’s updated_at. Changes to notes and addresses leave it unchanged.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Remove a labeled address from an account",
+        "tags": [
+          "Groups",
+          "Public API"
+        ],
+        "x-iris-changes": [
+          "groups"
+        ],
+        "x-iris-confirm": true,
+        "x-iris-reverse": {
+          "irreversible": "The deleted address cannot be restored."
+        },
+        "x-iris-scope": "groups:write",
+        "x-manager-power": "groups",
+        "x-member-access": "deny"
+      }
+    },
+    "/api/v1/groups/{groupId}/tags": {
+      "post": {
+        "description": "Creates the tag if the catalog has no tag with that name. An existing application is returned as is. Only OWNER, ADMIN or an organization key can apply tags. At the shared catalog limit of 500 tags, a new name answers 422 with errorCode tag_limit_reached. Existing tags can still be applied.",
+        "operationId": "groups_add_tag",
+        "parameters": [
+          {
+            "name": "groupId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountTagCreateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountTagDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.\n\nThe key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Account not found in scope\n\nNo such account in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The shared catalog has 500 tags. errorCode: tag_limit_reached."
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Apply a tag from the organization’s shared catalog to an account",
+        "tags": [
+          "Groups",
+          "Public API"
+        ],
+        "x-iris-changes": [
+          "groups"
+        ],
+        "x-iris-idempotent": true,
+        "x-iris-reverse": {
+          "irreversible": "The account can already have the tag. Use groups_get to check and groups_remove_tag to remove it."
+        },
+        "x-iris-scope": "groups:write",
+        "x-member-access": "deny"
+      }
+    },
+    "/api/v1/groups/{groupId}/tags/{tagId}": {
+      "delete": {
+        "description": "Removes the application. The tag stays in the catalog and on other records. A tag the account does not have answers 404. Only OWNER, ADMIN or an organization key can remove tags.",
+        "operationId": "groups_remove_tag",
+        "parameters": [
+          {
+            "name": "groupId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "tagId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed"
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.\n\nThe key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Account not found in scope, or the account does not have the tag\n\nNo such account in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Remove a tag from an account",
+        "tags": [
+          "Groups",
+          "Public API"
+        ],
+        "x-iris-changes": [
+          "groups"
+        ],
+        "x-iris-confirm": true,
+        "x-iris-reverse": {
+          "irreversible": "Use groups_add_tag with the tag name to apply it again."
+        },
+        "x-iris-scope": "groups:write",
+        "x-member-access": "deny"
+      }
+    },
+    "/api/v1/groups/export": {
+      "get": {
+        "description": "OWNER, ADMIN and organization keys can export reached accounts. Supply ids to select up to 100 accounts, or filter by name with search and the other account list filters. The first column is id. owed_minor and owed_currency are always present, and owed_minor is empty unless the credential holds invoices:read and may see financials, as in groups_list. Pipeline columns need work_records:read and the work_record.list action, plan columns need customer_subscriptions:read, and a column whose condition fails is left out. last_activity_at is empty unless the credential may open account timelines.",
+        "operationId": "groups_export",
+        "parameters": [
+          {
+            "name": "plan",
+            "required": false,
+            "in": "query",
+            "description": "List only accounts with an active group-billed subscription",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "yes"
+              ]
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Case-insensitive substring of the group name",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "include_archived",
+            "required": false,
+            "in": "query",
+            "description": "Also list archived rows. An archived row keeps its id, and nothing it names is cancelled.",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "archived",
+            "required": false,
+            "in": "query",
+            "description": "List archived groups only.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "only"
+              ]
+            }
+          },
+          {
+            "name": "owner",
+            "required": false,
+            "in": "query",
+            "description": "Only groups assigned to this staff owner.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "ids",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated account ids. Select up to 100 accounts. The list filters then do not apply.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file with a header row",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid account ids (more than 100, or not UUIDs) or filters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not carry the `groups:read` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A selected account was not found in scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Export up to 100 picked accounts, or the filtered list, as CSV",
+        "tags": [
+          "Groups",
+          "Public API"
+        ],
+        "x-iris-scope": "groups:read",
+        "x-member-access": "deny"
       }
     },
     "/api/v1/contacts/{contactId}/facts": {
@@ -47128,7 +48465,7 @@
         "x-member-access": "action"
       },
       "post": {
-        "description": "OWNER and ADMIN only. Derives a stable key from the label. Contact fields refresh agent prompts. Unsupported subject/type pairs answer 422 type_not_allowed_for_subject. Contact keys or labels matching built-in Name, Phone or Email spellings answer 422 field_builtin_contact_name. The message identifies the key or label clash. Change a clashing label. An enabled legacy field with a clashing key can only be archived, because its key cannot change.",
+        "description": "OWNER and ADMIN only. Derives a stable key from the label. Set on_record_page to show this field on its record page. Contact fields refresh agent prompts. Unsupported subject/type pairs answer 422 type_not_allowed_for_subject. Contact keys or labels matching built-in Name, Phone or Email spellings answer 422 field_builtin_contact_name. The message identifies the key or label clash. Change a clashing label. An enabled legacy field with a clashing key can only be archived, because its key cannot change.",
         "operationId": "fields_create",
         "parameters": [],
         "requestBody": {
@@ -47148,6 +48485,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/FieldDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "field_on_record_page_limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
                 }
               }
             }
@@ -47506,7 +48853,7 @@
         "x-member-access": "action"
       },
       "patch": {
-        "description": "OWNER and ADMIN only, including access_class changes. Send expected_revision and changed properties. Type, format, subject and key stay fixed. Keep option keys and archive removed options. A restricted class requires calendar sync off in the same update. Class increases and sync-off edits remove synced calendar rows atomically. Contact edits refresh agents. Errors: 422 field_type_immutable or field_archived; 409 revision_conflict. Contact keys or labels matching built-in Name, Phone or Email spellings answer 422 field_builtin_contact_name. The message identifies the key or label clash. Change a clashing label. An enabled legacy field with a clashing key can only be archived, because its key cannot change.",
+        "description": "OWNER and ADMIN only, including access_class changes. Send expected_revision and changed properties. Set on_record_page to show the field on its record page. Type, format, subject and key stay fixed. Keep option keys and archive removed options. A restricted class requires calendar sync off in the same update. Class increases and sync-off edits remove synced calendar rows atomically. Contact edits refresh agents. Errors: 422 field_type_immutable or field_archived; 409 revision_conflict. Contact keys or labels matching built-in Name, Phone or Email spellings answer 422 field_builtin_contact_name. The message identifies the key or label clash. Change a clashing label. An enabled legacy field with a clashing key can only be archived, because its key cannot change.",
         "operationId": "fields_update",
         "parameters": [
           {
@@ -47536,6 +48883,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/FieldDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "field_on_record_page_limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
                 }
               }
             }
@@ -47874,6 +49231,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/FieldDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "field_on_record_page_limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
                 }
               }
             }
@@ -65500,7 +66867,8 @@
             "format": "uuid"
           },
           "body": {
-            "type": "string"
+            "type": "string",
+            "x-iris-untrusted-text": "business_note"
           },
           "created_at": {
             "type": "string",
@@ -65728,7 +67096,8 @@
             "format": "uuid"
           },
           "body": {
-            "type": "string"
+            "type": "string",
+            "x-iris-untrusted-text": "business_note"
           },
           "source": {
             "type": "string",
@@ -72466,7 +73835,12 @@
           "fields": {
             "type": "object",
             "additionalProperties": true,
-            "description": "Account field values keyed by name. Null clears a value."
+            "description": "Account field values keyed by name. Null clears a value. One update sets at most 30 account fields across fields, field_values and lifecycle_stage_id, and a key holds at most 63 bytes. A larger update answers 400."
+          },
+          "field_values": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Custom account field values keyed by name. A relationship field takes an array of distinct record ids. Null, or an empty array for a relationship field, clears a value. One update sets at most 30 account fields across fields, field_values and lifecycle_stage_id, and a key holds at most 63 bytes. A larger update answers 400."
           },
           "lifecycle_stage_id": {
             "type": "string",
@@ -72762,7 +74136,9 @@
             "type": "string",
             "enum": [
               "serves_territory",
-              "uses_asset"
+              "uses_asset",
+              "in_territory",
+              "served_by_team"
             ]
           }
         },
@@ -73172,23 +74548,37 @@
           "limit"
         ]
       },
-      "AccountTimelineItemDto": {
+      "AccountTimelineSourceDto": {
         "type": "object",
         "properties": {
           "kind": {
             "type": "string",
             "enum": [
-              "call",
-              "text",
-              "email",
-              "booking",
+              "interaction",
+              "sms_message",
+              "email_message",
+              "appointment",
               "note",
-              "stage_change",
-              "money",
+              "change",
+              "payment",
               "approval",
-              "logged"
+              "logged_activity",
+              "record_comment"
             ]
           },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ]
+      },
+      "AccountTimelineItemDto": {
+        "type": "object",
+        "properties": {
           "at": {
             "type": "string",
             "format": "date-time"
@@ -73206,13 +74596,6 @@
             "type": "string",
             "nullable": true
           },
-          "contact_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "source": {
-            "$ref": "#/components/schemas/ContactTimelineSourceDto"
-          },
           "conversation": {
             "nullable": true,
             "type": "object",
@@ -73222,21 +74605,45 @@
               }
             ]
           },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "call",
+              "text",
+              "email",
+              "booking",
+              "note",
+              "stage_change",
+              "money",
+              "approval",
+              "logged",
+              "account_note"
+            ]
+          },
+          "source": {
+            "$ref": "#/components/schemas/AccountTimelineSourceDto"
+          },
+          "contact_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
           "person_id": {
             "type": "string",
             "format": "uuid",
-            "description": "Current account member whose merge family contains the activity"
+            "nullable": true,
+            "description": "Current account member for a contact activity"
           }
         },
         "required": [
-          "kind",
           "at",
           "title",
           "detail",
           "status",
-          "contact_id",
-          "source",
           "conversation",
+          "kind",
+          "source",
+          "contact_id",
           "person_id"
         ]
       },
@@ -73279,6 +74686,313 @@
           "next_cursor",
           "coming_up",
           "pinned"
+        ]
+      },
+      "AccountFollowerDto": {
+        "type": "object",
+        "properties": {
+          "membership_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "x-iris-untrusted-text": false
+          }
+        },
+        "required": [
+          "membership_id",
+          "name"
+        ]
+      },
+      "AccountFollowerListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccountFollowerDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "AccountFollowDto": {
+        "type": "object",
+        "properties": {
+          "idempotency_key": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`."
+          },
+          "membership_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Defaults to your membership. Required for an organization key."
+          }
+        }
+      },
+      "AccountNoteDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "group_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "body": {
+            "type": "string",
+            "x-iris-untrusted-text": "business_note"
+          },
+          "author_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "author_name": {
+            "type": "string",
+            "nullable": true,
+            "x-iris-untrusted-text": false
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "group_id",
+          "body",
+          "author_user_id",
+          "author_name",
+          "created_at"
+        ]
+      },
+      "AccountNotePageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccountNoteDto"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit"
+        ]
+      },
+      "AccountNoteCreateDto": {
+        "type": "object",
+        "properties": {
+          "idempotency_key": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`."
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          }
+        },
+        "required": [
+          "body"
+        ]
+      },
+      "AccountAddressLinesDto": {
+        "type": "object",
+        "properties": {
+          "line1": {
+            "type": "string"
+          },
+          "line2": {
+            "type": "string"
+          },
+          "locality": {
+            "type": "string",
+            "description": "City or town"
+          },
+          "admin_area_level_1": {
+            "type": "string",
+            "description": "State, province or region"
+          },
+          "postal_code": {
+            "type": "string"
+          },
+          "country_code": {
+            "type": "string",
+            "description": "ISO 3166-1 alpha-2"
+          },
+          "raw_text": {
+            "type": "string",
+            "description": "The address in the customer’s own words"
+          }
+        }
+      },
+      "AccountAddressDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "group_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string",
+            "x-iris-untrusted-text": false
+          },
+          "lines": {
+            "x-iris-untrusted-text": false,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountAddressLinesDto"
+              }
+            ]
+          },
+          "postal_code_normalized": {
+            "type": "string",
+            "nullable": true,
+            "x-iris-untrusted-text": false
+          },
+          "country_code": {
+            "type": "string",
+            "nullable": true,
+            "description": "ISO 3166-1 alpha-2",
+            "x-iris-untrusted-text": false
+          },
+          "is_primary": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "group_id",
+          "label",
+          "lines",
+          "postal_code_normalized",
+          "country_code",
+          "is_primary",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "AccountAddressListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccountAddressDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "AccountAddressCreateDto": {
+        "type": "object",
+        "properties": {
+          "idempotency_key": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`."
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "example": "Head office"
+          },
+          "lines": {
+            "example": {
+              "line1": "123 Main St"
+            },
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountAddressLinesDto"
+              }
+            ]
+          },
+          "primary": {
+            "type": "boolean",
+            "default": false,
+            "description": "Replace the account’s current primary address."
+          }
+        },
+        "required": [
+          "label",
+          "lines"
+        ]
+      },
+      "AccountTagCreateDto": {
+        "type": "object",
+        "properties": {
+          "idempotency_key": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`."
+          },
+          "tag": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "tag"
+        ]
+      },
+      "AccountTagDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "x-iris-untrusted-text": false
+          },
+          "color": {
+            "type": "string",
+            "nullable": true,
+            "x-iris-untrusted-text": false
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "color"
         ]
       },
       "AccountFieldSourceDto": {
@@ -73339,6 +75053,33 @@
           "source"
         ]
       },
+      "AccountAssignmentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null when the credential cannot reach the group.",
+            "x-iris-untrusted-text": false
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "typed",
+              "workflow"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "source"
+        ]
+      },
       "GroupPostalCodeDto": {
         "type": "object",
         "properties": {
@@ -73365,7 +75106,9 @@
             "type": "string",
             "enum": [
               "serves_territory",
-              "uses_asset"
+              "uses_asset",
+              "in_territory",
+              "served_by_team"
             ]
           }
         },
@@ -73442,6 +75185,35 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AccountFieldDto"
+            }
+          },
+          "territory": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountAssignmentDto"
+              }
+            ]
+          },
+          "team": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountAssignmentDto"
+              }
+            ]
+          },
+          "field_values": {
+            "type": "object",
+            "additionalProperties": true,
+            "x-iris-untrusted-text": false
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccountTagDto"
             }
           },
           "owner_id": {
@@ -87923,6 +89695,10 @@
             "type": "boolean",
             "description": "A field Iris made, such as the task assignee."
           },
+          "on_record_page": {
+            "type": "boolean",
+            "description": "Show this field on the record page."
+          },
           "display_order": {
             "type": "number"
           },
@@ -87987,6 +89763,7 @@
           "relationship_subject",
           "is_required",
           "is_system",
+          "on_record_page",
           "display_order",
           "sensitivity",
           "access_class",
@@ -88301,6 +90078,11 @@
             "type": "boolean",
             "default": false
           },
+          "on_record_page": {
+            "type": "boolean",
+            "default": false,
+            "description": "Show this field on the record page. Up to six active fields per record kind."
+          },
           "display_order": {
             "type": "integer",
             "default": 0,
@@ -88429,6 +90211,11 @@
           "is_required": {
             "type": "boolean",
             "default": false
+          },
+          "on_record_page": {
+            "type": "boolean",
+            "default": false,
+            "description": "Show this field on the record page. Up to six active fields per record kind."
           },
           "display_order": {
             "type": "integer",

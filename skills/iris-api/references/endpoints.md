@@ -3098,6 +3098,7 @@ Create a custom field. Contact name clashes return 422 field_builtin_contact_nam
 - `cardinality` (body, string, one of `one`, `many`)
 - `relationship_subject` (body, string): Target record kind for a relationship field.
 - `is_required` (body, boolean)
+- `on_record_page` (body, boolean): Show this field on the record page. Up to six active fields per record kind.
 - `display_order` (body, integer)
 - `sensitivity` (body, string, one of `public`, `customer`, `internal`, `restricted`)
 - `access_class` (body, string, one of `contact_details`, `contact_profile`, `customer_financial`, `internal_financial`, `private_staff`, `restricted`): OWNER and ADMIN configure the access class.
@@ -3165,6 +3166,7 @@ Change a custom field. Contact name clashes return 422 field_builtin_contact_nam
 - `cardinality` (body, string, one of `one`, `many`)
 - `relationship_subject` (body, string): Target record kind for a relationship field.
 - `is_required` (body, boolean)
+- `on_record_page` (body, boolean): Show this field on the record page. Up to six active fields per record kind.
 - `display_order` (body, integer)
 - `sensitivity` (body, string, one of `public`, `customer`, `internal`, `restricted`)
 - `access_class` (body, string, one of `contact_details`, `contact_profile`, `customer_financial`, `internal_financial`, `private_staff`, `restricted`): OWNER and ADMIN configure the access class.
@@ -3372,6 +3374,25 @@ Rename a group type label
 - `singular_label` (body, string)
 - `plural_label` (body, string)
 
+### groups_add_address
+
+`POST /api/v1/groups/{groupId}/addresses`. Scope: `groups:write`. Member: `deny`. Manager power: `groups`. Changes: `groups`. Idempotent: send `idempotency_key`.
+
+Add a labeled address to an account
+
+- `groupId` (path, string uuid, required)
+- `idempotency_key` (body, string): Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`.
+- `label` (body, string, required)
+- `lines` (body, AccountAddressLinesDto, required)
+  - `line1` (body, string)
+  - `line2` (body, string)
+  - `locality` (body, string): City or town
+  - `admin_area_level_1` (body, string): State, province or region
+  - `postal_code` (body, string)
+  - `country_code` (body, string): ISO 3166-1 alpha-2
+  - `raw_text` (body, string): The address in the customer’s own words
+- `primary` (body, boolean): Replace the account’s current primary address.
+
 ### groups_add_downtime
 
 `POST /api/v1/groups/{groupId}/downtime`. Scope: `groups:write`. Member: `deny`. Manager power: `groups`. Changes: `groups`.
@@ -3396,6 +3417,26 @@ Add a staff or contact membership
 - `label` (body, string)
 - `since` (body, string date-time)
 
+### groups_add_note
+
+`POST /api/v1/groups/{groupId}/notes`. Scope: `groups:write`. Member: `action`. Action (`x-iris-action`): `group.view`. Changes: `groups`. Idempotent: send `idempotency_key`.
+
+Add a staff note to an account
+
+- `groupId` (path, string uuid, required)
+- `idempotency_key` (body, string): Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`.
+- `body` (body, string, required)
+
+### groups_add_tag
+
+`POST /api/v1/groups/{groupId}/tags`. Scope: `groups:write`. Member: `deny`. Changes: `groups`. Idempotent: send `idempotency_key`.
+
+Apply a tag from the organization’s shared catalog to an account
+
+- `groupId` (path, string uuid, required)
+- `idempotency_key` (body, string): Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`.
+- `tag` (body, string, required)
+
 ### groups_archive
 
 `POST /api/v1/groups/{groupId}/archive`. Scope: `groups:write`. Member: `deny`. Manager power: `groups`. Confirm: required. Changes: `groups`.
@@ -3418,6 +3459,16 @@ Create a container, team, territory, asset or contact group
 - `type_label_id` (body, string uuid)
 - `bookable` (body, boolean)
 
+### groups_delete_note
+
+`DELETE /api/v1/groups/{groupId}/notes/{noteId}`. Scope: `groups:write`. Member: `action`. Action (`x-iris-action`): `group.view`. Confirm: required. Changes: `groups`.
+
+Delete a note on an account
+
+- `groupId` (path, string uuid, required)
+- `noteId` (path, string uuid, required)
+- `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
+
 ### groups_end_downtime
 
 `POST /api/v1/groups/{groupId}/downtime/end`. Scope: `groups:write`. Member: `deny`. Manager power: `groups`. Changes: `groups`.
@@ -3437,6 +3488,29 @@ End the earliest current staff or contact membership
 - `member_kind` (body, string, required, one of `staff`, `contact`)
 - `member_id` (body, string uuid, required)
 - `until` (body, string date-time): End the earliest current membership row at this time, default now. Later renewal rows remain.
+
+### groups_export
+
+`GET /api/v1/groups/export`. Scope: `groups:read`. Member: `deny`.
+
+Export up to 100 picked accounts, or the filtered list, as CSV
+
+- `plan` (query, string, one of `yes`): List only accounts with an active group-billed subscription
+- `search` (query, string): Case-insensitive substring of the group name
+- `include_archived` (query, boolean): Also list archived rows. An archived row keeps its id, and nothing it names is cancelled.
+- `archived` (query, string, one of `only`): List archived groups only.
+- `owner` (query, string uuid): Only groups assigned to this staff owner.
+- `ids` (query, string): Comma-separated account ids. Select up to 100 accounts. The list filters then do not apply.
+
+### groups_follow
+
+`POST /api/v1/groups/{groupId}/followers`. Scope: `groups:write`. Member: `action`. Action (`x-iris-action`): `group.view`. Changes: `groups`. Idempotent: send `idempotency_key`.
+
+Follow an account as yourself or for another staff membership
+
+- `groupId` (path, string uuid, required)
+- `idempotency_key` (body, string): Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`.
+- `membership_id` (body, string uuid): Defaults to your membership. Required for an organization key.
 
 ### groups_get
 
@@ -3470,6 +3544,14 @@ List the business’s groups: containers, teams, territories, assets and contact
 - `archived` (query, string, one of `only`): List archived groups only.
 - `owner` (query, string uuid): Only groups assigned to this staff owner.
 
+### groups_list_addresses
+
+`GET /api/v1/groups/{groupId}/addresses`. Scope: `groups:read`. Member: `action`. Action (`x-iris-action`): `group.view`.
+
+List an account’s labeled addresses with the primary address first
+
+- `groupId` (path, string uuid, required)
+
 ### groups_list_downtime
 
 `GET /api/v1/groups/{groupId}/downtime`. Scope: `groups:read`. Member: `action`. Action (`x-iris-action`): `group.list`.
@@ -3478,6 +3560,14 @@ List downtime windows for an asset
 
 - `groupId` (path, string uuid, required)
 - `include_ended` (query, boolean): Include downtime windows that have ended.
+
+### groups_list_followers
+
+`GET /api/v1/groups/{groupId}/followers`. Scope: `groups:read`. Member: `action`. Action (`x-iris-action`): `group.view`.
+
+List the staff memberships following an account
+
+- `groupId` (path, string uuid, required)
 
 ### groups_list_members
 
@@ -3490,6 +3580,16 @@ List a group’s staff or contact memberships
 - `limit` (query, number): Page size (capped at 100)
 - `include_ended` (query, boolean): Include ended memberships. A membership is current while until is null, or later than both now and since.
 
+### groups_list_notes
+
+`GET /api/v1/groups/{groupId}/notes`. Scope: `groups:read`. Member: `action`. Action (`x-iris-action`): `group.view`.
+
+List notes on an account, newest first
+
+- `groupId` (path, string uuid, required)
+- `page` (query, number): 1-based page number
+- `limit` (query, number): Page size (capped at 100)
+
 ### groups_list_timeline
 
 `GET /api/v1/groups/{groupId}/timeline`. Scope: `groups:read`. Member: `action`. Action (`x-iris-action`): `group.view`.
@@ -3497,9 +3597,9 @@ List a group’s staff or contact memberships
 List an account's activity in time order
 
 - `groupId` (path, string uuid, required)
-- `kind` (query, string, one of `call`, `text`, `email`, `booking`, `note`, `stage_change`, `money`, `approval`, `logged`)
 - `before` (query, string): Opaque cursor returned as next_cursor
 - `limit` (query, integer)
+- `kind` (query, string, one of `call`, `text`, `email`, `booking`, `note`, `stage_change`, `money`, `approval`, `logged`, `account_note`)
 - `person` (query, string uuid): Only activity for this current account member
 - `since` (query, string date-time): Include history at or after this instant. Counts are unchanged.
 
@@ -3512,6 +3612,25 @@ Move a group under a parent or to the top level
 - `groupId` (path, string uuid, required)
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
 - `parent_group_id` (body, string uuid, required)
+
+### groups_remove_address
+
+`DELETE /api/v1/groups/{groupId}/addresses/{addressId}`. Scope: `groups:write`. Member: `deny`. Manager power: `groups`. Confirm: required. Changes: `groups`.
+
+Remove a labeled address from an account
+
+- `groupId` (path, string uuid, required)
+- `addressId` (path, string uuid, required)
+- `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
+
+### groups_remove_tag
+
+`DELETE /api/v1/groups/{groupId}/tags/{tagId}`. Scope: `groups:write`. Member: `deny`. Confirm: required. Changes: `groups`.
+
+Remove a tag from an account
+
+- `groupId` (path, string uuid, required)
+- `tagId` (path, string uuid, required)
 
 ### groups_restore
 
@@ -3532,7 +3651,7 @@ Replace all links of a group
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
 - `links` (body, array of GroupLinkWriteDto, required)
   - `to_group_id` (body, string uuid, required)
-  - `link_kind` (body, string, required, one of `serves_territory`, `uses_asset`)
+  - `link_kind` (body, string, required, one of `serves_territory`, `uses_asset`, `in_territory`, `served_by_team`)
 
 ### groups_set_owner
 
@@ -3584,6 +3703,15 @@ Replace all serves of a group
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
 - `location_ids` (body, array of string uuid, required)
 
+### groups_unfollow
+
+`DELETE /api/v1/groups/{groupId}/followers/{membershipId}`. Scope: `groups:write`. Member: `action`. Action (`x-iris-action`): `group.view`. Confirm: required. Changes: `groups`.
+
+Unfollow an account for one staff membership
+
+- `groupId` (path, string uuid, required)
+- `membershipId` (path, string uuid, required)
+
 ### groups_update
 
 `PATCH /api/v1/groups/{groupId}`. Scope: `groups:write`. Member: `deny`. Manager power: `groups`. Changes: `groups`.
@@ -3596,7 +3724,8 @@ Change a group’s name, location, type label, booking flag, account fields or l
 - `home_location_id` (body, string uuid)
 - `type_label_id` (body, string uuid)
 - `bookable` (body, boolean)
-- `fields` (body, object): Account field values keyed by name. Null clears a value.
+- `fields` (body, object): Account field values keyed by name. Null clears a value. One update sets at most 30 account fields across fields, field_values and lifecycle_stage_id, and a key holds at most 63 bytes. A larger update answers 400.
+- `field_values` (body, object): Custom account field values keyed by name. A relationship field takes an array of distinct record ids. Null, or an empty array for a relationship field, clears a value. One update sets at most 30 account fields across fields, field_values and lifecycle_stage_id, and a key holds at most 63 bytes. A larger update answers 400.
 - `lifecycle_stage_id` (body, string): Lifecycle stage option key. Null clears the stage.
 
 ### groups_update_member
