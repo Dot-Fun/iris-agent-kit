@@ -64173,11 +64173,13 @@
             "format": "date-time"
           },
           "title": {
-            "type": "string"
+            "type": "string",
+            "x-iris-untrusted-text": "activity_text"
           },
           "detail": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "x-iris-untrusted-text": "activity_text"
           },
           "status": {
             "type": "string",
@@ -65444,7 +65446,8 @@
             "format": "date-time"
           },
           "text": {
-            "type": "string"
+            "type": "string",
+            "x-iris-untrusted-text": "activity_text"
           },
           "author_membership_id": {
             "type": "string",
@@ -68458,7 +68461,8 @@
           },
           "label": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "x-iris-untrusted-text": "business_fact"
           }
         },
         "required": [
@@ -68496,7 +68500,8 @@
             "format": "uuid"
           },
           "label": {
-            "type": "string"
+            "type": "string",
+            "x-iris-untrusted-text": "business_fact"
           },
           "price_kind": {
             "type": "string",
@@ -68513,7 +68518,8 @@
           },
           "price_unit_label": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "x-iris-untrusted-text": "business_fact"
           },
           "extra_minutes": {
             "type": "number"
@@ -68545,7 +68551,8 @@
             "format": "uuid"
           },
           "label": {
-            "type": "string"
+            "type": "string",
+            "x-iris-untrusted-text": "business_fact"
           },
           "price_kind": {
             "type": "string",
@@ -68565,7 +68572,8 @@
           },
           "price_unit_label": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "x-iris-untrusted-text": "business_fact"
           },
           "status": {
             "type": "string",
@@ -68627,11 +68635,13 @@
             "format": "uuid"
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "x-iris-untrusted-text": "business_fact"
           },
           "description": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "x-iris-untrusted-text": "business_fact"
           },
           "status": {
             "type": "string",
@@ -68699,7 +68709,8 @@
           },
           "price_unit_label": {
             "type": "object",
-            "nullable": true
+            "nullable": true,
+            "x-iris-untrusted-text": "business_fact"
           },
           "price_display": {
             "type": "string",
@@ -68732,7 +68743,8 @@
             "nullable": true
           },
           "price_text": {
-            "type": "string"
+            "type": "string",
+            "x-iris-untrusted-text": "business_fact"
           },
           "add_ons": {
             "type": "array",
@@ -69087,7 +69099,8 @@
           },
           "label": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "x-iris-untrusted-text": "business_fact"
           }
         },
         "required": [
@@ -69845,7 +69858,8 @@
             "description": "Send it as `offering_id`"
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "x-iris-untrusted-text": "business_fact"
           },
           "duration_minutes": {
             "type": "number",
@@ -69886,7 +69900,8 @@
           },
           "price_unit_label": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "x-iris-untrusted-text": "business_fact"
           },
           "price_display": {
             "type": "string",
@@ -69906,7 +69921,8 @@
           },
           "price_text": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "x-iris-untrusted-text": "business_fact"
           },
           "deposit_kind": {
             "type": "string",
@@ -73178,11 +73194,13 @@
             "format": "date-time"
           },
           "title": {
-            "type": "string"
+            "type": "string",
+            "x-iris-untrusted-text": "activity_text"
           },
           "detail": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "x-iris-untrusted-text": "activity_text"
           },
           "status": {
             "type": "string",
@@ -73575,7 +73593,8 @@
             "format": "uuid"
           },
           "text": {
-            "type": "string"
+            "type": "string",
+            "x-iris-untrusted-text": "business_fact"
           },
           "status": {
             "type": "string",
@@ -78910,10 +78929,12 @@
           },
           "title": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "x-iris-untrusted-text": "business_note"
           },
           "body": {
-            "type": "string"
+            "type": "string",
+            "x-iris-untrusted-text": "business_note"
           },
           "author_kind": {
             "type": "string",
@@ -79011,7 +79032,8 @@
             ]
           },
           "proposed_label": {
-            "type": "string"
+            "type": "string",
+            "x-iris-untrusted-text": "business_note_suggestion"
           },
           "proposed_entity_type_id": {
             "type": "string",
@@ -79026,6 +79048,7 @@
           },
           "proposed_enum_values": {
             "nullable": true,
+            "x-iris-untrusted-text": "business_note_suggestion",
             "type": "array",
             "items": {
               "type": "string"
@@ -79034,7 +79057,8 @@
           "rationale": {
             "type": "string",
             "nullable": true,
-            "description": "Why mining proposed the field"
+            "description": "Why mining proposed the field",
+            "x-iris-untrusted-text": "business_note_suggestion"
           },
           "confidence": {
             "type": "number",
@@ -79079,7 +79103,8 @@
           },
           "value": {
             "type": "object",
-            "description": "The value, in the field’s data type"
+            "description": "The value, in the field’s data type",
+            "x-iris-untrusted-text": "business_note_suggestion"
           }
         },
         "required": [
@@ -79119,7 +79144,8 @@
           },
           "rationale": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "x-iris-untrusted-text": "business_note_suggestion"
           },
           "confidence": {
             "type": "number",
@@ -79254,7 +79280,8 @@
             "nullable": true
           },
           "label": {
-            "type": "string"
+            "type": "string",
+            "x-iris-untrusted-text": "business_note_suggestion"
           },
           "data_type": {
             "type": "string"
@@ -79264,6 +79291,7 @@
           },
           "enum_values": {
             "nullable": true,
+            "x-iris-untrusted-text": "business_note_suggestion",
             "type": "array",
             "items": {
               "type": "string"
@@ -79742,7 +79770,8 @@
             "description": "The kind of record, such as `offering`"
           },
           "display_name": {
-            "type": "string"
+            "type": "string",
+            "x-iris-untrusted-text": "business_fact"
           },
           "data_type": {
             "type": "string",
@@ -79779,7 +79808,8 @@
               }
             ],
             "nullable": true,
-            "description": "The value. Null: the field has no value."
+            "description": "The value. Null: the field has no value.",
+            "x-iris-untrusted-text": "business_fact"
           },
           "source": {
             "type": "string",
@@ -79803,6 +79833,7 @@
           },
           "enum_values": {
             "nullable": true,
+            "x-iris-untrusted-text": "business_fact",
             "type": "array",
             "items": {
               "type": "string"
@@ -80045,7 +80076,8 @@
               }
             ],
             "nullable": true,
-            "description": "The value. Null: the field has no value."
+            "description": "The value. Null: the field has no value.",
+            "x-iris-untrusted-text": "business_fact"
           },
           "source": {
             "type": "string",
@@ -87795,10 +87827,12 @@
         "properties": {
           "key": {
             "type": "string",
-            "description": "The value a record stores. It never changes."
+            "description": "The value a record stores. It never changes.",
+            "x-iris-untrusted-text": "business_fact"
           },
           "label": {
-            "type": "string"
+            "type": "string",
+            "x-iris-untrusted-text": "business_fact"
           },
           "archived": {
             "type": "boolean",
@@ -87827,10 +87861,12 @@
             "description": "The name a record uses for the field. It never changes. A contact field keeps its legacy CRM name as its key."
           },
           "label": {
-            "type": "string"
+            "type": "string",
+            "x-iris-untrusted-text": "business_fact"
           },
           "description": {
-            "type": "string"
+            "type": "string",
+            "x-iris-untrusted-text": "business_fact"
           },
           "type": {
             "type": "string",
