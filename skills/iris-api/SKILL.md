@@ -410,7 +410,9 @@ Use `service_plans_list`, `service_plans_get`, `service_plans_create`, `service_
 Send an `idempotency_key` when setting a price with `service_plans_set_price`.
 The same key and details within 24 hours return the first answer without another price or terms version.
 Receipts belong to one credential and operation. Changed details return 409 `idempotency_key_reused`.
-Unavailable Redis returns 503 `idempotency_unavailable` before any keyed write. Retry later with the same key.
+When Redis is unavailable, a keyed write can return 503 `idempotency_unavailable` or an earlier
+rate-limit 503 with no `error` field. Either response comes before any write. Retry later with the
+same key.
 Without a key, each price call writes again.
 `service_plans_set_offerings` returns 400 `duplicate_offering_ids` when the list repeats an offering id,
 or another call changed this plan's offerings at the same time.
@@ -701,9 +703,11 @@ Branch on `statusCode` and `error`. Never branch on the text of `message`.
 | 409 | `contact_forgotten` | Iris forgot a contact named in this write or replay. A new `contacts_add_note` or `contacts_update_affiliation` call also answers it after Iris permanently deleted the contact: stop that call. Do not retry. |
 | 409        | `deposit_set_changed`                                                                               | A linked deposit changed while an invoice was issuing. Retry the same request with the same idempotency key.                                                                        |
 | 429        |                                                                                                     | Too many requests. Wait 60 seconds, then retry.                                                                                                                                                                                               |
-| 5xx        |                                                                                                     | For other 5xx responses, retry once after a few seconds. Then stop and report. A read may retry a 503 with backoff. Read the current state before retrying a write whose outcome is unknown.                                                                                                                                                                                         |
+| 5xx        |                                                                                                     | For other 5xx responses, retry once after a few seconds. Then stop and report. Any throttled route can also answer 503 when the rate-limit store is unavailable. A read may retry a 503 with backoff. Read the current state before retrying a write whose outcome is unknown. |
 
 Over MCP, a failing tool call returns `isError: true` with the same envelope as its content.
+If the rate-limit store is unavailable, the MCP request can return HTTP 503 with no `error`
+field before any tool runs, so retry later.
 
 ## Paging
 
@@ -1755,8 +1759,10 @@ Every context access operation needs an owner or admin, and its own `context_acc
    per external provider runs at a time. File-upload jobs (`provider` `"file"`) also appear in
    `crm_imports_list` and `crm_imports_get`.
 3. Ask the user, then call `crm_imports_start` with `provider`, optional `object_types` and an
-   `idempotency_key`. The import writes contacts, and nothing takes them back. A 503 means no
-   import source is available for the provider: tell the user.
+   `idempotency_key`. The import writes contacts, and nothing takes them back. A 503 with no
+   `error` field (the rate limiter) or with `error` set to `idempotency_unavailable` means the
+   call did not run. Retry later with the same `idempotency_key`. Any other 503 means the provider
+   has no import source. Tell the user and do not retry.
 4. Call `crm_imports_get` until `status` is `completed` or `failed`. For external-provider jobs
    (`provider` other than `"file"`), call `crm_imports_pause` to stop a run. To continue an
    external-provider job, ask the user, then call `crm_imports_resume` with the job's `updated_at`
