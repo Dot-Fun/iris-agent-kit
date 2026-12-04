@@ -2431,9 +2431,12 @@ These follow the same rules. Their parameters are in `references/endpoints.md`.
   `conversations_reply` is not safe to retry: after a 5xx the message may already have gone to the
   contact. Read the conversation with `conversations_get` before you send it again.
   A 422 `no_acting_user` on an email reply means the key has no person to send as: tell the user.
-  Read the conversation before you text the contact. The text goes from
-  the number of the contact's location, else from the default number. A 422 can mean no number
-  can text the contact, or (for a manager) that the contact's thread on that number belongs to
+  Read the conversation before you text the contact.
+  For a key limited to some locations or to its own clients, Iris checks each reachable contact's active phones, including second phones.
+  If none of those contacts hold `phone`, Iris returns 404. If several match, Iris names no contact and sends from the default SMS line.
+  With an organization-wide key, Iris names the contact whose primary phone matches `phone`, if one exists.
+  When you name a contact or Iris matches one, Iris uses the contact's location line if it can text. Otherwise it uses the default SMS line.
+  A 422 can mean no number can text the contact, or (for a manager) that the contact's thread belongs to
   another location: tell the user, and do not retry. A staff member (MEMBER) texts only their own
   clients, and only while an owner, admin or manager has turned their SMS setting on. A 403
   `insufficient_role` means the setting is off: tell the user to ask for it, and do not retry. A
