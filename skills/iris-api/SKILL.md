@@ -1823,8 +1823,10 @@ admin calls these.
 2. To stop messages to an address, ask the user, then call `contacts_suppress_address` with
    `channel`, `identifier` (an email address, or a phone number in E.164) and `reason`. The address
    need not belong to a contact. A 409 means it is already suppressed.
-3. To lift one, ask the user, then call `contacts_lift_suppression` with its `id`, its `channel`
-   and a `reason`. A 403 means the contact opted out themselves: only the contact can opt back in.
+3. To lift a channel stop with source `manual` or `api`, ask the user, then call
+   `contacts_lift_suppression` with its `id`, its `channel` and a `reason`.
+   A stop with any other source, including `import`, returns 403.
+   An item with reason `consent_revoked` (email or SMS) returns 404 on lift. Its id identifies a consent or endpoint rule.
 
 Only an owner or admin manages suppressions. Both writes act as the key's person: a key with no
 creator gets 403 `no_acting_user`.

@@ -1610,7 +1610,7 @@
     },
     "/api/v1/contacts/suppressions": {
       "get": {
-        "description": "Every email opt-out and SMS opt-out or revoked SMS consent in the organization, newest first,\nalso those of addresses no contact has. Only an OWNER or ADMIN. `q` matches the address.",
+        "description": "Lists channel stops, revoked SMS marketing consents, and email value consents or endpoint rules opted out of any purpose.\nEach record has its own item and id, so an email address can appear several times, even when it has a channel stop.\nResults include addresses without a contact, newest first. Only an OWNER or ADMIN. `q` matches the address.",
         "operationId": "contacts_list_suppressions",
         "parameters": [
           {
@@ -1810,7 +1810,7 @@
     },
     "/api/v1/contacts/suppressions/{suppressionId}/lift": {
       "post": {
-        "description": "Makes the address contactable again on the channel. Only a suppression with source `manual` or\n`api` can be lifted: one the contact recorded (STOP reply, unsubscribe link, bounce) answers 403.\nLifting an SMS opt-out does not restore SMS consent. Only an OWNER or ADMIN, acting as a person.",
+        "description": "Lifts an active channel stop with source `manual` or `api`. Stops with any other source, including `import`, return 403.\nAn item with reason `consent_revoked` (email or SMS) returns 404 on lift. Its id identifies a consent or endpoint rule.\nLifting an SMS opt-out does not restore SMS consent. Only an OWNER or ADMIN, acting as a person.",
         "operationId": "contacts_lift_suppression",
         "parameters": [
           {
@@ -1855,7 +1855,7 @@
             }
           },
           "403": {
-            "description": "The contact recorded the opt-out, so it stays\n\nThe key does not carry the `contacts:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "Only an owner or admin acting as a person can lift a stop. Sources other than manual or api, including import, return 403.\n\nThe key does not carry the `contacts:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
             "content": {
               "application/json": {
                 "schema": {
@@ -1865,7 +1865,7 @@
             }
           },
           "404": {
-            "description": "No such suppression in this organization",
+            "description": "No such active channel stop in this organization\n\nAn item with reason consent_revoked (email or SMS) returns 404 on lift. Its id identifies a consent or endpoint rule.",
             "content": {
               "application/json": {
                 "schema": {
@@ -65116,7 +65116,7 @@
           "id": {
             "type": "string",
             "format": "uuid",
-            "description": "Lift it with `contacts_lift_suppression`"
+            "description": "Channel stop id for opted_out. An item with reason consent_revoked (email or SMS) returns 404 on lift. Its id identifies a consent or endpoint rule."
           },
           "channel": {
             "type": "string",
@@ -65138,7 +65138,7 @@
           },
           "source": {
             "type": "string",
-            "description": "How it was recorded: stop_keyword, unsubscribe_link, bounce, manual, api and others. Only manual and api can be lifted."
+            "description": "How it was recorded, such as stop_keyword, unsubscribe_link, bounce, import, manual or api. Only manual and api channel stops can be lifted. Imported stops return 403."
           },
           "created_at": {
             "type": "string",
@@ -65261,7 +65261,7 @@
           },
           "identifier": {
             "type": "string",
-            "description": "The identifier that is contactable again"
+            "description": "The email address or phone number of the lifted channel stop"
           }
         },
         "required": [
