@@ -1546,6 +1546,12 @@ own location. Only an owner or admin changes the chat widget. Any other caller g
    `business_notes_reject_suggestion` or `business_notes_dismiss_suggestion`, and each fact
    suggestion with `business_notes_accept_fact_suggestion` or
    `business_notes_dismiss_fact_suggestion`. Accepting a field suggestion adds a custom field.
+   Its answer gives the field's `slot_id` as `catalog.<field id>`. Read or change the field with
+   `fields_get` or `fields_update` by that `<field id>`.
+   Each option in `enum_values` can have up to 200 characters. A longer option in the request returns 400 `Bad Request`.
+   For 422 `field_options_invalid`, replace the long stored option with a shorter one in `enum_values`.
+   For 422 `field_definition_invalid`, remove characters PostgreSQL cannot store, such as the null character.
+   A missing suggestion or entity type returns 404 `not_found`. A reviewed suggestion or an existing label returns 409 `Conflict`.
    Accepting a fact suggestion writes its values, and `failed_slots` names any it could not write.
 5. Ask the user before `business_notes_delete`. A deleted note cannot be restored.
 

@@ -29528,7 +29528,14 @@
             }
           },
           "400": {
-            "description": "Invalid body, or the field cannot be added as proposed"
+            "description": "Bad Request for an invalid id, body or proposal. An option in enum_values exceeds 200 characters, or the field lacks a valid section, record kind, label, type, sensitivity or enum options.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
           },
           "401": {
             "description": "Missing, malformed, unknown, revoked or expired API key",
@@ -29541,7 +29548,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `business_notes:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "insufficient_scope if the key lacks business_notes:write. insufficient_role if the caller cannot configure fields.\n\nThe key does not carry the `business_notes:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
             "content": {
               "application/json": {
                 "schema": {
@@ -29551,7 +29558,7 @@
             }
           },
           "404": {
-            "description": "No such suggestion in this organization",
+            "description": "not_found if the suggestion or its target entity type is missing.",
             "content": {
               "application/json": {
                 "schema": {
@@ -29561,7 +29568,24 @@
             }
           },
           "409": {
-            "description": "The suggestion was reviewed before: a reviewed suggestion does not go back to pending."
+            "description": "Conflict if the suggestion already has a review or an active field already has this label.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "field_options_invalid if a stored option exceeds 200 characters. field_definition_invalid if the catalog cannot store the supplied text.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
           },
           "429": {
             "description": "More than 600 requests in 60 seconds from this client address",
@@ -29585,7 +29609,8 @@
           "Public API"
         ],
         "x-iris-changes": [
-          "business_notes"
+          "business_notes",
+          "fields"
         ],
         "x-iris-reverse": {
           "irreversible": "Accepting adds a custom field to the organization. Remove the field in the dashboard. The suggestion stays accepted."
@@ -81026,13 +81051,14 @@
             "description": "The data classification tier, such as `internal`"
           },
           "enum_values": {
-            "nullable": true,
-            "maxItems": 50,
-            "description": "The options of an enum field",
             "type": "array",
             "items": {
-              "type": "string"
-            }
+              "type": "string",
+              "maxLength": 200
+            },
+            "nullable": true,
+            "maxItems": 50,
+            "description": "Up to 50 enum options, each up to 200 characters. A longer option in the request returns 400. Supply shorter options if a stored option causes 422 field_options_invalid."
           }
         }
       },
@@ -81041,7 +81067,7 @@
         "properties": {
           "slot_id": {
             "type": "string",
-            "description": "The field’s id, `custom.<organization>.<slug>`"
+            "description": "The new field’s slot id, `catalog.<field id>`. `<field id>` is the field’s `id` for `fields_get` and `fields_update`."
           },
           "domain_id": {
             "type": "string",

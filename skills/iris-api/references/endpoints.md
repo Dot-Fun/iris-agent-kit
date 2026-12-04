@@ -814,14 +814,14 @@ Accept a fact suggestion
 
 ### business_notes_accept_suggestion
 
-`POST /api/v1/business-notes/suggestions/{suggestionId}/accept`. Scope: `business_notes:write`. Member: `deny`. Changes: `business_notes`.
+`POST /api/v1/business-notes/suggestions/{suggestionId}/accept`. Scope: `business_notes:write`. Member: `deny`. Changes: `business_notes`, `fields`.
 
 Accept a custom field suggestion
 
 - `suggestionId` (path, string uuid, required): A suggestion `id` from `business_notes_list_suggestions`
 - `label` (body, string): The field label. Blank: the proposed label.
 - `sensitivity` (body, string): The data classification tier, such as `internal`
-- `enum_values` (body, array of string): The options of an enum field
+- `enum_values` (body, array of string): Up to 50 enum options, each up to 200 characters. A longer option in the request returns 400. Supply shorter options if a stored option causes 422 field_options_invalid.
 
 ### business_notes_create
 
