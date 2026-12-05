@@ -1329,9 +1329,24 @@
     },
     "/api/v1/contacts/export": {
       "get": {
-        "description": "The whole contact list as one CSV file, as the dashboard exports it: phone number, name, email,\ncall counts, first and last seen, and every custom field. Only an OWNER or ADMIN.\n`location_id` keeps the contacts linked to one location. `q` keeps those whose name, email or phone\ncontains it.",
+        "description": "The whole contact list as one CSV file, as the dashboard exports it: phone number, name, email,\ncall counts, first and last seen, and every custom field. Only an OWNER or ADMIN.\nThe CSV omits columns the credential cannot view.\n`location_id` keeps the contacts linked to one location. `q` keeps those whose name, email or phone\ncontains it. To export a selection, send 1 to 100 contact IDs in `contact_ids`. This takes precedence over `q`.",
         "operationId": "contacts_export",
         "parameters": [
+          {
+            "name": "contact_ids",
+            "required": false,
+            "in": "query",
+            "description": "Export these contacts within the credential’s scope. Takes precedence over q.",
+            "schema": {
+              "minItems": 1,
+              "maxItems": 100,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
           {
             "name": "location_id",
             "required": false,
@@ -1364,10 +1379,20 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid contact IDs, location ID or search",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Missing, malformed, unknown, revoked or expired API key",
             "content": {
-              "text/csv": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PublicApiErrorDto"
                 }
@@ -1377,7 +1402,7 @@
           "403": {
             "description": "The key does not carry the `contacts:read` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
             "content": {
-              "text/csv": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PublicApiErrorDto"
                 }
@@ -1387,7 +1412,27 @@
           "429": {
             "description": "More than 600 requests in 60 seconds from this client address",
             "content": {
-              "text/csv": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Contact export failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service temporarily unavailable",
+            "content": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PublicApiErrorDto"
                 }
@@ -1406,6 +1451,145 @@
           "Public API"
         ],
         "x-iris-scope": "contacts:read",
+        "x-member-access": "deny"
+      }
+    },
+    "/api/v1/contacts/bulk": {
+      "post": {
+        "description": "Select contacts with contacts_search. Send 1 to 100 IDs in `contact_ids`. Every contact must be in scope.\nWith `add_tag`, send a tag name as `value`. The credential must be organization-wide and have contact.edit for each contact.\nWith `set_location`, send an active location ID as `value` to replace the current active locations in scope.\nA MANAGER with contacts power can only move contacts at their locations to one of those locations.\nReturns the number of distinct contacts covered. Merged IDs resolve to the kept contact. Forgotten contacts are skipped.",
+        "operationId": "contacts_bulk_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactsBulkUpdateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactsBulkUpdateResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The selection or value is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credential cannot make this change\n\nThe key does not carry the `contacts:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `contacts` power, at their locations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A contact is outside the credential’s scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request body exceeds the size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The organization has reached its tag limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Bulk contact update failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Tag or move many contacts",
+        "tags": [
+          "Contacts",
+          "Public API"
+        ],
+        "x-iris-changes": [
+          "contacts"
+        ],
+        "x-iris-confirm": true,
+        "x-iris-reverse": {
+          "irreversible": "Inspect the previous tags and locations before the change. Restore each contact with contacts_remove_tag or contacts_set_locations."
+        },
+        "x-iris-scope": "contacts:write",
+        "x-manager-power": "contacts",
         "x-member-access": "deny"
       }
     },
@@ -65684,6 +65868,50 @@
           "overdue_minor",
           "currency",
           "currencies"
+        ]
+      },
+      "ContactsBulkUpdateDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "add_tag",
+              "set_location"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "description": "For add_tag, a tag name. For set_location, an active location ID from locations_list.",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "contact_ids": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "action",
+          "value",
+          "contact_ids"
+        ]
+      },
+      "ContactsBulkUpdateResponseDto": {
+        "type": "object",
+        "properties": {
+          "updated": {
+            "type": "number",
+            "description": "Number of distinct contacts covered by the action"
+          }
+        },
+        "required": [
+          "updated"
         ]
       },
       "ContactsAssignLocationDto": {

@@ -1312,6 +1312,16 @@ Link several contacts to one location
 - `contact_ids` (body, array of string uuid, required)
 - `location_id` (body, string uuid, required): An active location from `locations_list`
 
+### contacts_bulk_update
+
+`POST /api/v1/contacts/bulk`. Scope: `contacts:write`. Member: `deny`. Manager power: `contacts`. Confirm: required. Changes: `contacts`.
+
+Tag or move many contacts
+
+- `action` (body, string, required, one of `add_tag`, `set_location`)
+- `value` (body, string, required): For add_tag, a tag name. For set_location, an active location ID from locations_list.
+- `contact_ids` (body, array of string uuid, required)
+
 ### contacts_delete_note
 
 `DELETE /api/v1/contacts/{contactId}/notes/{noteId}`. Scope: `contacts:write`. Member: `action`. Action (`x-iris-action`): `contact.edit`. Confirm: required. Changes: `contacts`.
@@ -1337,6 +1347,7 @@ Dismiss a merge suggestion
 
 Export contacts as CSV
 
+- `contact_ids` (query, array of string uuid): Export these contacts within the credential’s scope. Takes precedence over q.
 - `location_id` (query, string uuid): Only the contacts linked to this location
 - `q` (query, string): Free text. Only contacts whose name, email or phone contains it.
 

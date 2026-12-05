@@ -1863,6 +1863,20 @@ A null amount means the credential cannot see that figure. Lifetime paid also re
 
 A MANAGER with the contacts power moves contacts at their own locations only.
 
+### Tag a contact selection
+
+1. Use `contacts_search` to find the contacts and collect their IDs.
+2. Confirm the selection and tag name with the user.
+3. With an organization-wide credential that has `contact.edit` for each contact, call `contacts_bulk_update`.
+   Send `action: add_tag`, the tag name as `value`, and 1 to 100 `contact_ids`.
+4. Read `updated` for the number of distinct contacts the action covered.
+
+To move the selection, call `contacts_bulk_update` with `action: set_location` and an active
+location ID as `value`. Confirm the move first. To export the selection, pass the same IDs
+as `contact_ids` to `contacts_export`. Export returns 400 for malformed IDs or more than 100.
+The CSV omits columns the credential cannot view.
+Bulk tagging returns 422 if adding a new tag would exceed the organization's tag limit.
+
 ### 38a. Read and review contact or account facts
 
 Use `contacts_list_facts` for a contact or `groups_list_facts` for an account. Set
