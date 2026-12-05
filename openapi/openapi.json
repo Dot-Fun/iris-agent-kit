@@ -5148,6 +5148,338 @@
         "x-member-access": "action"
       }
     },
+    "/api/v1/contacts/{contactId}/files": {
+      "get": {
+        "description": "Includes a signed download URL for each available file. The URL expires after 300 seconds.",
+        "operationId": "contacts_list_files",
+        "parameters": [
+          {
+            "name": "contactId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicRecordFileListDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permissions\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `contacts:read` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Contact not found\n\nNo such contact in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "List files on a contact, newest first",
+        "tags": [
+          "Contacts",
+          "Public API"
+        ],
+        "x-iris-action": "contact.view",
+        "x-iris-scope": "contacts:read",
+        "x-member-access": "action"
+      },
+      "post": {
+        "description": "Send the bytes with PUT to the returned upload URL. The file limit is 50 MiB.",
+        "operationId": "contacts_add_file",
+        "parameters": [
+          {
+            "name": "contactId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordFileUploadBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicContactFileUploadDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permissions\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `contacts:write` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Contact not found\n\nNo such contact in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Contact was forgotten (contact_forgotten)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "File exceeds 50 MiB (file_too_large)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Create a signed contact file upload",
+        "tags": [
+          "Contacts",
+          "Public API"
+        ],
+        "x-iris-action": "contact.edit",
+        "x-iris-changes": [
+          "contacts"
+        ],
+        "x-iris-reverse": {
+          "operation": "contacts_remove_file",
+          "args": {
+            "contactId": "response.contact_id",
+            "fileId": "response.id"
+          },
+          "record": {
+            "operation": "contacts_get",
+            "args": {
+              "contactId": "response.contact_id"
+            },
+            "watch": [
+              "tags"
+            ]
+          }
+        },
+        "x-iris-scope": "contacts:write",
+        "x-member-access": "action"
+      }
+    },
+    "/api/v1/contacts/{contactId}/files/{fileId}": {
+      "delete": {
+        "description": "Deletes the stored file and its metadata. Confirm before removing it.",
+        "operationId": "contacts_remove_file",
+        "parameters": [
+          {
+            "name": "contactId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "expected_updated_at",
+            "required": false,
+            "in": "query",
+            "description": "The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "File removed"
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Removal is forbidden (file_remove_forbidden)\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `contacts:write` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Contact or file not found\n\nNo such contact in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.\n\nThe check uses the contact updated_at. Adding or removing files leaves it unchanged.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Transient Supabase storage failures return error \"Service Unavailable\" and message \"Service temporarily unavailable\". Other storage removal failures return error \"file_storage_unavailable\" and message \"File removal is unavailable\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Remove a file from a contact",
+        "tags": [
+          "Contacts",
+          "Public API"
+        ],
+        "x-iris-action": "contact.edit",
+        "x-iris-changes": [
+          "contacts"
+        ],
+        "x-iris-confirm": true,
+        "x-iris-reverse": {
+          "irreversible": "The deleted file cannot be restored."
+        },
+        "x-iris-scope": "contacts:write",
+        "x-member-access": "action"
+      }
+    },
     "/api/v1/contacts/{contactId}/notes/{noteId}": {
       "delete": {
         "description": "Deletes one organization-shared note on the contact. A note at another location cannot be deleted. The optional `expected_updated_at` checks the contact’s `updated_at`. Adding or deleting a note leaves that timestamp unchanged.",
@@ -18579,6 +18911,328 @@
         ],
         "x-iris-action": "group.view",
         "x-iris-scope": "groups:read",
+        "x-member-access": "action"
+      }
+    },
+    "/api/v1/groups/{groupId}/files": {
+      "get": {
+        "description": "Includes a signed download URL for each available file. The URL expires after 300 seconds.",
+        "operationId": "groups_list_files",
+        "parameters": [
+          {
+            "name": "groupId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicRecordFileListDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permissions\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `groups:read` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Account not found\n\nNo such account in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "List files on an account, newest first",
+        "tags": [
+          "Groups",
+          "Public API"
+        ],
+        "x-iris-action": "group.view",
+        "x-iris-scope": "groups:read",
+        "x-member-access": "action"
+      },
+      "post": {
+        "description": "Send the bytes with PUT to the returned upload URL. The file limit is 50 MiB.",
+        "operationId": "groups_upload_file",
+        "parameters": [
+          {
+            "name": "groupId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordFileUploadBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicRecordFileUploadDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permissions\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `groups:write` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Account not found\n\nNo such account in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "File exceeds 50 MiB (file_too_large)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Create a signed account file upload",
+        "tags": [
+          "Groups",
+          "Public API"
+        ],
+        "x-iris-action": "group.view",
+        "x-iris-changes": [
+          "groups"
+        ],
+        "x-iris-reverse": {
+          "operation": "groups_remove_file",
+          "args": {
+            "groupId": "request.groupId",
+            "fileId": "response.id"
+          },
+          "record": {
+            "operation": "groups_get",
+            "args": {
+              "groupId": "request.groupId"
+            },
+            "watch": [
+              "tags"
+            ]
+          }
+        },
+        "x-iris-scope": "groups:write",
+        "x-member-access": "action"
+      }
+    },
+    "/api/v1/groups/{groupId}/files/{fileId}": {
+      "delete": {
+        "description": "Deletes the stored file and its metadata. Confirm before removing it.",
+        "operationId": "groups_remove_file",
+        "parameters": [
+          {
+            "name": "groupId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "expected_updated_at",
+            "required": false,
+            "in": "query",
+            "description": "The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "File removed"
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Removal is forbidden (file_remove_forbidden)\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `groups:write` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Account or file not found\n\nNo such account in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.\n\nThe check uses the account updated_at. Adding or removing files leaves it unchanged.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Transient Supabase storage failures return error \"Service Unavailable\" and message \"Service temporarily unavailable\". Other storage removal failures return error \"file_storage_unavailable\" and message \"File removal is unavailable\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Remove a file from an account",
+        "tags": [
+          "Groups",
+          "Public API"
+        ],
+        "x-iris-action": "group.view",
+        "x-iris-changes": [
+          "groups"
+        ],
+        "x-iris-confirm": true,
+        "x-iris-reverse": {
+          "irreversible": "The deleted file cannot be restored."
+        },
+        "x-iris-scope": "groups:write",
         "x-member-access": "action"
       }
     },
@@ -66907,6 +67561,161 @@
           "created_at"
         ]
       },
+      "RecordFileWithDownloadDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "x-iris-untrusted-text": "business_note"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "content_type": {
+            "type": "string",
+            "x-iris-untrusted-text": "business_note"
+          },
+          "uploaded_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "uploaded_by": {
+            "type": "string",
+            "nullable": true,
+            "x-iris-untrusted-text": false
+          },
+          "uploaded_by_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "download_url": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true,
+            "description": "Signed download URL valid for 300 seconds. Null until the stored file is available.",
+            "x-iris-untrusted-text": "business_note"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "size",
+          "content_type",
+          "uploaded_at",
+          "uploaded_by",
+          "uploaded_by_user_id",
+          "download_url"
+        ]
+      },
+      "PublicRecordFileListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordFileWithDownloadDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "RecordFileUploadBodyDto": {
+        "type": "object",
+        "properties": {
+          "file_name": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "File name, including any extension."
+          },
+          "content_type": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "Content type of the bytes sent to the upload URL."
+          },
+          "size_bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "File size in bytes. The limit is 52428800 bytes."
+          }
+        },
+        "required": [
+          "file_name",
+          "content_type",
+          "size_bytes"
+        ]
+      },
+      "PublicContactFileUploadDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "x-iris-untrusted-text": "business_note"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "content_type": {
+            "type": "string",
+            "x-iris-untrusted-text": "business_note"
+          },
+          "uploaded_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "uploaded_by": {
+            "type": "string",
+            "nullable": true,
+            "x-iris-untrusted-text": false
+          },
+          "uploaded_by_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "upload_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Send the file bytes to this signed URL with PUT."
+          },
+          "changed": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "Always true. The upload added a file that rewind can remove."
+          },
+          "contact_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "ID of the contact that holds the file after resolving merges."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "size",
+          "content_type",
+          "uploaded_at",
+          "uploaded_by",
+          "uploaded_by_user_id",
+          "upload_url",
+          "changed",
+          "contact_id"
+        ]
+      },
       "ContactTagCreateDto": {
         "type": "object",
         "properties": {
@@ -74711,6 +75520,64 @@
           "next_cursor",
           "coming_up",
           "pinned"
+        ]
+      },
+      "PublicRecordFileUploadDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "x-iris-untrusted-text": "business_note"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "content_type": {
+            "type": "string",
+            "x-iris-untrusted-text": "business_note"
+          },
+          "uploaded_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "uploaded_by": {
+            "type": "string",
+            "nullable": true,
+            "x-iris-untrusted-text": false
+          },
+          "uploaded_by_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "upload_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Send the file bytes to this signed URL with PUT."
+          },
+          "changed": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "Always true. The upload added a file that rewind can remove."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "size",
+          "content_type",
+          "uploaded_at",
+          "uploaded_by",
+          "uploaded_by_user_id",
+          "upload_url",
+          "changed"
         ]
       },
       "AccountFollowerDto": {

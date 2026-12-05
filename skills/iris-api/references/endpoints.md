@@ -1246,6 +1246,17 @@ Add a phone number or email address to a contact
 - `label` (body, string)
 - `is_primary` (body, boolean): With an API key, only `is_primary: true` on an email endpoint confirms the address for the AI agents.
 
+### contacts_add_file
+
+`POST /api/v1/contacts/{contactId}/files`. Scope: `contacts:write`. Member: `action`. Action (`x-iris-action`): `contact.edit`. Changes: `contacts`.
+
+Create a signed contact file upload
+
+- `contactId` (path, string uuid, required)
+- `file_name` (body, string, required): File name, including any extension.
+- `content_type` (body, string, required): Content type of the bytes sent to the upload URL.
+- `size_bytes` (body, integer, required): File size in bytes. The limit is 52428800 bytes.
+
 ### contacts_add_note
 
 `POST /api/v1/contacts/{contactId}/notes`. Scope: `contacts:write`. Member: `action`. Action (`x-iris-action`): `contact.edit`. Changes: `contacts`. Idempotent: send `idempotency_key`.
@@ -1407,6 +1418,14 @@ List a contact’s phone numbers and email addresses
 - `contactId` (path, string uuid, required)
 - `include_archived` (query, boolean): Also list archived rows. A credential that reads identity only never gets them.
 
+### contacts_list_files
+
+`GET /api/v1/contacts/{contactId}/files`. Scope: `contacts:read`. Member: `action`. Action (`x-iris-action`): `contact.view`.
+
+List files on a contact, newest first
+
+- `contactId` (path, string uuid, required)
+
 ### contacts_list_groups
 
 `GET /api/v1/contacts/{contactId}/groups`. Scope: `contacts:read`. Member: `scoped`. Action (`x-iris-action`): `contact.view`.
@@ -1497,6 +1516,16 @@ Log a call, meeting or email for a contact
 - `text` (body, string, required): What happened, with surrounding whitespace removed
 - `group_id` (body, string uuid): An account the contact currently belongs to
 - `idempotency_key` (body, string): Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`.
+
+### contacts_remove_file
+
+`DELETE /api/v1/contacts/{contactId}/files/{fileId}`. Scope: `contacts:write`. Member: `action`. Action (`x-iris-action`): `contact.edit`. Confirm: required. Changes: `contacts`.
+
+Remove a file from a contact
+
+- `contactId` (path, string uuid, required)
+- `fileId` (path, string uuid, required)
+- `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
 
 ### contacts_remove_tag
 
@@ -3561,6 +3590,14 @@ List downtime windows for an asset
 - `groupId` (path, string uuid, required)
 - `include_ended` (query, boolean): Include downtime windows that have ended.
 
+### groups_list_files
+
+`GET /api/v1/groups/{groupId}/files`. Scope: `groups:read`. Member: `action`. Action (`x-iris-action`): `group.view`.
+
+List files on an account, newest first
+
+- `groupId` (path, string uuid, required)
+
 ### groups_list_followers
 
 `GET /api/v1/groups/{groupId}/followers`. Scope: `groups:read`. Member: `action`. Action (`x-iris-action`): `group.view`.
@@ -3621,6 +3658,16 @@ Remove a labeled address from an account
 
 - `groupId` (path, string uuid, required)
 - `addressId` (path, string uuid, required)
+- `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
+
+### groups_remove_file
+
+`DELETE /api/v1/groups/{groupId}/files/{fileId}`. Scope: `groups:write`. Member: `action`. Action (`x-iris-action`): `group.view`. Confirm: required. Changes: `groups`.
+
+Remove a file from an account
+
+- `groupId` (path, string uuid, required)
+- `fileId` (path, string uuid, required)
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
 
 ### groups_remove_tag
@@ -3739,6 +3786,17 @@ Change a member's role or make the group their primary
 - `member_id` (body, string uuid, required)
 - `label` (body, string)
 - `primary` (body, boolean): Make this the primary account for a contact, or clear the flag.
+
+### groups_upload_file
+
+`POST /api/v1/groups/{groupId}/files`. Scope: `groups:write`. Member: `action`. Action (`x-iris-action`): `group.view`. Changes: `groups`.
+
+Create a signed account file upload
+
+- `groupId` (path, string uuid, required)
+- `file_name` (body, string, required): File name, including any extension.
+- `content_type` (body, string, required): Content type of the bytes sent to the upload URL.
+- `size_bytes` (body, integer, required): File size in bytes. The limit is 52428800 bytes.
 
 ## Integrations
 

@@ -2593,6 +2593,13 @@ rewrites an existing booking. `effective_from` can schedule a version. Use integ
 for fixed fees and ppm for percentages. The policy's `deposit_treatment` is `apply`, `forfeit`
 or `refund`. Archive a non-default policy through `booking_policies_update` with `archived_at`.
 
+## Attach a file to a contact or account
+
+1. Call `contacts_add_file` with the contact ID or `groups_upload_file` with the account ID. Send `file_name`, `content_type` and `size_bytes`.
+2. The response includes the file ID and `changed: true`. Contact uploads also return the kept `contact_id`. Rewind checks the parent and its tags before removing the file. PUT up to 50 MiB of file bytes to the returned `upload_url`.
+3. Call `contacts_list_files` or `groups_list_files` to get a download URL. The URL expires after 300 seconds.
+4. Confirm before calling `contacts_remove_file` or `groups_remove_file` with the file ID.
+
 ## Archive contacts and review duplicates
 
 1. Find the contact with `contacts_search` or read its known ID with `contacts_get`.
