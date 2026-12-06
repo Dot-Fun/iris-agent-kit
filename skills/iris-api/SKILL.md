@@ -2421,8 +2421,10 @@ These follow the same rules. Their parameters are in `references/endpoints.md`.
   can no longer do them, with each cause's `key`. To keep one as it is, ask the user, then call
   `appointments_keep_conflicted` with the `cause_keys`. An owner, an admin, or a manager with the
   staff power does this.
-  Cancel, update and reschedule answer 409 `recurring_series_not_supported` for a row with
-  `recurring: true`. Nothing changes: tell the user to change it in the Iris dashboard.
+  Cancel, update, reschedule, transition and record minutes answer 409 `recurring_series_not_supported` for a row
+  with `recurring: true` and for a Google appointment that Iris still stores as a repeating rule, which reads
+  `recurring: false`. Nothing changes: tell the user to change it in the Iris dashboard, or in
+  Google Calendar for a Google appointment.
   Reschedule answers 409 `appointment_cancelled` for a cancelled appointment. Nothing changes:
   book a new appointment instead. A 422 from `appointments_create` can mean the user who created
   the API key left the organization: tell the user to create a new key.

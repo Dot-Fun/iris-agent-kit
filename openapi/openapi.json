@@ -7003,7 +7003,7 @@
     },
     "/api/v1/appointments": {
       "get": {
-        "description": "Appointments that overlap the window, earliest first. The window defaults to the next\n30 days and can span at most 92 days.\nCancelled appointments are left out. A repeating appointment appears once per occurrence.\nEvery occurrence has the series id as its `id`, `recurring: true` and its own `occurrence_start`.\nThe API cannot cancel or reschedule a repeating appointment: change it in the Iris dashboard.\n\n`contact_id` matches the canonical customer link when one is present.\nWithout a customer link, it matches the legacy contact id or the contact’s attendee phone or email.\n\nA member’s credential sees appointments at its own locations only. A MEMBER at the own-records level\nsees only appointments whose staff set includes them.",
+        "description": "Appointments that overlap the window, earliest first. The window defaults to the next\n30 days and can span at most 92 days.\nCancelled appointments are left out. A repeating appointment appears once per occurrence.\nEvery occurrence has the series id as its `id`, `recurring: true` and its own `occurrence_start`.\nThe API cannot cancel or reschedule a repeating appointment: change it in the Iris dashboard.\nA Google appointment that Iris still stores as a repeating rule appears once with `recurring: false`.\nCancel and reschedule still return 409 `recurring_series_not_supported` for it.\n\n`contact_id` matches the canonical customer link when one is present.\nWithout a customer link, it matches the legacy contact id or the contact’s attendee phone or email.\n\nA member’s credential sees appointments at its own locations only. A MEMBER at the own-records level\nsees only appointments whose staff set includes them.",
         "operationId": "appointments_list",
         "parameters": [
           {
@@ -7797,7 +7797,7 @@
     },
     "/api/v1/appointments/{appointmentId}/details": {
       "patch": {
-        "description": "Changes only the fields sent, as the dashboard’s appointment editor does, and mirrors the change\nto Google Calendar. Send at least one field. The start and end do not move: use\n`appointments_reschedule`. `status` `cancelled` answers 400: use `appointments_cancel`.\n`completed` and `no_show` can start the matching follow-up sequences, which message the customer.\n`status` follows the appointment lifecycle, and runs before the other fields sent. It moves a\nconfirmed appointment to `completed` or `no_show`. Setting a completed, cancelled or no-show\nappointment back to `confirmed` reopens it: send `reason`, or it answers 409 `reason_required`. A\nreopen needs OWNER, ADMIN or the appointments power, else 403 `appointment_reopen_forbidden`, and\nit takes the slot back, or answers 409 `slot_taken`. `completed` to `no_show` or back answers 409\n`invalid_transition`: reopen it to confirmed first, then move it to the new state.\n`tentative` answers 400 \"The tentative appointment state is retired\": use `confirmed`.\nIf a later field is refused, the status change stays. Read the appointment before a retry.\nA Google-sourced appointment and a repeating series take `status` directly, as the editor does:\nno lifecycle, no role check and no slot restore, and `reason` is ignored.\nOne occurrence of a repeating appointment answers 409 `recurring_series_not_supported`: change its\nseries, named by `series_id`.\nAt a staffed location a member’s credential books and checks only its own times, and changes only its own appointments. Anything else answers 403 `insufficient_role`. A manager’s credential with the appointments power books, checks and changes anyone’s appointments at its own locations.",
+        "description": "Changes only the fields sent, as the dashboard’s appointment editor does, and mirrors the change\nto Google Calendar. Send at least one field. The start and end do not move: use\n`appointments_reschedule`. `status` `cancelled` answers 400: use `appointments_cancel`.\n`completed` and `no_show` can start the matching follow-up sequences, which message the customer.\n`status` follows the appointment lifecycle, and runs before the other fields sent. It moves a\nconfirmed appointment to `completed` or `no_show`. Setting a completed, cancelled or no-show\nappointment back to `confirmed` reopens it: send `reason`, or it answers 409 `reason_required`. A\nreopen needs OWNER, ADMIN or the appointments power, else 403 `appointment_reopen_forbidden`, and\nit takes the slot back, or answers 409 `slot_taken`. `completed` to `no_show` or back answers 409\n`invalid_transition`: reopen it to confirmed first, then move it to the new state.\n`tentative` answers 400 \"The tentative appointment state is retired\": use `confirmed`.\nIf a later field is refused, the status change stays. Read the appointment before a retry.\nA Google-sourced appointment and a repeating series take `status` directly, as the editor does:\nno lifecycle, no role check and no slot restore, and `reason` is ignored.\nA Google Calendar appointment ignores the repeat rule: change its repeat in Google Calendar.\nOne occurrence of a repeating appointment answers 409 `recurring_series_not_supported`: change its\nseries, named by `series_id`.\nAt a staffed location a member’s credential books and checks only its own times, and changes only its own appointments. Anything else answers 403 `insufficient_role`. A manager’s credential with the appointments power books, checks and changes anyone’s appointments at its own locations.",
         "operationId": "appointments_update_details",
         "parameters": [
           {
@@ -69644,7 +69644,7 @@
           },
           "recurring": {
             "type": "boolean",
-            "description": "True when the appointment repeats. Cancel and reschedule refuse a repeating appointment with 409 `recurring_series_not_supported`."
+            "description": "True when the appointment repeats. Cancel and reschedule refuse a repeating appointment with 409 `recurring_series_not_supported`. A Google appointment that Iris still stores as a repeating rule appears once with `recurring: false` and still gets this 409."
           },
           "series_id": {
             "type": "string",
@@ -70251,7 +70251,7 @@
             "type": "string",
             "nullable": true,
             "maxLength": 500,
-            "description": "An RFC 5545 RRULE, e.g. FREQ=WEEKLY;COUNT=4. `null` stops the repeat."
+            "description": "An RFC 5545 RRULE, e.g. FREQ=WEEKLY;COUNT=4. `null` stops the repeat. A Google Calendar appointment ignores it: change its repeat in Google Calendar."
           }
         }
       },

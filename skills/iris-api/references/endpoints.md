@@ -434,7 +434,7 @@ Change an appointment’s status, place, time zone, all-day flag or repeat rule
 - `status` (body, string, one of `confirmed`, `completed`, `no_show`): `completed` and `no_show` can start the matching follow-up sequences.
 - `reason` (body, string): Why a completed, cancelled or no-show appointment is set back to `confirmed`. Required for that set-back; the lifecycle records it with the reopen.
 - `timezone` (body, string): IANA time zone, e.g. America/Denver. The start and end do not move.
-- `recurrence_rule` (body, string): An RFC 5545 RRULE, e.g. FREQ=WEEKLY;COUNT=4. `null` stops the repeat.
+- `recurrence_rule` (body, string): An RFC 5545 RRULE, e.g. FREQ=WEEKLY;COUNT=4. `null` stops the repeat. A Google Calendar appointment ignores it: change its repeat in Google Calendar.
 
 ### holds_confirm
 
