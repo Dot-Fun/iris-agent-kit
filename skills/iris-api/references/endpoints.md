@@ -1253,9 +1253,9 @@ Add a phone number or email address to a contact
 Create a signed contact file upload
 
 - `contactId` (path, string uuid, required)
-- `file_name` (body, string, required): File name, including any extension.
-- `content_type` (body, string, required): Content type of the bytes sent to the upload URL.
-- `size_bytes` (body, integer, required): File size in bytes. The limit is 52428800 bytes.
+- `file_name` (body, string, required): File name including any extension. Use at most 255 Unicode code points. Include a nonblank character and omit NUL and unpaired surrogates.
+- `content_type` (body, string, required): Content type of the file bytes. Use at most 255 Unicode code points. Include a nonblank character and omit NUL and unpaired surrogates.
+- `size_bytes` (body, integer, required): File size in bytes, up to 52428800.
 
 ### contacts_add_note
 
@@ -1536,7 +1536,7 @@ Remove a file from a contact
 
 - `contactId` (path, string uuid, required)
 - `fileId` (path, string uuid, required)
-- `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
+- `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check. When `contactId` names a merged contact, send the `updated_at` of the kept contact at the end of the merge chain.
 
 ### contacts_remove_tag
 
@@ -3805,9 +3805,9 @@ Change a member's role or make the group their primary
 Create a signed account file upload
 
 - `groupId` (path, string uuid, required)
-- `file_name` (body, string, required): File name, including any extension.
-- `content_type` (body, string, required): Content type of the bytes sent to the upload URL.
-- `size_bytes` (body, integer, required): File size in bytes. The limit is 52428800 bytes.
+- `file_name` (body, string, required): File name including any extension. Use at most 255 Unicode code points. Include a nonblank character and omit NUL and unpaired surrogates.
+- `content_type` (body, string, required): Content type of the file bytes. Use at most 255 Unicode code points. Include a nonblank character and omit NUL and unpaired surrogates.
+- `size_bytes` (body, integer, required): File size in bytes, up to 52428800.
 
 ## Integrations
 

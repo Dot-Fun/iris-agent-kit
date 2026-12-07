@@ -5414,7 +5414,7 @@
         "x-member-access": "action"
       },
       "post": {
-        "description": "Send the bytes with PUT to the returned upload URL. The file limit is 50 MiB.",
+        "description": "Send the bytes with PUT to the returned upload URL. The file limit is 50 MiB. Use nonblank text without NUL or unpaired surrogates for file_name and content_type. Correct the field before retrying a 400.",
         "operationId": "contacts_add_file",
         "parameters": [
           {
@@ -5444,6 +5444,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PublicContactFileUploadDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid upload request. Correct the field before retrying.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordFileBadRequestDto"
                 }
               }
             }
@@ -5570,7 +5580,7 @@
             "name": "expected_updated_at",
             "required": false,
             "in": "query",
-            "description": "The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.",
+            "description": "The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check. When `contactId` names a merged contact, send the `updated_at` of the kept contact at the end of the merge chain.",
             "schema": {
               "format": "date-time",
               "type": "string"
@@ -5612,7 +5622,7 @@
             }
           },
           "409": {
-            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.\n\nThe check uses the contact updated_at. Adding or removing files leaves it unchanged.",
+            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.\n\nThe check uses the kept contact’s updated_at. Adding or removing files leaves it unchanged.",
             "content": {
               "application/json": {
                 "schema": {
@@ -19180,7 +19190,7 @@
         "x-member-access": "action"
       },
       "post": {
-        "description": "Send the bytes with PUT to the returned upload URL. The file limit is 50 MiB.",
+        "description": "Send the bytes with PUT to the returned upload URL. The file limit is 50 MiB. Use nonblank text without NUL or unpaired surrogates for file_name and content_type. Correct the field before retrying a 400.",
         "operationId": "groups_upload_file",
         "parameters": [
           {
@@ -19210,6 +19220,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PublicRecordFileUploadDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid upload request. Correct the field before retrying.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordFileBadRequestDto"
                 }
               }
             }
@@ -67861,17 +67881,20 @@
           "file_name": {
             "type": "string",
             "maxLength": 255,
-            "description": "File name, including any extension."
+            "pattern": "\\S",
+            "description": "File name including any extension. Use at most 255 Unicode code points. Include a nonblank character and omit NUL and unpaired surrogates."
           },
           "content_type": {
             "type": "string",
             "maxLength": 255,
-            "description": "Content type of the bytes sent to the upload URL."
+            "pattern": "\\S",
+            "description": "Content type of the file bytes. Use at most 255 Unicode code points. Include a nonblank character and omit NUL and unpaired surrogates."
           },
           "size_bytes": {
             "type": "integer",
             "minimum": 0,
-            "description": "File size in bytes. The limit is 52428800 bytes."
+            "maximum": 52428800,
+            "description": "File size in bytes, up to 52428800."
           }
         },
         "required": [
@@ -67942,6 +67965,70 @@
           "upload_url",
           "changed",
           "contact_id"
+        ]
+      },
+      "RecordFileBadRequestDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "deny",
+              "needs_approval"
+            ],
+            "description": "SQL request decision. Neither value executes the operation."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason code from principal_can_perform."
+          },
+          "approvals_required": {
+            "type": "number",
+            "description": "Required approval count, preserved for approval integration."
+          },
+          "statusCode": {
+            "type": "number",
+            "description": "HTTP status code, repeated in the body",
+            "example": 401
+          },
+          "timestamp": {
+            "type": "string",
+            "description": "When the failure was answered",
+            "format": "date-time"
+          },
+          "error": {
+            "type": "string",
+            "description": "Machine-readable error code. `insufficient_scope` or `insufficient_role` on a 403.",
+            "example": "Unauthorized"
+          },
+          "required": {
+            "type": "string",
+            "description": "On a 403 only: the scope the key would need.",
+            "example": "contacts:write"
+          },
+          "path": {
+            "type": "string",
+            "description": "Requested path. The public API omits the query string. Dashboard paths may include it."
+          },
+          "message": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        },
+        "required": [
+          "statusCode",
+          "timestamp",
+          "path",
+          "message"
         ]
       },
       "ContactTagCreateDto": {
