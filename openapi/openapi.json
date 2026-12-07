@@ -13617,7 +13617,7 @@
           "conversations"
         ],
         "x-iris-reverse": {
-          "irreversible": "Undoing a hold hands the conversation back to the AI, which texts an SMS contact."
+          "irreversible": "Undoing a hold resumes the AI and may send the SMS contact a notice."
         },
         "x-iris-scope": "conversations:write",
         "x-iris-sms-setting": true,
@@ -13626,7 +13626,7 @@
     },
     "/api/v1/conversations/{conversationId}/resume": {
       "post": {
-        "description": "Sets `response_mode` to `ai_auto`: the AI answers the contact again. An SMS contact gets a short note that the AI is back each time the call runs.\nA retry with the same `idempotency_key` answers the first result and does not send the note again.\nAn email conversation has no AI to resume: the answer is 422 `channel_not_supported`.\nA staff member (MEMBER) key needs their SMS setting on for every channel, chat too. On every channel it reaches only\ntheir own clients’ conversations at their locations. A manager needs the contacts power.\nA staff member’s SMS resume also follows the dashboard rule, which can refuse it with 403. Any conversation the caller does not reach answers 404.",
+        "description": "Sets `response_mode` to `ai_auto`: the AI answers the contact again. Each time the call runs, Iris tries to send an SMS contact a short note that the AI is back, when communication policy allows it. The AI resumes even if the note is not sent.\nA retry with the same `idempotency_key` answers the first result and does not send the note again.\nAn email conversation has no AI to resume: the answer is 422 `channel_not_supported`.\nA staff member (MEMBER) key needs their SMS setting on for every channel, chat too. On every channel it reaches only\ntheir own clients’ conversations at their locations. A manager needs the contacts power.\nA staff member’s SMS resume also follows the dashboard rule, which can refuse it with 403. Any conversation the caller does not reach answers 404.",
         "operationId": "conversations_resume",
         "parameters": [
           {
@@ -13748,7 +13748,7 @@
         "x-iris-confirm": true,
         "x-iris-idempotent": true,
         "x-iris-reverse": {
-          "irreversible": "Handing a conversation back to the AI texts an SMS contact that the AI is back."
+          "irreversible": "Resuming the AI may send the SMS contact a notice."
         },
         "x-iris-scope": "conversations:write",
         "x-iris-sms-setting": true,
@@ -60897,7 +60897,7 @@
     },
     "/api/v1/receipts/{id}/send": {
       "post": {
-        "description": "Sends an issued receipt by email, SMS or PDF. Each recipient passes the billing communication gate. A blocked recipient comes back with its reason and the permitted alternatives. While the receipt exists, the same key with other details is 409 idempotency_key_reused. For API keys and OAuth grants, this operation can return 202 approval_requested. Staff approve the request in Iris. Retry with the same idempotency or send key (idempotency_key). The server rechecks authority and approval_valid_for in the same transaction, executes once, and returns 200 with the normal result. Another retry replays that result. A rejected or expired request returns 403 approval_denied. A new idempotency_key files a new request. The stored answer replays for 24 hours without sending again. A replay answers 409 `contact_forgotten` if Iris forgot a contact the send named. Do not retry. On 409 `idempotency_outcome_unknown`, Iris cannot replay the first answer, and the first send may have completed. This happens when the first call ended without a stored answer, when Iris could not identify every contact in the result, or when the send named more than 100 contacts. Do not send again with a new key unless staff confirm. For those 24 hours, while the receipt exists, a changed request answers 409 `idempotency_key_reused`, also while staff approval is pending and after it. After that, a same-key retry of a completed send replays while the resolved recipients stay the same. It answers 409 `idempotency_conflict` when they change: a group member joins or leaves, a default recipient changes, an endpoint is archived, an endpoint value changes, or a contact gets a new primary email. Switching between select_all and an explicit list is a changed request and also answers 409. While staff approval is pending, an unchanged retry answers 202 again. After approval, an unchanged request whose resolved recipients changed or were renamed, or a changed request after the 24 hours, answers 403 `approval_denied`.",
+        "description": "Sends an issued receipt by email, SMS or PDF. Billing policy can block an email or SMS at admission or fail a queued delivery at dispatch. A blocked recipient comes back with its reason and the permitted alternatives. While the receipt exists, the same key with other details is 409 idempotency_key_reused. For API keys and OAuth grants, this operation can return 202 approval_requested. Staff approve the request in Iris. Retry with the same idempotency or send key (idempotency_key). The server rechecks authority and approval_valid_for in the same transaction, executes once, and returns 200 with the normal result. Another retry replays that result. A rejected or expired request returns 403 approval_denied. A new idempotency_key files a new request. The stored answer replays for 24 hours without sending again. A replay answers 409 `contact_forgotten` if Iris forgot a contact the send named. Do not retry. On 409 `idempotency_outcome_unknown`, Iris cannot replay the first answer, and the first send may have completed. This happens when the first call ended without a stored answer, when Iris could not identify every contact in the result, or when the send named more than 100 contacts. Do not send again with a new key unless staff confirm. For those 24 hours, while the receipt exists, a changed request answers 409 `idempotency_key_reused`, also while staff approval is pending and after it. After that, a same-key retry of a completed send replays while the resolved recipients stay the same. It answers 409 `idempotency_conflict` when they change: a group member joins or leaves, a default recipient changes, an endpoint is archived, an endpoint value changes, or a contact gets a new primary email. Switching between select_all and an explicit list is a changed request and also answers 409. While staff approval is pending, an unchanged retry answers 202 again. After approval, an unchanged request whose resolved recipients changed or were renamed, or a changed request after the 24 hours, answers 403 `approval_denied`.",
         "operationId": "receipts_send",
         "parameters": [
           {
