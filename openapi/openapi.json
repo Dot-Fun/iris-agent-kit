@@ -53253,7 +53253,7 @@
     },
     "/api/v1/work-records": {
       "get": {
-        "description": "Lists work records newest by updated_at. Filter by customer_contact_id or customer_group_id. customer_group_id adds totals across the matching records. include_child_groups adds the accounts below it that the reader reaches. Set category=open for work not started or in progress, or ready_to_close to find work with no open links.",
+        "description": "Lists work records newest by updated_at. Filter by customer_contact_id or customer_group_id. customer_group_id adds totals across the matching records. include_child_groups adds the accounts below it that the reader reaches. Set category=open for work not started or in progress. For a contact, this includes totals.open_count across all matching pages and null money fields. Use ready_to_close to find work with no open links.",
         "operationId": "work_records_list",
         "parameters": [
           {
@@ -53298,7 +53298,7 @@
             "name": "customer_contact_id",
             "required": false,
             "in": "query",
-            "description": "Filter to work for this customer contact",
+            "description": "Filter by customer contact. With category=open, totals.open_count counts reachable open records across all matching pages.",
             "schema": {
               "format": "uuid",
               "type": "string"
@@ -92974,7 +92974,8 @@
         "type": "object",
         "properties": {
           "open_count": {
-            "type": "number"
+            "type": "number",
+            "description": "Count of matching open records the reader can reach across all pages."
           },
           "open_minor": {
             "type": "number",
@@ -93010,7 +93011,7 @@
             "nullable": true
           },
           "totals": {
-            "description": "Totals over all matching work records in accounts the reader reaches when customer_group_id is supplied. Limit: Deal value uses the newest eligible proposal in the reader’s document locations. It will use the work record amount when IRIS-8549 lands.",
+            "description": "Totals cover all matching pages. With customer_group_id, account values use the newest eligible proposal in the reader’s document locations. Otherwise, customer_contact_id with category=open returns the open count with null open_minor, won_minor and currency.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/WorkRecordTotalsDto"

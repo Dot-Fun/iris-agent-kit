@@ -2763,8 +2763,8 @@ These reads use `work_records:read`. Creation uses `work_records:write`. Work ty
 ### 60. Manage work records
 
 1. Call `work_records_list` with `customer_contact_id` to see one customer's work.
-   Use `category=open` for work not started or in progress. Other filters include `work_type_id`,
-   `status_id` and `ready_to_close`.
+   Use `category=open` for work not started or in progress. Read `totals.open_count` for the count across all matching pages.
+   Contact totals have null money fields. Other filters include `work_type_id`, `status_id` and `ready_to_close`.
 2. Call `work_records_get` with `workRecordId` before any write. Keep its `revision`.
 3. Call `work_records_create` with `title` and optional type, status, customer, location and `links`.
    Send `links` as an array. Omit it or send `[]` when there are no links.
