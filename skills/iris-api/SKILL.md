@@ -1889,6 +1889,8 @@ an `idempotency_key` when the caller may retry. Edit its text with `contacts_upd
 `groups_update_fact`, sending the fact's `updated_at` as `expected_updated_at`.
 After confirmation, permanently remove a fact with `contacts_remove_fact` or `groups_remove_fact`.
 Send `expected_updated_at` on removal to refuse a changed revision.
+For a 400 on fact text, use 1 to 500 characters after trimming. Replace any unpaired surrogate and remove any NUL character.
+If the first check passes and the account is outside your reach when Iris checks again under the lock, the write returns 403 `group_out_of_reach` and changes nothing. Read the account again with the same credential after this error.
 
 ### 39. Set up the email provider
 

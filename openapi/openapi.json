@@ -20879,7 +20879,7 @@
         "x-member-access": "action"
       },
       "post": {
-        "description": "Saves trimmed text of 1 to 500 characters as a kept fact. Retry with the same idempotency_key to receive the first result. A full record answers 422 fact_limit_reached.",
+        "description": "Saves trimmed text of 1 to 500 characters as a kept fact. Retry with the same idempotency_key to receive the first result. A full record answers 422 fact_limit_reached. For a 400 on fact text, use 1 to 500 characters after trimming. Use valid Unicode and remove any NUL character.",
         "operationId": "contacts_write_fact",
         "parameters": [
           {
@@ -20914,7 +20914,7 @@
             }
           },
           "400": {
-            "description": "Invalid fact text",
+            "description": "For a 400 on fact text, use 1 to 500 characters after trimming. Use valid Unicode and remove any NUL character.",
             "content": {
               "application/json": {
                 "schema": {
@@ -21029,7 +21029,7 @@
     },
     "/api/v1/contacts/{contactId}/facts/{factId}": {
       "patch": {
-        "description": "Changes only the text. Send the fact’s updated_at as expected_updated_at to require the same revision.",
+        "description": "Changes only the text. Send the fact’s updated_at as expected_updated_at to require the same revision. For a 400 on fact text, use 1 to 500 characters after trimming. Use valid Unicode and remove any NUL character.",
         "operationId": "contacts_update_fact",
         "parameters": [
           {
@@ -21083,7 +21083,7 @@
             }
           },
           "400": {
-            "description": "Invalid fact text or revision",
+            "description": "For a 400 on fact text, use 1 to 500 characters after trimming. Use valid Unicode and remove any NUL character. Supply a valid timestamp for expected_updated_at.",
             "content": {
               "application/json": {
                 "schema": {
@@ -21471,7 +21471,7 @@
         "x-member-access": "action"
       },
       "post": {
-        "description": "Saves trimmed text of 1 to 500 characters as a kept fact. Retry with the same idempotency_key to receive the first result. A full record answers 422 fact_limit_reached.",
+        "description": "Saves trimmed text of 1 to 500 characters as a kept fact. Retry with the same idempotency_key to receive the first result. A full record answers 422 fact_limit_reached. For a 400 on fact text, use 1 to 500 characters after trimming. Use valid Unicode and remove any NUL character. If the first check passes and the account is outside your reach when Iris checks again under the lock, the write returns 403 group_out_of_reach and changes nothing. Read the account again with the same credential.",
         "operationId": "groups_write_fact",
         "parameters": [
           {
@@ -21506,7 +21506,7 @@
             }
           },
           "400": {
-            "description": "Invalid fact text",
+            "description": "For a 400 on fact text, use 1 to 500 characters after trimming. Use valid Unicode and remove any NUL character.",
             "content": {
               "application/json": {
                 "schema": {
@@ -21526,7 +21526,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "If the first check passes and the account is outside your reach when Iris checks again under the lock, the write returns 403 group_out_of_reach and changes nothing. Read the account again with the same credential.\n\nThe key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
             "content": {
               "application/json": {
                 "schema": {
@@ -21621,7 +21621,7 @@
     },
     "/api/v1/groups/{groupId}/facts/{factId}": {
       "patch": {
-        "description": "Changes only the text. Send the fact’s updated_at as expected_updated_at to require the same revision.",
+        "description": "Changes only the text. Send the fact’s updated_at as expected_updated_at to require the same revision. For a 400 on fact text, use 1 to 500 characters after trimming. Use valid Unicode and remove any NUL character. If the first check passes and the account is outside your reach when Iris checks again under the lock, the write returns 403 group_out_of_reach and changes nothing. Read the account again with the same credential.",
         "operationId": "groups_update_fact",
         "parameters": [
           {
@@ -21675,7 +21675,7 @@
             }
           },
           "400": {
-            "description": "Invalid fact text or revision",
+            "description": "For a 400 on fact text, use 1 to 500 characters after trimming. Use valid Unicode and remove any NUL character. Supply a valid timestamp for expected_updated_at.",
             "content": {
               "application/json": {
                 "schema": {
@@ -21695,7 +21695,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "If the first check passes and the account is outside your reach when Iris checks again under the lock, the write returns 403 group_out_of_reach and changes nothing. Read the account again with the same credential.\n\nThe key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
             "content": {
               "application/json": {
                 "schema": {
@@ -21755,7 +21755,7 @@
         "x-member-access": "deny"
       },
       "delete": {
-        "description": "Permanently removes the fact from this record. Send the fact’s updated_at as expected_updated_at to require the same revision.",
+        "description": "Permanently removes the fact from this record. Send the fact’s updated_at as expected_updated_at to require the same revision. If the first check passes and the account is outside your reach when Iris checks again under the lock, the write returns 403 group_out_of_reach and changes nothing. Read the account again with the same credential.",
         "operationId": "groups_remove_fact",
         "parameters": [
           {
@@ -21802,7 +21802,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "If the first check passes and the account is outside your reach when Iris checks again under the lock, the write returns 403 group_out_of_reach and changes nothing. Read the account again with the same credential.\n\nThe key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
             "content": {
               "application/json": {
                 "schema": {
@@ -21865,7 +21865,7 @@
     },
     "/api/v1/groups/{groupId}/facts/{factId}/keep": {
       "post": {
-        "description": "Keeps a pending fact so agents may use it. Keeping an already kept fact returns its current values.",
+        "description": "Keeps a pending fact so agents may use it. Keeping an already kept fact returns its current values. If the first check passes and the account is outside your reach when Iris checks again under the lock, the write returns 403 group_out_of_reach and changes nothing. Read the account again with the same credential.",
         "operationId": "groups_keep_fact",
         "parameters": [
           {
@@ -21909,7 +21909,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "If the first check passes and the account is outside your reach when Iris checks again under the lock, the write returns 403 group_out_of_reach and changes nothing. Read the account again with the same credential.\n\nThe key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
             "content": {
               "application/json": {
                 "schema": {
