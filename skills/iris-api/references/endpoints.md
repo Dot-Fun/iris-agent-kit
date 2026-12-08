@@ -1436,6 +1436,8 @@ List a contact’s phone numbers and email addresses
 List files on a contact, newest first
 
 - `contactId` (path, string uuid, required)
+- `cursor` (query, string): The `next_cursor` of the page before. Leave out for the first page.
+- `limit` (query, number)
 
 ### contacts_list_groups
 
@@ -3608,6 +3610,8 @@ List downtime windows for an asset
 List files on an account, newest first
 
 - `groupId` (path, string uuid, required)
+- `cursor` (query, string): The `next_cursor` of the page before. Leave out for the first page.
+- `limit` (query, number)
 
 ### groups_list_followers
 

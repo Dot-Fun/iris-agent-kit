@@ -5334,7 +5334,7 @@
     },
     "/api/v1/contacts/{contactId}/files": {
       "get": {
-        "description": "Includes a signed download URL for each available file. The URL expires after 300 seconds.",
+        "description": "Includes a signed download URL for each available file. The URL expires after 300 seconds. Files appear newest first, 25 per page by default and at most 100. Pass `next_cursor` back as `cursor` until it is null.",
         "operationId": "contacts_list_files",
         "parameters": [
           {
@@ -5345,6 +5345,26 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "The `next_cursor` of the page before. Leave out for the first page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
           }
         ],
         "responses": {
@@ -5354,6 +5374,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PublicRecordFileListDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid cursor or limit. A malformed cursor returns `cursor_invalid` in `message`. An invalid limit or a cursor over 1000 characters lists field errors.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordFileBadRequestDto"
                 }
               }
             }
@@ -19110,7 +19140,7 @@
     },
     "/api/v1/groups/{groupId}/files": {
       "get": {
-        "description": "Includes a signed download URL for each available file. The URL expires after 300 seconds.",
+        "description": "Includes a signed download URL for each available file. The URL expires after 300 seconds. Files appear newest first, 25 per page by default and at most 100. Pass `next_cursor` back as `cursor` until it is null.",
         "operationId": "groups_list_files",
         "parameters": [
           {
@@ -19121,6 +19151,26 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "The `next_cursor` of the page before. Leave out for the first page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
           }
         ],
         "responses": {
@@ -19130,6 +19180,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PublicRecordFileListDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid cursor or limit. A malformed cursor returns `cursor_invalid` in `message`. An invalid limit or a cursor over 1000 characters lists field errors.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordFileBadRequestDto"
                 }
               }
             }
@@ -67864,6 +67924,12 @@
       "PublicRecordFileListDto": {
         "type": "object",
         "properties": {
+          "next_cursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Send it as `cursor` for the next page. Null on the last page.",
+            "x-iris-untrusted-text": false
+          },
           "items": {
             "type": "array",
             "items": {
@@ -67872,7 +67938,72 @@
           }
         },
         "required": [
+          "next_cursor",
           "items"
+        ]
+      },
+      "RecordFileBadRequestDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "deny",
+              "needs_approval"
+            ],
+            "description": "SQL request decision. Neither value executes the operation."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason code from principal_can_perform."
+          },
+          "approvals_required": {
+            "type": "number",
+            "description": "Required approval count, preserved for approval integration."
+          },
+          "statusCode": {
+            "type": "number",
+            "description": "HTTP status code, repeated in the body",
+            "example": 401
+          },
+          "timestamp": {
+            "type": "string",
+            "description": "When the failure was answered",
+            "format": "date-time"
+          },
+          "error": {
+            "type": "string",
+            "description": "Machine-readable error code. `insufficient_scope` or `insufficient_role` on a 403.",
+            "example": "Unauthorized"
+          },
+          "required": {
+            "type": "string",
+            "description": "On a 403 only: the scope the key would need.",
+            "example": "contacts:write"
+          },
+          "path": {
+            "type": "string",
+            "description": "Requested path. The public API omits the query string. Dashboard paths may include it."
+          },
+          "message": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        },
+        "required": [
+          "statusCode",
+          "timestamp",
+          "path",
+          "message"
         ]
       },
       "RecordFileUploadBodyDto": {
@@ -67965,70 +68096,6 @@
           "upload_url",
           "changed",
           "contact_id"
-        ]
-      },
-      "RecordFileBadRequestDto": {
-        "type": "object",
-        "properties": {
-          "decision": {
-            "type": "string",
-            "enum": [
-              "deny",
-              "needs_approval"
-            ],
-            "description": "SQL request decision. Neither value executes the operation."
-          },
-          "reason": {
-            "type": "string",
-            "description": "Reason code from principal_can_perform."
-          },
-          "approvals_required": {
-            "type": "number",
-            "description": "Required approval count, preserved for approval integration."
-          },
-          "statusCode": {
-            "type": "number",
-            "description": "HTTP status code, repeated in the body",
-            "example": 401
-          },
-          "timestamp": {
-            "type": "string",
-            "description": "When the failure was answered",
-            "format": "date-time"
-          },
-          "error": {
-            "type": "string",
-            "description": "Machine-readable error code. `insufficient_scope` or `insufficient_role` on a 403.",
-            "example": "Unauthorized"
-          },
-          "required": {
-            "type": "string",
-            "description": "On a 403 only: the scope the key would need.",
-            "example": "contacts:write"
-          },
-          "path": {
-            "type": "string",
-            "description": "Requested path. The public API omits the query string. Dashboard paths may include it."
-          },
-          "message": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              }
-            ]
-          }
-        },
-        "required": [
-          "statusCode",
-          "timestamp",
-          "path",
-          "message"
         ]
       },
       "ContactTagCreateDto": {

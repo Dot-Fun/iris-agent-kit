@@ -713,8 +713,8 @@ field before any tool runs, so retry later.
 
 Most list operations take `page` (starts at 1) and `limit` (default 25, at most 100). Every
 page echoes `total`, `page` and `limit`. Fetch the next page while `page * limit < total`.
-`conversations_list` and `calls_list` page with a `cursor` instead: pass back `next_cursor` from
-the last page until it is null. `sequences_get_schedule` pages its `runs` and names the count
+`conversations_list`, `calls_list`, `contacts_list_files` and `groups_list_files` take a `cursor`.
+Pass `next_cursor` back as `cursor` until it is null. `sequences_get_schedule` pages its `runs` and names the count
 `runs_total`.
 Stop when you have what you need: do not read every page of a large list to answer one question.
 
