@@ -49617,7 +49617,7 @@
         "x-member-access": "action"
       },
       "patch": {
-        "description": "OWNER and ADMIN only. Send both labels for the first configuration. owner_field_id names an active staff relationship field of this kind, or null to clear it. Task and work-record owners come from their type.",
+        "description": "OWNER and ADMIN only. Send both labels for the first configuration. owner_field_id names an active, single-valued staff relationship field of this kind, or null to clear it. A field that allows many values answers 422 owner_field_invalid. Task and work-record owners come from their type.",
         "operationId": "fields_update_object",
         "parameters": [
           {
@@ -49673,7 +49673,7 @@
             }
           },
           "422": {
-            "description": "subject_not_allowed, invalid labels, owner field, or field_archived",
+            "description": "subject_not_allowed, invalid labels, owner_field_invalid (not a single-valued staff relationship field of this kind), field_definition_not_in_organization, or field_archived",
             "content": {
               "application/json": {
                 "schema": {
@@ -49796,7 +49796,7 @@
         "x-member-access": "action"
       },
       "patch": {
-        "description": "OWNER and ADMIN only, including access_class changes. Send expected_revision and changed properties. Set on_record_page to show the field on its record page. Type, format, subject and key stay fixed. Keep option keys and archive removed options. A restricted class requires calendar sync off in the same update. Class increases and sync-off edits remove synced calendar rows atomically. Contact edits refresh agents. Errors: 422 field_type_immutable or field_archived; 409 revision_conflict. Contact keys or labels matching built-in Name, Phone or Email spellings answer 422 field_builtin_contact_name. The message identifies the key or label clash. Change a clashing label. An enabled legacy field with a clashing key can only be archived, because its key cannot change.",
+        "description": "OWNER and ADMIN only, including access_class changes. Send expected_revision and changed properties. Set on_record_page to show the field on its record page. Type, format, subject and key stay fixed. Keep option keys and archive removed options. A restricted class requires calendar sync off in the same update. Class increases and sync-off edits remove synced calendar rows atomically. Contact edits refresh agents. Errors: 422 field_type_immutable or field_archived; 409 revision_conflict. Widening a designated custom owner field to many values answers 409 field_designated until you clear the designation with fields_update_object. The built-in account owner stays single-valued (422 builtin_group_field_cardinality_immutable) even if cleared, so keep its designation. Contact keys or labels matching built-in Name, Phone or Email spellings answer 422 field_builtin_contact_name. The message identifies the key or label clash. Change a clashing label. An enabled legacy field with a clashing key can only be archived, because its key cannot change.",
         "operationId": "fields_update",
         "parameters": [
           {
@@ -49871,7 +49871,7 @@
             }
           },
           "409": {
-            "description": "revision_conflict",
+            "description": "revision_conflict or field_designated",
             "content": {
               "application/json": {
                 "schema": {
@@ -49881,7 +49881,7 @@
             }
           },
           "422": {
-            "description": "field_builtin_contact_name (message identifies the key or label clash), field_type_immutable, field_archived, or invalid field configuration",
+            "description": "field_builtin_contact_name (message identifies the key or label clash), field_type_immutable, field_archived, builtin_group_field_cardinality_immutable, or invalid field configuration",
             "content": {
               "application/json": {
                 "schema": {
@@ -50134,7 +50134,7 @@
     },
     "/api/v1/fields/{fieldId}/restore": {
       "post": {
-        "description": "OWNER and ADMIN only. Existing values remain. An optional expected_revision refuses stale writes with 409 revision_conflict. Contact edits refresh agents. Contact keys or labels matching built-in Name, Phone or Email spellings answer 422 field_builtin_contact_name. The message identifies the key or label clash. Change a clashing label. An enabled legacy field with a clashing key can only be archived, because its key cannot change.",
+        "description": "OWNER and ADMIN only. Existing values remain. A field that was on its record page comes back off it when six other active fields of its record kind are there. The answer carries on_record_page false. An optional expected_revision refuses stale writes with 409 revision_conflict. Contact edits refresh agents. Contact keys or labels matching built-in Name, Phone or Email spellings answer 422 field_builtin_contact_name. The message identifies the key or label clash. Change a clashing label. An enabled legacy field with a clashing key can only be archived, because its key cannot change.",
         "operationId": "fields_restore",
         "parameters": [
           {
@@ -50174,16 +50174,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/FieldDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "field_on_record_page_limit",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PublicApiErrorDto"
                 }
               }
             }
@@ -91084,7 +91074,7 @@
             "type": "string",
             "format": "uuid",
             "nullable": true,
-            "description": "The staff relationship field that names a record’s owner. Null when the kind names none."
+            "description": "The single-valued staff relationship field that names a record's owner. Null when the kind names none."
           },
           "field_count": {
             "type": "number",
@@ -91414,7 +91404,7 @@
             "type": "string",
             "format": "uuid",
             "nullable": true,
-            "description": "An active staff relationship field on this kind. Null clears it."
+            "description": "An active, single-valued staff relationship field on this kind. Null clears it."
           }
         }
       },

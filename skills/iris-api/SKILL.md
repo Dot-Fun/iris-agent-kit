@@ -2054,8 +2054,9 @@ Apply an existing tag instead.
 Use `groups_update` with `field_values` to set readable and editable custom group fields.
 Send a relationship field as an array of record ids. Send null to clear a value. An OWNER or ADMIN
 may use `fields_create` or `fields_update` with `on_record_page` to show up to six active fields for
-one record kind. Use `groups_set_links` with `in_territory` or `served_by_team` to set typed account
-assignments, at most one of each.
+one record kind. A restored field comes back with `on_record_page` false when six other active
+fields of its kind are on its record page. Use `groups_set_links` with `in_territory` or
+`served_by_team` to set typed account assignments, at most one of each.
 
 Use `groups_export` with up to 100 comma-separated account ids, or with the account list's
 filters and `search` for a name. An OWNER, ADMIN or organization key can export. Read scopes
@@ -2589,10 +2590,12 @@ Other record kinds can use these names.
 6. Call `fields_archive` to retire the field. Call `fields_restore` to restore it with its stored values.
    Both accept the last read `updated_at` as `expected_updated_at`. A stale value answers
    409 `stale_revision` and changes nothing. Read the field again before deciding.
-7. Call `fields_update_object` with `record_kind`, `singular_label`, and `plural_label` to set its business labels.
+7. Call `fields_update_object` with `record_kind`, `singular_label`, and `plural_label` to set its business labels. Omit `owner_field_id` for `task` and `work_record`, which take no owner field. For other kinds, send `owner_field_id` to name an active, single-valued staff relationship field of that kind as its owner.
 
 A designated owner or assignment field cannot be archived. Clear its designation first.
 `fields_get_usage` lists it under `blockers`. It needs `fields:read` and an OWNER or ADMIN.
+Widening a designated custom owner field to many values with `fields_update` answers 409 `field_designated`. Clear its designation with `fields_update_object` first.
+The built-in account owner stays single-valued (422 `builtin_group_field_cardinality_immutable`) even if cleared, so keep its designation.
 A stale revision answers 409. Read the current field before trying the intended edit again.
 A type change or an edit to an archived field answers 422. Restore an archived field before editing it.
 Contact edits refresh agent prompts. Raising `access_class` above `contact_details` requires

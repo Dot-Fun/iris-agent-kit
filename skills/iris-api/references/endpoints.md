@@ -3225,7 +3225,7 @@ Configure a record kind’s business labels and owner field
 - `record_kind` (path, string, required): The record kind, such as `contact`, `offering` or `staff`.
 - `singular_label` (body, string): Required with plural_label when this kind has no labels yet.
 - `plural_label` (body, string)
-- `owner_field_id` (body, string uuid): An active staff relationship field on this kind. Null clears it.
+- `owner_field_id` (body, string uuid): An active, single-valued staff relationship field on this kind. Null clears it.
 
 ## Forms
 
