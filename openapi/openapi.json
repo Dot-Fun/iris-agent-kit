@@ -1248,7 +1248,7 @@
     },
     "/api/v1/contacts/{contactId}/money": {
       "get": {
-        "description": "Reads the contact and its merged contacts. Figures follow invoice and payment read access.\nAmounts are in minor units. The top level uses the currency with the largest owed amount, then lifetime paid.",
+        "description": "Reads the contact and its merged contacts. Balances follow invoice financial access.\nLifetime paid is null unless the caller has `payments:read`, can reach payments and can view `payment.details`.\nAmounts are in minor units. The top level uses the currency with the largest owed amount, then lifetime paid.",
         "operationId": "contacts_get_money",
         "parameters": [
           {
@@ -18907,7 +18907,7 @@
     },
     "/api/v1/groups/{groupId}/money": {
       "get": {
-        "description": "Amounts are in minor units. The top level uses the currency with the largest owed amount, then lifetime paid. Payments require payments:read. Balances follow invoice financial access.",
+        "description": "Amounts are in minor units. The top level uses the currency with the largest owed amount, then lifetime paid. Lifetime paid is null unless the caller has `payments:read`, can reach payments and can view `payment.details`. Balances follow invoice financial access.",
         "operationId": "groups_get_money",
         "parameters": [
           {
@@ -59920,6 +59920,7 @@
     },
     "/api/v1/payments": {
       "get": {
+        "description": "When the caller cannot view `payment.details`, the row returns null for every amount, `reference`, `staff_note`, `dedupe_key` and `void_reason`. It names `payment.details` in `restricted_fields`. A member limited to their own records gets an empty list with or without a reachable payer filter. An organization key with no role reads as the owner. A key with a role follows that role and the powers frozen when it was made. Under the starter grants, a MEMBER key and a MANAGER key without the `billing` power cannot view `payment.details` or `document.figures`. A key limited to locations always has a role. When none is named, Iris stores a MANAGER key. For an OWNER or ADMIN creator, it holds every manager power, including `billing`. A MANAGER creator needs `staff` and can choose only their own locations. The key holds that manager's powers at creation.",
         "operationId": "payments_list",
         "parameters": [
           {
@@ -59989,7 +59990,7 @@
             "apiKey": []
           }
         ],
-        "summary": "List recorded payments, optionally for one payer contact",
+        "summary": "List recorded payments with the figures the caller may view, optionally for one payer contact",
         "tags": [
           "Payments",
           "Public API"
@@ -60087,6 +60088,7 @@
     },
     "/api/v1/payments/{id}": {
       "get": {
+        "description": "When the caller cannot view `payment.details`, the row returns null for every amount, `reference`, `staff_note`, `dedupe_key` and `void_reason`. It names `payment.details` in `restricted_fields`. A member limited to their own records gets 404 `payment_not_found`. An organization key with no role reads as the owner. A key with a role follows that role and the powers frozen when it was made. Under the starter grants, a MEMBER key and a MANAGER key without the `billing` power cannot view `payment.details` or `document.figures`. A key limited to locations always has a role. When none is named, Iris stores a MANAGER key. For an OWNER or ADMIN creator, it holds every manager power, including `billing`. A MANAGER creator needs `staff` and can choose only their own locations. The key holds that manager's powers at creation.",
         "operationId": "payments_get",
         "parameters": [
           {
@@ -60146,7 +60148,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Get a recorded payment",
+        "summary": "Get a recorded payment with the figures the caller may view",
         "tags": [
           "Payments",
           "Public API"
@@ -60756,7 +60758,7 @@
     },
     "/api/v1/payments/{id}/returns": {
       "get": {
-        "description": "Each return with its state (requested, approved, pending, succeeded, failed or reversed), its failure_reason and the invoice allocations it reserves, newest first. A reservation with released_at set no longer holds funds.",
+        "description": "Each return with its state (requested, approved, pending, succeeded, failed or reversed), its `failure_reason` and the invoice allocations it reserves, newest first. A reservation with `released_at` set no longer holds funds. When the caller cannot view `payment.details`, returns show null for every amount, `reason`, `failure_reason`, `dedupe_key` and `execution_dedupe_key`. This includes allocation amounts. Each such return names `payment.details` in `restricted_fields`. A member limited to their own records gets 404 `payment_not_found`. An organization key with no role reads as the owner. A key with a role follows that role and the powers frozen when it was made. Under the starter grants, a MEMBER key and a MANAGER key without the `billing` power cannot view `payment.details` or `document.figures`. A key limited to locations always has a role. When none is named, Iris stores a MANAGER key. For an OWNER or ADMIN creator, it holds every manager power, including `billing`. A MANAGER creator needs `staff` and can choose only their own locations. The key holds that manager's powers at creation.",
         "operationId": "payments_list_returns",
         "parameters": [
           {
@@ -60816,7 +60818,7 @@
             "apiKey": []
           }
         ],
-        "summary": "List the refunds and returns of a payment",
+        "summary": "List the refunds and returns of a payment with the amounts and reasons the caller may view",
         "tags": [
           "Payments",
           "Public API"
@@ -60827,6 +60829,7 @@
     },
     "/api/v1/receipts": {
       "get": {
+        "description": "When the caller cannot view `document.figures`, every amount is null and the row names `document.figures` in `restricted_fields`. Its `dedupe_key` still links to the payment. A member limited to their own records can read only receipts whose lines name them or their appointments. An organization key with no role reads as the owner. A key with a role follows that role and the powers frozen when it was made. Under the starter grants, a MEMBER key and a MANAGER key without the `billing` power cannot view `payment.details` or `document.figures`. A key limited to locations always has a role. When none is named, Iris stores a MANAGER key. For an OWNER or ADMIN creator, it holds every manager power, including `billing`. A MANAGER creator needs `staff` and can choose only their own locations. The key holds that manager's powers at creation.",
         "operationId": "receipts_list",
         "parameters": [],
         "responses": {
@@ -60866,7 +60869,7 @@
             "apiKey": []
           }
         ],
-        "summary": "List payment receipts",
+        "summary": "List payment receipts with the figures the caller may view",
         "tags": [
           "Payments",
           "Public API"
@@ -60877,6 +60880,7 @@
     },
     "/api/v1/receipts/{id}": {
       "get": {
+        "description": "When the caller cannot view `document.figures`, every amount is null and the row names `document.figures` in `restricted_fields`. Its `dedupe_key` still links to the payment. A member limited to their own records can read only receipts whose lines name them or their appointments. A receipt outside reach returns 404. An organization key with no role reads as the owner. A key with a role follows that role and the powers frozen when it was made. Under the starter grants, a MEMBER key and a MANAGER key without the `billing` power cannot view `payment.details` or `document.figures`. A key limited to locations always has a role. When none is named, Iris stores a MANAGER key. For an OWNER or ADMIN creator, it holds every manager power, including `billing`. A MANAGER creator needs `staff` and can choose only their own locations. The key holds that manager's powers at creation.",
         "operationId": "receipts_get",
         "parameters": [
           {
@@ -60936,7 +60940,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Get a payment receipt",
+        "summary": "Get a payment receipt with the figures the caller may view",
         "tags": [
           "Payments",
           "Public API"

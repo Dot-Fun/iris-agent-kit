@@ -5196,7 +5196,7 @@ Create a payment claim for approval
 
 `GET /api/v1/payments/{id}`. Scope: `payments:read`. Member: `scoped`.
 
-Get a recorded payment
+Get a recorded payment with the figures the caller may view
 
 - `id` (path, string uuid, required)
 
@@ -5204,7 +5204,7 @@ Get a recorded payment
 
 `GET /api/v1/payments`. Scope: `payments:read`. Member: `scoped`.
 
-List recorded payments, optionally for one payer contact
+List recorded payments with the figures the caller may view, optionally for one payer contact
 
 - `contact_id` (query, string uuid)
 
@@ -5212,7 +5212,7 @@ List recorded payments, optionally for one payer contact
 
 `GET /api/v1/payments/{id}/returns`. Scope: `payments:read`. Member: `scoped`.
 
-List the refunds and returns of a payment
+List the refunds and returns of a payment with the amounts and reasons the caller may view
 
 - `id` (path, string uuid, required)
 
@@ -5285,7 +5285,7 @@ Void an unapplied payment
 
 `GET /api/v1/receipts/{id}`. Scope: `receipts:read`. Member: `scoped`.
 
-Get a payment receipt
+Get a payment receipt with the figures the caller may view
 
 - `id` (path, string uuid, required)
 
@@ -5293,7 +5293,7 @@ Get a payment receipt
 
 `GET /api/v1/receipts`. Scope: `receipts:read`. Member: `scoped`.
 
-List payment receipts
+List payment receipts with the figures the caller may view
 
 ### receipts_send
 

@@ -338,6 +338,10 @@ The payments API records verified money movement and its allocation history. It 
 Stripe or another payment provider.
 
 1. Call `payments_list` or `payments_get` with `payments:read` to find a recorded payment.
+   Without `payment.details`, payments show null for every amount, `reference`, `staff_note`, `dedupe_key` and `void_reason`. Each hidden row names the field in `restricted_fields`.
+   Own-records members get an empty payment list and 404 on a single payment or its returns.
+   An organization key with no role reads as the owner. A key with a role keeps the powers it had at creation. Under the starter grants, MEMBER keys and MANAGER keys without `billing` see no figures.
+   A key limited to locations always has a role. Omitting it creates a MANAGER key. An OWNER or ADMIN gives it all manager powers, including `billing`. A MANAGER with `staff` gives it their own powers and can choose only their own locations.
 2. Call `payments_record` with `payments:write` to record a verified payment. Send a unique
    `idempotency_key`. A retry with the same details and key returns the first result.
 3. Call `payments_allocate` with an issued invoice id and `amount_minor` to allocate payment
@@ -356,7 +360,8 @@ Stripe or another payment provider.
    `idempotency_outcome_unknown`: the first claim may have been filed. Do not file it again with a
    new key unless staff confirm.
 7. Call `receipts_list` or `receipts_get` with `receipts:read` to read receipts after recording
-   or allocating a payment.
+   or allocating a payment. When the caller cannot view `document.figures`, receipt amounts are null and `restricted_fields` names the field.
+   Own-records members see only receipts whose lines name them or their appointments.
    Call `receipts_send` with `receipts:write` to send a receipt. Send a unique `idempotency_key`
    and the recipients, and confirm the send. A blocked delivery lists its reason and the
    permitted alternatives. On `409 receipt_payment_voided`, the payment was voided: do not
@@ -382,7 +387,7 @@ its amount at once: unapplied funds first, then the newest invoice allocations, 
 become due again.
 
 1. Call `payments_get` to read the payment's `currency`, `amount_minor`, `returned_minor` and
-   `method`. A `bank_debit` payment refunds only in full.
+   `method`. Without `payment.details`, payments show null for every amount, `reference`, `staff_note`, `dedupe_key` and `void_reason`. A `bank_debit` payment refunds only in full.
 2. Call `payments_request_refund` with `amount_minor`, the payment `currency`, a `reason` and a
    unique `idempotency_key`. Confirm the amount with the user first. Refunds are machine gated, so
    an API call always files an approval: it answers 202 with `outcome: requested` and an
@@ -396,7 +401,7 @@ become due again.
    The reserved return becomes `succeeded`.
    Without an approval it answers 403 with `approvals_required`.
 5. Call `payments_list_returns` to show a payment's refunds, their state and failure reason, and
-   the allocations they hold. A reservation with `released_at` holds nothing.
+   the allocations they hold. Without `payment.details`, returns show null for every amount, `reason`, `failure_reason`, `dedupe_key` and `execution_dedupe_key`. Allocation amounts are also null, and `restricted_fields` names the field. A reservation with `released_at` holds nothing.
 6. On `409 refund_exceeds_refundable`, `payment_disputed` or `bank_debit_partial_refund`, do not
    retry with the same amount. On 403 with `approvals_required` from `payments_record_refund`,
    file the refund with `payments_request_refund` first and wait for its approval.
@@ -801,9 +806,9 @@ A key carries scopes, one read and one write per noun:
 | `changes:read` | read who changed a record, when and why, together with the record's own read scope (`contacts:read` for a contact) |
 | `staff:read` | read the staff members, with or without a login, archived ones included, and where each works |
 | `staff:write`         | add staff, read and change their notification settings and login, activate, deactivate, and set services, hours, time off                                                                                   |
-| `payments:read`       | read recorded payments, their allocations and their refunds and returns                                                                                                                     |
+| `payments:read`       | read recorded payments, their allocations and their refunds and returns. Without `payment.details`, payments show null for every amount, `reference`, `staff_note`, `dedupe_key` and `void_reason`. Returns show null for every amount, `reason`, `failure_reason`, `dedupe_key` and `execution_dedupe_key`. |
 | `payments:write`      | record payments, allocate or release funds, void unapplied payments, create payment claims, and request or record refunds                                                                   |
-| `receipts:read`       | read payment receipts                                                                                                                                                                        |
+| `receipts:read`       | read payment receipts. Amounts are null when the caller cannot view `document.figures`. |
 | `connected_account:read` | read the business's Stripe account for customer payments: onboarding state, what Stripe still needs, the hosted invoice setting, and the bank debit switch and capability |
 | `disputes:read` | read the Stripe disputes on customer payments, their evidence deadlines and the payment, reversal and invoices each links to |
 
@@ -1844,7 +1849,7 @@ column, `q` also matches their labels.
 
 Call `contacts_get_money` with `invoices:read` for current balances by currency.
 Use `invoices_list` and `payments_list` with `contact_id` to read the records for that contact. Both return 404 if you cannot read the contact.
-A null amount means the credential cannot see that figure. Lifetime paid also requires `payments:read`.
+A null amount means the credential cannot see that figure. Lifetime paid requires `payments:read` and payment reach. It is null when the caller cannot view `payment.details`.
 
 1. To link several contacts to one more location, call `contacts_assign_location` with
    `contact_ids` (at most 100) and `location_id`. Their other locations stay.
@@ -2004,7 +2009,7 @@ set of contacts, such as a household or a client company.
 2. Call `groups_list`, with `type` to read one type only, for example `team` for crews. Groups
    come by type, then home location, then priority. A lower `priority` comes first. Use `search` to find part of a name.
 Use `groups_get_money` with the account ID to read balances by currency. It needs `invoices:read`.
-Include `payments:read` to read lifetime paid. For the invoices behind the balance, send `group_id`
+Lifetime paid requires `payments:read` and payment reach. It is null when the caller cannot view `payment.details`. For the invoices behind the balance, send `group_id`
 to `invoices_list`. Use either `group_id` or `contact_id`.
 
 Use `groups_list_timeline` with the account ID. Pass `person` to read one current member and
