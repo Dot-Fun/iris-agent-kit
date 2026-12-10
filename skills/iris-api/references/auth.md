@@ -64,9 +64,12 @@ parameter, no cookie, no body field.
   call this operation or act for another team member. A key with a role gets it on the operations
   a person in that role, with the key's powers, cannot call. A new scope does not help. An owner or
   admin must do it.
-- **403** `group_out_of_reach`: a group write found the group outside the credential's reach when it ran,
-  usually because someone moved it to another location while the write waited. Nothing changed. Read
-  the group again before retrying.
+- **403** `group_out_of_reach`: nothing changed. If the message says the group moved, the group was
+  outside the credential's reach when the write ran. Read the group again before retrying that write.
+  On `groups_update_member` with `primary` set to `true`, the message can say that an account outside
+  the credential's reach holds the contact's primary flag. Reading the group again does not help in
+  that case. An owner, an admin, or a manager with the groups power who reaches both accounts must
+  make the change.
 - **403** `group_creator_out_of_reach`: a person's credential may not create that group there or under
   that parent.
 

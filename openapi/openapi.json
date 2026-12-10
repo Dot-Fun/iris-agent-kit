@@ -17558,7 +17558,7 @@
         "x-member-access": "deny"
       },
       "patch": {
-        "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.",
+        "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs. Iris also returns 403 `group_out_of_reach` when `primary` is true and a current membership in an account outside the credential's reach holds the primary flag, including in an archived account.",
         "operationId": "groups_update_member",
         "parameters": [
           {
@@ -17613,7 +17613,7 @@
             }
           },
           "403": {
-            "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.\n\nThe key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `groups` power, at their locations",
+            "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs. Iris also returns 403 `group_out_of_reach` when `primary` is true and a current membership in an account outside the credential's reach holds the primary flag, including in an archived account.\n\nThe key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `groups` power, at their locations",
             "content": {
               "application/json": {
                 "schema": {

@@ -2666,7 +2666,7 @@ These four writes require `contacts:write`. A manager needs the contacts power a
 7. Use `groups_archive` and `groups_restore` to retain or recover the group. An archive keeps its history.
 8. Read `groups_get` and `groups_list_members` to verify the result.
 
-A 403 `group_out_of_reach` means the group moved out of the credential's reach before the write ran. Read the group again. On `groups_create`, a 403 `group_creator_out_of_reach` means a person's credential may not create that group there or under that parent.
+If a group moves out of reach before the write runs, Iris returns 403 `group_out_of_reach`. Read the group again. On `groups_create`, a 403 `group_creator_out_of_reach` means a person's credential may not create that group there or under that parent.
 
 For account records, use these operations.
 
@@ -2674,6 +2674,7 @@ For account records, use these operations.
 2. Send fields or a lifecycle stage key through `groups_update`. Pass the last `updated_at` as the `expected_updated_at` query parameter. Null clears a value.
 3. Assign a staff owner with `groups_set_owner` and up to 100 account IDs. Null clears the owner.
 4. Change a role label or mark a contact's primary account with `groups_update_member`.
+   If an unreachable account holds this contact's primary flag on a current membership, `primary: true` returns 403 `group_out_of_reach`. Ask an owner, an admin, or a manager with the groups power who reaches both accounts.
 5. Check the result with `groups_get` or `contacts_list_groups`.
 
 Asset availability: use `groups_list_downtime` (action `group.list`) to inspect an asset, `groups_add_downtime` to block
