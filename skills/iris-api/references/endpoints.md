@@ -6824,7 +6824,7 @@ List work records with readiness and links
 - `limit` (query, number)
 - `work_type_id` (query, string uuid)
 - `status_id` (query, string uuid)
-- `customer_contact_id` (query, string uuid): Filter by customer contact. With category=open, totals.open_count counts reachable open records across all matching pages.
+- `customer_contact_id` (query, string uuid): Filter by customer contact. With category=open, totals.open_count counts reachable open records across all matching pages, and totals.open_minor sums their newest eligible proposals.
 - `customer_group_id` (query, string uuid): Filter to work for this customer account and include totals
 - `include_child_groups` (query, boolean): Also include the accounts below customer_group_id that the reader reaches. Requires customer_group_id.
 - `category` (query, string, one of `not_started`, `in_progress`, `completed`, `cancelled`, `open`): Open includes not started and in progress

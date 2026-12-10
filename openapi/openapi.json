@@ -53303,7 +53303,7 @@
     },
     "/api/v1/work-records": {
       "get": {
-        "description": "Lists work records newest by updated_at. Filter by customer_contact_id or customer_group_id. customer_group_id adds totals across the matching records. include_child_groups adds the accounts below it that the reader reaches. Set category=open for work not started or in progress. For a contact, this includes totals.open_count across all matching pages and null money fields. Use ready_to_close to find work with no open links.",
+        "description": "Lists work records newest by updated_at. Filter by customer_contact_id or customer_group_id. customer_group_id adds totals across the matching records. include_child_groups adds the accounts below it that the reader reaches. Set category=open for work not started or in progress. For a contact, this includes totals across all matching pages: open_count, and open_minor with its currency. The value of a record is its newest eligible proposal. Money fields need proposals:read and a role that can view document figures, and are null otherwise. Use ready_to_close to find work with no open links.",
         "operationId": "work_records_list",
         "parameters": [
           {
@@ -53348,7 +53348,7 @@
             "name": "customer_contact_id",
             "required": false,
             "in": "query",
-            "description": "Filter by customer contact. With category=open, totals.open_count counts reachable open records across all matching pages.",
+            "description": "Filter by customer contact. With category=open, totals.open_count counts reachable open records across all matching pages, and totals.open_minor sums their newest eligible proposals.",
             "schema": {
               "format": "uuid",
               "type": "string"
@@ -75691,7 +75691,7 @@
           "open_minor": {
             "type": "number",
             "nullable": true,
-            "description": "Limit: Deal value uses the newest eligible proposal. It will use the work record amount when IRIS-8549 lands."
+            "description": "Deal value: the newest eligible proposal of each open work record, in the reader’s document locations (IRIS-8549)."
           },
           "open_currency": {
             "type": "string",
@@ -93072,7 +93072,7 @@
             "nullable": true
           },
           "totals": {
-            "description": "Totals cover all matching pages. With customer_group_id, account values use the newest eligible proposal in the reader’s document locations. Otherwise, customer_contact_id with category=open returns the open count with null open_minor, won_minor and currency.",
+            "description": "Totals cover all matching pages. They come with customer_group_id, or with customer_contact_id and category=open. The value of a record is its newest proposal that is not archived, declined, withdrawn or void, in the reader’s document locations. open_minor and won_minor use the currency with the largest open total. Money fields are null when the reader cannot view proposal values or no matching record has an eligible proposal. For a contact, won_minor is null.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/WorkRecordTotalsDto"
