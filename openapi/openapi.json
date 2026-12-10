@@ -468,7 +468,7 @@
             "schema": {
               "minimum": 1,
               "default": 1,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -480,7 +480,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -586,7 +586,7 @@
             "schema": {
               "minimum": 1,
               "default": 1,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -598,7 +598,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -811,7 +811,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -1097,7 +1097,7 @@
             "schema": {
               "minimum": 1,
               "default": 1,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -1109,7 +1109,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -1248,7 +1248,7 @@
     },
     "/api/v1/contacts/{contactId}/money": {
       "get": {
-        "description": "Reads the contact and its merged contacts. Balances follow invoice financial access.\nLifetime paid is null unless the caller has `payments:read`, can reach payments and can view `payment.details`.\nAmounts are in minor units. The top level uses the currency with the largest owed amount, then lifetime paid.",
+        "description": "Reads the contact and its merged contacts. Balances follow invoice financial access.\nLifetime paid is null unless the caller has `payments:read`, can reach payments and can view `payment.details`.\nAmounts are in minor units. The top level uses the currency with the largest owed amount, then lifetime paid.\nOwed sums positive open balances on issued invoices. Overdue sums the past-due portion. Both exclude closed-unpaid invoices.",
         "operationId": "contacts_get_money",
         "parameters": [
           {
@@ -1805,7 +1805,7 @@
             "schema": {
               "minimum": 1,
               "default": 1,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -1817,7 +1817,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -2198,7 +2198,7 @@
             "schema": {
               "minimum": 1,
               "default": 1,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -2210,7 +2210,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -2310,7 +2310,7 @@
     },
     "/api/v1/contacts/{contactId}/merges": {
       "get": {
-        "description": "Returns the merge history for the kept contact, newest first. Includes counts and references for accessible rows the merge moved to the kept contact. The counts exclude moved addresses and sequence enrollments.",
+        "description": "Returns the merge history for the kept contact, newest first. Includes counts and references for accessible rows the merge moved to the kept contact. The counts exclude moved addresses and sequence enrollments. `moved.other` counts moved non-voice interaction rows within the locations or own records the credential can reach. It is 0 for a credential that reaches the whole organization, or that cannot read calls, texts and email.",
         "operationId": "contacts_list_merges",
         "parameters": [
           {
@@ -2392,7 +2392,7 @@
     },
     "/api/v1/contacts/{contactId}/timeline": {
       "get": {
-        "description": "Returns contact activity with stable cursors, per-kind counts, upcoming bookings and pending approvals. Recurring bookings expand over the next 92 days. One-off future bookings have no date window. Cancellations are omitted. History lists each stored event once, including cancelled events. Notes require the contact notes view grant and contacts.details. Calls require calls:read and calls.view. Texts and email require conversations:read and conversations.view. Bookings require appointments:read and appointment.list. Stage changes require changes:read and the stage field view grant. Payments and their amounts require payments:read. Manually logged calls, meetings and emails use kind logged. Approvals require approvals:read. Kinds outside the credential’s access are omitted throughout the response.",
+        "description": "Returns contact activity with stable cursors, per-kind counts, upcoming bookings and pending approvals. Recurring bookings expand over the next 92 days. One-off future bookings have no date window. Cancellations are omitted. History lists each stored event once, including cancelled events. Notes require the contact notes view grant and contacts.details. Calls require calls:read and calls.view. Texts and email require conversations:read and conversations.view. Bookings require appointments:read and appointment.list. Stage changes require changes:read and the stage field view grant. Payments require payments:read. When the caller cannot view `payment.details`, the payment item returns null for its amount in `detail`. Manually logged calls, meetings and emails use kind logged. Approvals require approvals:read. Kinds outside the credential’s access are omitted throughout the response.",
         "operationId": "contacts_list_timeline",
         "parameters": [
           {
@@ -4966,7 +4966,7 @@
     },
     "/api/v1/contacts/{contactId}/activities": {
       "post": {
-        "description": "Saves a past activity to the contact timeline. Supply an account only if the contact is a current member. Retry with the same idempotency_key to receive the original activity.",
+        "description": "Saves a past activity to the contact timeline. Supply an account only if the contact is a current member. For a retry, reuse the original idempotency_key with the same credential and request details. After guard admission, receipt replay skips the scoped contact read. The fingerprint covers request details and the credential's identity and access, including role, powers, location limits, group grants, own-records setting and key limits. Reusing a stored key with a different fingerprint returns 409 idempotency_key_reused before the forget check. A matching completed receipt returns the stored activity while valid. If Iris later forgets a named contact, replay of that completed call returns 409 contact_forgotten. A fresh keyed refusal with 409 contact_forgotten leaves an unknown receipt. The same key with a matching fingerprint returns 409 idempotency_outcome_unknown while that receipt is valid and the guard admits the retry. Under the same conditions as the original refusal, a new key returns 409 contact_forgotten again. A fresh activity call needs contacts:write and contact.edit on the requested contact. For a physically absent contact, every key that reaches the record check gets 404 before receipt lookup, even on retry. After a successful scoped contact read, the writer answers 409 contact_forgotten for the ledger entry for the requested ID or a family entry whose member was archived at or before its forget time. A qualifying forget can land between that read and the insert. Without a qualifying entry, a merged-away source gets 404. A live survivor can still accept an activity. If deletion lands after the guard but before the scoped read, only whole-organization reach permits a 409 for a matching local ledger entry. A limited caller who misses the scoped read gets 404. An account or membership refusal can precede the insert. Do not retry contact_forgotten.",
         "operationId": "contacts_log_activity",
         "parameters": [
           {
@@ -5031,7 +5031,7 @@
             }
           },
           "404": {
-            "description": "Contact or account not found in scope\n\nNo such contact in this organization",
+            "description": "Contact or account not found in scope. For a physically absent contact, every key that reaches the record check gets 404 before receipt lookup, even on retry.\n\nNo such contact in this organization",
             "content": {
               "application/json": {
                 "schema": {
@@ -5041,7 +5041,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
+            "description": "A qualifying forget after a successful scoped read returns `contact_forgotten`. If deletion lands between the guard and that read, only whole-organization reach permits 409. For a retry, reuse the original idempotency_key with the same credential and request details. After guard admission, receipt replay skips the scoped contact read. The fingerprint covers request details and the credential's identity and access, including role, powers, location limits, group grants, own-records setting and key limits. Reusing a stored key with a different fingerprint returns 409 idempotency_key_reused before the forget check. A matching completed receipt returns the stored activity while valid. If Iris later forgets a named contact, replay of that completed call returns 409 contact_forgotten. A fresh keyed refusal with 409 contact_forgotten leaves an unknown receipt. The same key with a matching fingerprint returns 409 idempotency_outcome_unknown while that receipt is valid and the guard admits the retry. Under the same conditions as the original refusal, a new key returns 409 contact_forgotten again. For a physically absent contact, every key that reaches the record check gets 404 before receipt lookup, even on retry. Do not retry contact_forgotten.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5246,7 +5246,7 @@
             "schema": {
               "minimum": 1,
               "default": 1,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -5258,7 +5258,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           }
         ],
@@ -5363,7 +5363,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           }
         ],
@@ -6268,7 +6268,7 @@
             "schema": {
               "minimum": 1,
               "default": 1,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -6280,7 +6280,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -6588,7 +6588,7 @@
             "schema": {
               "minimum": 1,
               "default": 1,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -6600,7 +6600,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -6856,7 +6856,7 @@
             "schema": {
               "minimum": 1,
               "default": 1,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -6868,7 +6868,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           }
         ],
@@ -7054,7 +7054,7 @@
             "schema": {
               "minimum": 1,
               "default": 1,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -7066,7 +7066,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -13258,7 +13258,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -14042,7 +14042,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -15120,7 +15120,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           }
         ],
@@ -15915,7 +15915,7 @@
             "schema": {
               "minimum": 1,
               "default": 1,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -15927,7 +15927,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -16692,7 +16692,7 @@
             "schema": {
               "minimum": 1,
               "default": 1,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -16704,7 +16704,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -16992,7 +16992,7 @@
         "x-member-access": "deny"
       },
       "get": {
-        "description": "One group by id, archived or not. A group of another organization answers 404.\nIt includes every postal code, served location id, owner contact id and outgoing link of the group,\neach list in full and in a stable order. These grant no access.\nContact groups also include account fields with their sources, the staff owner ID, lifecycle stage key, tags,\nterritory, team and readable custom field values.\n\nA member’s or manager’s credential reads the groups whose home location it reaches and the groups granted to it. An own-records member reads only the granted ones, and a location-limited key only those at a home location in the key. Territory groups follow `territories_list`: none of these credentials reads one. Any other group answers 404.",
+        "description": "One group by id, archived or not. A group of another organization answers 404.\nIt includes every postal code, served location id, owner contact id and outgoing link of the group,\neach list in full and in a stable order. These grant no access.\nContact groups also include account fields with their sources, the staff owner ID, lifecycle stage key, tags,\nterritory, team and readable custom field values.\nFor a contact group, this operation returns 404 if the second scoped account read finds nothing or groups_read_territory_team reports group_out_of_reach.\n\nA member’s or manager’s credential reads the groups whose home location it reaches and the groups granted to it. An own-records member reads only the granted ones, and a location-limited key only those at a home location in the key. Territory groups follow `territories_list`: none of these credentials reads one. Any other group answers 404.",
         "operationId": "groups_get",
         "parameters": [
           {
@@ -17684,7 +17684,7 @@
             "schema": {
               "minimum": 1,
               "default": 1,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -17696,7 +17696,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -18907,7 +18907,7 @@
     },
     "/api/v1/groups/{groupId}/money": {
       "get": {
-        "description": "Amounts are in minor units. The top level uses the currency with the largest owed amount, then lifetime paid. Lifetime paid is null unless the caller has `payments:read`, can reach payments and can view `payment.details`. Balances follow invoice financial access.",
+        "description": "Amounts are in minor units. The top level uses the currency with the largest owed amount, then lifetime paid. Lifetime paid is null unless the caller has `payments:read`, can reach payments and can view `payment.details`. Balances follow invoice financial access. Owed sums positive open balances on issued invoices. Overdue sums the past-due portion. Both exclude closed-unpaid invoices.",
         "operationId": "groups_get_money",
         "parameters": [
           {
@@ -18988,7 +18988,7 @@
     },
     "/api/v1/groups/{groupId}/timeline": {
       "get": {
-        "description": "Lists activity across current, reachable members and their merged contacts. Contact activity names its current member in person_id. Account notes need only groups:read and group.view. Contact activity follows its own scopes and actions. Logged activity requires contacts:read and contact.view.",
+        "description": "Lists activity across current, reachable members and their merged contacts. Contact activity names its current member in person_id. Account notes need only groups:read and group.view. Contact activity follows its own scopes and actions. Logged activity requires contacts:read and contact.view. Payments require payments:read. When the caller cannot view `payment.details`, the payment item returns null for its amount in `detail`.",
         "operationId": "groups_list_timeline",
         "parameters": [
           {
@@ -19169,7 +19169,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           }
         ],
@@ -19822,7 +19822,7 @@
             "schema": {
               "minimum": 1,
               "default": 1,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -19834,7 +19834,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           }
         ],
@@ -19940,7 +19940,7 @@
             }
           },
           "400": {
-            "description": "The note is blank after trimming or holds more than 10000 characters (group_note_invalid).",
+            "description": "A blank trimmed body answers `Write a note.` in `message`. If the trimmed body exceeds 10,000 by the length check in the DTO, `message` lists the `body` validation error. If it passes validation but exceeds 10,000 Unicode code points, the service answers `group_note_invalid`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -20801,7 +20801,7 @@
             }
           },
           "404": {
-            "description": "A selected account was not found in scope",
+            "description": "A selected account was not found in scope, or groups_export_extras reported group_out_of_reach for a selected or filtered export.",
             "content": {
               "application/json": {
                 "schema": {
@@ -20994,7 +20994,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `contacts:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `contacts:write` scope; `required` names it",
             "content": {
               "application/json": {
                 "schema": {
@@ -21064,6 +21064,7 @@
           "Record facts",
           "Public API"
         ],
+        "x-iris-action": "contact.edit",
         "x-iris-changes": [
           "contacts"
         ],
@@ -21084,7 +21085,7 @@
           }
         },
         "x-iris-scope": "contacts:write",
-        "x-member-access": "deny"
+        "x-member-access": "action"
       }
     },
     "/api/v1/contacts/{contactId}/facts/{factId}": {
@@ -21163,7 +21164,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `contacts:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `contacts:write` scope; `required` names it",
             "content": {
               "application/json": {
                 "schema": {
@@ -21213,6 +21214,7 @@
           "Record facts",
           "Public API"
         ],
+        "x-iris-action": "contact.edit",
         "x-iris-changes": [
           "contacts"
         ],
@@ -21220,7 +21222,7 @@
           "irreversible": "The previous text is redacted from change records."
         },
         "x-iris-scope": "contacts:write",
-        "x-member-access": "deny"
+        "x-member-access": "action"
       },
       "delete": {
         "description": "Permanently removes the fact from this record. Send the fact’s updated_at as expected_updated_at to require the same revision.",
@@ -21270,7 +21272,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `contacts:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `contacts:write` scope; `required` names it",
             "content": {
               "application/json": {
                 "schema": {
@@ -21320,6 +21322,7 @@
           "Record facts",
           "Public API"
         ],
+        "x-iris-action": "contact.edit",
         "x-iris-changes": [
           "contacts"
         ],
@@ -21328,7 +21331,7 @@
           "irreversible": "A removed fact cannot be restored."
         },
         "x-iris-scope": "contacts:write",
-        "x-member-access": "deny"
+        "x-member-access": "action"
       }
     },
     "/api/v1/contacts/{contactId}/facts/{factId}/keep": {
@@ -21377,7 +21380,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `contacts:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `contacts:write` scope; `required` names it",
             "content": {
               "application/json": {
                 "schema": {
@@ -21417,6 +21420,7 @@
           "Record facts",
           "Public API"
         ],
+        "x-iris-action": "contact.edit",
         "x-iris-changes": [
           "contacts"
         ],
@@ -21424,7 +21428,7 @@
           "irreversible": "A kept fact cannot return to pending."
         },
         "x-iris-scope": "contacts:write",
-        "x-member-access": "deny"
+        "x-member-access": "action"
       }
     },
     "/api/v1/groups/{groupId}/facts": {
@@ -21531,7 +21535,7 @@
         "x-member-access": "action"
       },
       "post": {
-        "description": "Saves trimmed text of 1 to 500 characters as a kept fact. Retry with the same idempotency_key to receive the first result. A full record answers 422 fact_limit_reached. For a 400 on fact text, use 1 to 500 characters after trimming. Use valid Unicode and remove any NUL character. If the first check passes and the account is outside your reach when Iris checks again under the lock, the write returns 403 group_out_of_reach and changes nothing. Read the account again with the same credential.",
+        "description": "Saves trimmed text of 1 to 500 characters as a kept fact. Retry with the same idempotency_key to receive the first result. A full record answers 422 fact_limit_reached. For a 400 on fact text, use 1 to 500 characters after trimming. Use valid Unicode and remove any NUL character. The edit action must allow the record. If the scoped account reread misses, the write returns 404. If that reread succeeds and the account is outside your reach when Iris checks again under the lock, the write returns 403 group_out_of_reach and changes nothing. Read the account again with the same credential.",
         "operationId": "groups_write_fact",
         "parameters": [
           {
@@ -21586,7 +21590,7 @@
             }
           },
           "403": {
-            "description": "If the first check passes and the account is outside your reach when Iris checks again under the lock, the write returns 403 group_out_of_reach and changes nothing. Read the account again with the same credential.\n\nThe key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "The edit action must allow the record. If the scoped account reread misses, the write returns 404. If that reread succeeds and the account is outside your reach when Iris checks again under the lock, the write returns 403 group_out_of_reach and changes nothing. Read the account again with the same credential.\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `groups:write` scope; `required` names it",
             "content": {
               "application/json": {
                 "schema": {
@@ -21656,6 +21660,7 @@
           "Record facts",
           "Public API"
         ],
+        "x-iris-action": "group.edit",
         "x-iris-changes": [
           "groups"
         ],
@@ -21676,12 +21681,12 @@
           }
         },
         "x-iris-scope": "groups:write",
-        "x-member-access": "deny"
+        "x-member-access": "action"
       }
     },
     "/api/v1/groups/{groupId}/facts/{factId}": {
       "patch": {
-        "description": "Changes only the text. Send the fact’s updated_at as expected_updated_at to require the same revision. For a 400 on fact text, use 1 to 500 characters after trimming. Use valid Unicode and remove any NUL character. If the first check passes and the account is outside your reach when Iris checks again under the lock, the write returns 403 group_out_of_reach and changes nothing. Read the account again with the same credential.",
+        "description": "Changes only the text. Send the fact’s updated_at as expected_updated_at to require the same revision. For a 400 on fact text, use 1 to 500 characters after trimming. Use valid Unicode and remove any NUL character. The edit action must allow the record. If the scoped account reread misses, the write returns 404. If that reread succeeds and the account is outside your reach when Iris checks again under the lock, the write returns 403 group_out_of_reach and changes nothing. Read the account again with the same credential.",
         "operationId": "groups_update_fact",
         "parameters": [
           {
@@ -21755,7 +21760,7 @@
             }
           },
           "403": {
-            "description": "If the first check passes and the account is outside your reach when Iris checks again under the lock, the write returns 403 group_out_of_reach and changes nothing. Read the account again with the same credential.\n\nThe key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "The edit action must allow the record. If the scoped account reread misses, the write returns 404. If that reread succeeds and the account is outside your reach when Iris checks again under the lock, the write returns 403 group_out_of_reach and changes nothing. Read the account again with the same credential.\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `groups:write` scope; `required` names it",
             "content": {
               "application/json": {
                 "schema": {
@@ -21805,6 +21810,7 @@
           "Record facts",
           "Public API"
         ],
+        "x-iris-action": "group.edit",
         "x-iris-changes": [
           "groups"
         ],
@@ -21812,10 +21818,10 @@
           "irreversible": "The previous text is redacted from change records."
         },
         "x-iris-scope": "groups:write",
-        "x-member-access": "deny"
+        "x-member-access": "action"
       },
       "delete": {
-        "description": "Permanently removes the fact from this record. Send the fact’s updated_at as expected_updated_at to require the same revision. If the first check passes and the account is outside your reach when Iris checks again under the lock, the write returns 403 group_out_of_reach and changes nothing. Read the account again with the same credential.",
+        "description": "Permanently removes the fact from this record. Send the fact’s updated_at as expected_updated_at to require the same revision. The edit action must allow the record. If the scoped account reread misses, the write returns 404. If that reread succeeds and the account is outside your reach when Iris checks again under the lock, the write returns 403 group_out_of_reach and changes nothing. Read the account again with the same credential.",
         "operationId": "groups_remove_fact",
         "parameters": [
           {
@@ -21862,7 +21868,7 @@
             }
           },
           "403": {
-            "description": "If the first check passes and the account is outside your reach when Iris checks again under the lock, the write returns 403 group_out_of_reach and changes nothing. Read the account again with the same credential.\n\nThe key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "The edit action must allow the record. If the scoped account reread misses, the write returns 404. If that reread succeeds and the account is outside your reach when Iris checks again under the lock, the write returns 403 group_out_of_reach and changes nothing. Read the account again with the same credential.\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `groups:write` scope; `required` names it",
             "content": {
               "application/json": {
                 "schema": {
@@ -21912,6 +21918,7 @@
           "Record facts",
           "Public API"
         ],
+        "x-iris-action": "group.edit",
         "x-iris-changes": [
           "groups"
         ],
@@ -21920,12 +21927,12 @@
           "irreversible": "A removed fact cannot be restored."
         },
         "x-iris-scope": "groups:write",
-        "x-member-access": "deny"
+        "x-member-access": "action"
       }
     },
     "/api/v1/groups/{groupId}/facts/{factId}/keep": {
       "post": {
-        "description": "Keeps a pending fact so agents may use it. Keeping an already kept fact returns its current values. If the first check passes and the account is outside your reach when Iris checks again under the lock, the write returns 403 group_out_of_reach and changes nothing. Read the account again with the same credential.",
+        "description": "Keeps a pending fact so agents may use it. Keeping an already kept fact returns its current values. The edit action must allow the record. If the scoped account reread misses, the write returns 404. If that reread succeeds and the account is outside your reach when Iris checks again under the lock, the write returns 403 group_out_of_reach and changes nothing. Read the account again with the same credential.",
         "operationId": "groups_keep_fact",
         "parameters": [
           {
@@ -21969,7 +21976,7 @@
             }
           },
           "403": {
-            "description": "If the first check passes and the account is outside your reach when Iris checks again under the lock, the write returns 403 group_out_of_reach and changes nothing. Read the account again with the same credential.\n\nThe key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "The edit action must allow the record. If the scoped account reread misses, the write returns 404. If that reread succeeds and the account is outside your reach when Iris checks again under the lock, the write returns 403 group_out_of_reach and changes nothing. Read the account again with the same credential.\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `groups:write` scope; `required` names it",
             "content": {
               "application/json": {
                 "schema": {
@@ -22009,6 +22016,7 @@
           "Record facts",
           "Public API"
         ],
+        "x-iris-action": "group.edit",
         "x-iris-changes": [
           "groups"
         ],
@@ -22016,7 +22024,7 @@
           "irreversible": "A kept fact cannot return to pending."
         },
         "x-iris-scope": "groups:write",
-        "x-member-access": "deny"
+        "x-member-access": "action"
       }
     },
     "/api/v1/group-type-labels": {
@@ -22560,7 +22568,7 @@
               "minimum": 1,
               "maximum": 1000,
               "default": 1,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -22572,7 +22580,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           }
         ],
@@ -23477,7 +23485,7 @@
               "minimum": 1,
               "maximum": 1000,
               "default": 1,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -23489,7 +23497,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           }
         ],
@@ -24852,7 +24860,7 @@
               "minimum": 1,
               "maximum": 1000,
               "default": 1,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -24864,7 +24872,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           }
         ],
@@ -30090,7 +30098,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           }
         ],
@@ -33313,7 +33321,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -43401,7 +43409,7 @@
             "schema": {
               "minimum": 1,
               "default": 1,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -43413,7 +43421,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           }
         ],
@@ -49408,7 +49416,7 @@
         "x-member-access": "action"
       },
       "post": {
-        "description": "OWNER and ADMIN only. Derives a stable key from the label. Set on_record_page to show this field on its record page. Contact fields refresh agent prompts. Unsupported subject/type pairs answer 422 type_not_allowed_for_subject. Contact keys or labels matching built-in Name, Phone or Email spellings answer 422 field_builtin_contact_name. The message identifies the key or label clash. Change a clashing label. An enabled legacy field with a clashing key can only be archived, because its key cannot change.",
+        "description": "OWNER and ADMIN only. Derives a stable key from the label. Set on_record_page to show this field on its record page. Contact fields refresh agent prompts. Unsupported subject/type pairs answer 422 type_not_allowed_for_subject. Contact keys or labels matching built-in Name, Phone or Email spellings answer 422 field_builtin_contact_name. The message identifies the key or label clash. Change a clashing label. An enabled legacy field with a clashing key can still accept other valid properties. Archive it to retire it.",
         "operationId": "fields_create",
         "parameters": [],
         "requestBody": {
@@ -49796,7 +49804,7 @@
         "x-member-access": "action"
       },
       "patch": {
-        "description": "OWNER and ADMIN only, including access_class changes. Send expected_revision and changed properties. Set on_record_page to show the field on its record page. Type, format, subject and key stay fixed. Keep option keys and archive removed options. A restricted class requires calendar sync off in the same update. Class increases and sync-off edits remove synced calendar rows atomically. Contact edits refresh agents. Errors: 422 field_type_immutable or field_archived; 409 revision_conflict. Widening a designated custom owner field to many values answers 409 field_designated until you clear the designation with fields_update_object. The built-in account owner stays single-valued (422 builtin_group_field_cardinality_immutable) even if cleared, so keep its designation. Contact keys or labels matching built-in Name, Phone or Email spellings answer 422 field_builtin_contact_name. The message identifies the key or label clash. Change a clashing label. An enabled legacy field with a clashing key can only be archived, because its key cannot change.",
+        "description": "OWNER and ADMIN only, including access_class changes. Send expected_revision and changed properties. Set on_record_page to show the field on its record page. Type, format, subject and key stay fixed. Keep option keys and archive removed options. A restricted class requires calendar sync off in the same update. Class increases and sync-off edits remove synced calendar rows atomically. Contact edits refresh agents. Errors: 422 field_type_immutable or field_archived; 409 revision_conflict. Widening a designated custom owner field to many values answers 409 field_designated until you clear the designation with fields_update_object. The built-in account owner stays single-valued (422 builtin_group_field_cardinality_immutable) even if cleared, so keep its designation. Contact keys or labels matching built-in Name, Phone or Email spellings answer 422 field_builtin_contact_name. The message identifies the key or label clash. Change a clashing label. For an active legacy contact field with a clashing key, resubmitting label, key or subject without changing key or subject can trigger the name check before the revision check. Changing key or subject skips that first check. A stale revision returns 409. At the current revision, widening a built-in account field can return 422 builtin_group_field_cardinality_immutable first. For a naming change on the resulting active contact field, a built-in name clash returns 422 field_builtin_contact_name before immutability checks. If the update reaches those checks, a changed subject returns 422 field_subject_immutable. With the subject unchanged, a changed key returns 422 field_key_immutable. Other valid properties remain editable.",
         "operationId": "fields_update",
         "parameters": [
           {
@@ -50134,7 +50142,7 @@
     },
     "/api/v1/fields/{fieldId}/restore": {
       "post": {
-        "description": "OWNER and ADMIN only. Existing values remain. A field that was on its record page comes back off it when six other active fields of its record kind are there. The answer carries on_record_page false. An optional expected_revision refuses stale writes with 409 revision_conflict. Contact edits refresh agents. Contact keys or labels matching built-in Name, Phone or Email spellings answer 422 field_builtin_contact_name. The message identifies the key or label clash. Change a clashing label. An enabled legacy field with a clashing key can only be archived, because its key cannot change.",
+        "description": "OWNER and ADMIN only. Existing values remain. A field that was on its record page comes back off it when six other active fields of its record kind are there. The answer carries on_record_page false. An optional expected_revision refuses stale writes with 409 revision_conflict. Contact edits refresh agents. Contact keys or labels matching built-in Name, Phone or Email spellings answer 422 field_builtin_contact_name. The message identifies the key or label clash. Change a clashing label. An enabled legacy field with a clashing key can still accept other valid properties. Archive it to retire it.",
         "operationId": "fields_restore",
         "parameters": [
           {
@@ -51084,7 +51092,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -52563,7 +52571,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           }
         ],
@@ -53323,7 +53331,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -54342,7 +54350,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           }
         ],
@@ -56745,7 +56753,7 @@
             "schema": {
               "minimum": 1,
               "default": 1,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -56757,7 +56765,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           }
         ],
@@ -56849,7 +56857,7 @@
             "schema": {
               "minimum": 1,
               "default": 1,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -56861,7 +56869,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           }
         ],
@@ -61259,7 +61267,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           }
         ],
@@ -62690,7 +62698,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           }
         ],
@@ -62921,7 +62929,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           },
           {
@@ -63877,7 +63885,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           }
         ],
@@ -64160,7 +64168,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "number"
+              "type": "integer"
             }
           }
         ],
@@ -65889,12 +65897,12 @@
           "owed_minor": {
             "type": "number",
             "nullable": true,
-            "description": "Open invoice balances in minor units"
+            "description": "Open balances of issued invoices in minor units. An invoice adds its balance only when it is above 0. Closed unpaid invoices are left out."
           },
           "overdue_minor": {
             "type": "number",
             "nullable": true,
-            "description": "Past-due invoice balances in minor units"
+            "description": "The past-due part of owed_minor in minor units, by the same rule"
           },
           "currency": {
             "type": "string"
@@ -65918,12 +65926,12 @@
           "owed_minor": {
             "type": "number",
             "nullable": true,
-            "description": "Open invoice balances in minor units"
+            "description": "Open balances of issued invoices in minor units. An invoice adds its balance only when it is above 0. Closed unpaid invoices are left out."
           },
           "overdue_minor": {
             "type": "number",
             "nullable": true,
-            "description": "Past-due invoice balances in minor units"
+            "description": "The past-due part of owed_minor in minor units, by the same rule"
           },
           "currency": {
             "type": "string",

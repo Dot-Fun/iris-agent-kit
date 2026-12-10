@@ -179,7 +179,7 @@ Page allowance ledger entries by cursor; entries never include dedupe_key
 
 - `id` (path, string uuid, required)
 - `cursor` (query, string): The `next_cursor` of the page before. Leave out for the first page.
-- `limit` (query, number)
+- `limit` (query, integer)
 
 ### allowances_record_usage
 
@@ -350,8 +350,8 @@ Keep a conflicted appointment as it is
 
 List appointments in a time window
 
-- `page` (query, number): 1-based page number
-- `limit` (query, number): Page size (capped at 100)
+- `page` (query, integer): 1-based page number
+- `limit` (query, integer): Page size (capped at 100)
 - `contact_id` (query, string uuid): Only this contact’s appointments: bookings made for the contact, and bookings whose attendee phone or email is the contact’s.
 - `from` (query, string date-time): Start of the window. Defaults to now.
 - `to` (query, string date-time): End of the window. Defaults to 30 days after `from`. At most 92 days after it.
@@ -510,7 +510,7 @@ Read one approval request visible to this credential
 List approval requests visible to this credential
 
 - `cursor` (query, string): The `next_cursor` of the page before. Leave out for the first page.
-- `limit` (query, number)
+- `limit` (query, integer)
 
 ### approvals_withdraw
 
@@ -605,7 +605,7 @@ List the contacts in an audience
 
 - `audienceId` (path, string uuid, required)
 - `cursor` (query, string): The `next_cursor` of the page before. Leave out for the first page.
-- `limit` (query, number)
+- `limit` (query, integer)
 
 ### audiences_preview_count
 
@@ -873,7 +873,7 @@ Get one business note
 List the organization’s business notes
 
 - `cursor` (query, string): The `next_cursor` of the page before. Leave out for the first page.
-- `limit` (query, number)
+- `limit` (query, integer)
 
 ### business_notes_list_fact_suggestions
 
@@ -1163,7 +1163,7 @@ Get one call with its transcript
 List calls
 
 - `cursor` (query, string): The `next_cursor` of the page before. Leave out for the first page.
-- `limit` (query, number)
+- `limit` (query, integer)
 - `contact_id` (query, string uuid): Only calls to or from this contact’s phone number
 - `from` (query, string date-time): Only calls that started at or after this time
 - `to` (query, string date-time): Only calls that started at or before this time
@@ -1437,7 +1437,7 @@ List files on a contact, newest first
 
 - `contactId` (path, string uuid, required)
 - `cursor` (query, string): The `next_cursor` of the page before. Leave out for the first page.
-- `limit` (query, number)
+- `limit` (query, integer)
 
 ### contacts_list_groups
 
@@ -1454,8 +1454,8 @@ List the contact groups a contact belongs to
 List the interactions of a contact
 
 - `contactId` (path, string uuid, required)
-- `page` (query, number): 1-based page number
-- `limit` (query, number): Page size (capped at 100)
+- `page` (query, integer): 1-based page number
+- `limit` (query, integer): Page size (capped at 100)
 - `channel` (query, string, one of `voice`, `chat`, `sms`): Only interactions on this channel
 - `status` (query, string, one of `in_progress`, `completed`, `abandoned`): Only interactions in this status
 
@@ -1465,8 +1465,8 @@ List the interactions of a contact
 
 List merge suggestions
 
-- `page` (query, number): 1-based page number
-- `limit` (query, number): Page size (capped at 100)
+- `page` (query, integer): 1-based page number
+- `limit` (query, integer): Page size (capped at 100)
 - `status` (query, string, one of `open`, `merged`, `dismissed`)
 - `contact_id` (query, string uuid): Only suggestions that name this contact, on either side
 
@@ -1485,8 +1485,8 @@ List the merges into a contact
 List the notes of a contact
 
 - `contactId` (path, string uuid, required)
-- `page` (query, number): 1-based page number
-- `limit` (query, number): Page size (capped at 100)
+- `page` (query, integer): 1-based page number
+- `limit` (query, integer): Page size (capped at 100)
 
 ### contacts_list_stages
 
@@ -1500,8 +1500,8 @@ List the organization’s pipeline stages
 
 List suppressed email addresses and phone numbers
 
-- `page` (query, number): 1-based page number
-- `limit` (query, number): Page size (capped at 100)
+- `page` (query, integer): 1-based page number
+- `limit` (query, integer): Page size (capped at 100)
 - `channel` (query, string, one of `email`, `sms`): One channel. Both when left out.
 - `q` (query, string): Matches the suppressed email or phone, without regard to case
 - `include_lifted` (query, boolean): Also list lifted SMS opt-outs, with `active` false
@@ -1564,8 +1564,8 @@ Restore an archived contact
 
 Search viewable contact fields
 
-- `page` (query, number): 1-based page number
-- `limit` (query, number): Page size (capped at 100)
+- `page` (query, integer): 1-based page number
+- `limit` (query, integer): Page size (capped at 100)
 - `columns` (query, string): Comma-separated list of plan, next_visit, owed and account
 - `archived` (query, string, one of `exclude`, `include`, `only`)
 - `owner_id` (query, string uuid): Filter by the contact owner’s membership ID
@@ -1856,7 +1856,7 @@ List the facts Iris knows about the business
 List the links the AI suggests
 
 - `cursor` (query, string): The `next_cursor` of the page before. Leave out for the first page.
-- `limit` (query, number)
+- `limit` (query, integer)
 - `status` (query, string, one of `pending`, `accepted`, `rejected`)
 
 ### context_engine_list_relationships
@@ -1995,7 +1995,7 @@ Hold an SMS or web chat conversation for a person: the AI stops answering
 List email, SMS and web chat conversations
 
 - `cursor` (query, string): The `next_cursor` of the page before. Leave out for the first page.
-- `limit` (query, number)
+- `limit` (query, integer)
 - `channel` (query, string, one of `email`, `sms`, `chat`): Only this channel. Every channel when left out. A search (`q`) leaves chat out.
 - `q` (query, string): Free text search
 
@@ -2305,7 +2305,7 @@ Get a customer subscription with its issuer and scheduled changes
 Page customer subscriptions by cursor with issuer, state and next billing boundary
 
 - `cursor` (query, string): The `next_cursor` of the page before. Leave out for the first page.
-- `limit` (query, number)
+- `limit` (query, integer)
 - `bill_to_contact_id` (query, string uuid): Only subscriptions billed to this contact. The contact must be visible to the caller.
 - `bill_to_group_id` (query, string uuid): Only subscriptions billed to this group. The group must be visible to the caller.
 
@@ -2317,7 +2317,7 @@ Page subscription periods by cursor with invoices, grants and prices under the i
 
 - `id` (path, string uuid, required)
 - `cursor` (query, string): The `next_cursor` of the page before. Leave out for the first page.
-- `limit` (query, number)
+- `limit` (query, integer)
 
 ### customer_subscriptions_pause
 
@@ -2409,7 +2409,7 @@ Get one payment dispute with its linked records
 List payment disputes
 
 - `cursor` (query, string): The `next_cursor` of the page before. Leave out for the first page.
-- `limit` (query, number)
+- `limit` (query, integer)
 - `review_state` (query, string, one of `open`, `acknowledged`, `resolved`): Only disputes in this review state: `open`, `acknowledged` by staff, or `resolved` by Stripe.
 
 ## Documents
@@ -2537,8 +2537,8 @@ List invoices with issuer and, for financial readers, due and provider_amount_re
 List an invoice's delivery channels, states and safe failure reasons, oldest first
 
 - `id` (path, string uuid, required)
-- `page` (query, number): 1-based page number
-- `limit` (query, number): Page size (capped at 100)
+- `page` (query, integer): 1-based page number
+- `limit` (query, integer): Page size (capped at 100)
 
 ### invoices_list_draft_rules
 
@@ -2553,8 +2553,8 @@ List invoice draft rules and their milestone shares
 List the views, downloads and delivery outcomes of an invoice
 
 - `id` (path, string uuid, required)
-- `page` (query, number): 1-based page number
-- `limit` (query, number): Page size (capped at 100)
+- `page` (query, integer): 1-based page number
+- `limit` (query, integer): Page size (capped at 100)
 
 ### invoices_pause_collection
 
@@ -3307,8 +3307,8 @@ List the organization’s forms
 List the submissions of a form
 
 - `formId` (path, string uuid, required)
-- `page` (query, number): 1-based page number. (page - 1) * limit must be at most 2147483647.
-- `limit` (query, number): Page size (capped at 100)
+- `page` (query, integer): 1-based page number. (page - 1) * limit must be at most 2147483647.
+- `limit` (query, integer): Page size (capped at 100)
 - `status` (query, string, one of `accepted`, `spam`)
 - `from` (query, string): ISO 8601 datetime with a time part. Only submissions at or after it.
 - `to` (query, string): ISO 8601 datetime with a time part. Only submissions at or before it. At most 366 days after `from`.
@@ -3576,8 +3576,8 @@ Read what an account paid, owes and has overdue
 
 List the business’s groups: containers, teams, territories, assets and contact groups
 
-- `page` (query, number): 1-based page number
-- `limit` (query, number): Page size (capped at 100)
+- `page` (query, integer): 1-based page number
+- `limit` (query, integer): Page size (capped at 100)
 - `columns` (query, string): Comma-separated list of owed, pipeline, plan and last_activity for contact_group lists. Pipeline requires work_records:read.
 - `plan` (query, string, one of `yes`): List only accounts with an active group-billed subscription
 - `search` (query, string): Case-insensitive substring of the group name
@@ -3611,7 +3611,7 @@ List files on an account, newest first
 
 - `groupId` (path, string uuid, required)
 - `cursor` (query, string): The `next_cursor` of the page before. Leave out for the first page.
-- `limit` (query, number)
+- `limit` (query, integer)
 
 ### groups_list_followers
 
@@ -3628,8 +3628,8 @@ List the staff memberships following an account
 List a group’s staff or contact memberships
 
 - `groupId` (path, string uuid, required)
-- `page` (query, number): 1-based page number
-- `limit` (query, number): Page size (capped at 100)
+- `page` (query, integer): 1-based page number
+- `limit` (query, integer): Page size (capped at 100)
 - `include_ended` (query, boolean): Include ended memberships. A membership is current while until is null, or later than both now and since.
 
 ### groups_list_notes
@@ -3639,8 +3639,8 @@ List a group’s staff or contact memberships
 List notes on an account, newest first
 
 - `groupId` (path, string uuid, required)
-- `page` (query, number): 1-based page number
-- `limit` (query, number): Page size (capped at 100)
+- `page` (query, integer): 1-based page number
+- `limit` (query, integer): Page size (capped at 100)
 
 ### groups_list_timeline
 
@@ -4504,8 +4504,8 @@ Save the HubSpot contact field mappings
 
 List provider sync status and sanitized unresolved binding issues
 
-- `page` (query, number): 1-based page number
-- `limit` (query, number): Page size (capped at 100)
+- `page` (query, integer): 1-based page number
+- `limit` (query, integer): Page size (capped at 100)
 - `provider` (query, string, one of `google_calendar`, `hubspot`, `zapier`, `ghl`, `elevenlabs`, `gmail`, `twilio`, `email_provider`, `stripe`)
 - `status` (query, string, one of `active`, `account_unknown`, `paused`, `disconnected`)
 
@@ -4515,8 +4515,8 @@ List provider sync status and sanitized unresolved binding issues
 
 List the external objects linked to Iris records
 
-- `page` (query, number): 1-based page number
-- `limit` (query, number): Page size (capped at 100)
+- `page` (query, integer): 1-based page number
+- `limit` (query, integer): Page size (capped at 100)
 - `provider` (query, string, one of `google_calendar`, `hubspot`, `zapier`, `ghl`, `elevenlabs`, `gmail`, `twilio`, `email_provider`, `stripe`)
 - `status` (query, string, one of `active`, `account_unknown`, `paused`, `disconnected`)
 - `record_kind` (query, string)
@@ -5152,7 +5152,7 @@ Get an invoice, hold, package or subscription signup link and its verified payme
 List invoice, hold, package and subscription signup links at reachable locations for reachable clients
 
 - `cursor` (query, string): The `next_cursor` of the page before. Leave out for the first page.
-- `limit` (query, number)
+- `limit` (query, integer)
 
 ### payment_links_send
 
@@ -5415,7 +5415,7 @@ Set the locations a phone line answers for
 
 ### contacts_keep_fact
 
-`POST /api/v1/contacts/{contactId}/facts/{factId}/keep`. Scope: `contacts:write`. Member: `deny`. Changes: `contacts`.
+`POST /api/v1/contacts/{contactId}/facts/{factId}/keep`. Scope: `contacts:write`. Member: `action`. Action (`x-iris-action`): `contact.edit`. Changes: `contacts`.
 
 Keep a pending contact fact
 
@@ -5434,7 +5434,7 @@ List contact facts or read one by ID
 
 ### contacts_remove_fact
 
-`DELETE /api/v1/contacts/{contactId}/facts/{factId}`. Scope: `contacts:write`. Member: `deny`. Confirm: required. Changes: `contacts`.
+`DELETE /api/v1/contacts/{contactId}/facts/{factId}`. Scope: `contacts:write`. Member: `action`. Action (`x-iris-action`): `contact.edit`. Confirm: required. Changes: `contacts`.
 
 Remove a contact fact
 
@@ -5444,7 +5444,7 @@ Remove a contact fact
 
 ### contacts_update_fact
 
-`PATCH /api/v1/contacts/{contactId}/facts/{factId}`. Scope: `contacts:write`. Member: `deny`. Changes: `contacts`.
+`PATCH /api/v1/contacts/{contactId}/facts/{factId}`. Scope: `contacts:write`. Member: `action`. Action (`x-iris-action`): `contact.edit`. Changes: `contacts`.
 
 Edit the text of a contact fact
 
@@ -5455,7 +5455,7 @@ Edit the text of a contact fact
 
 ### contacts_write_fact
 
-`POST /api/v1/contacts/{contactId}/facts`. Scope: `contacts:write`. Member: `deny`. Changes: `contacts`. Idempotent: send `idempotency_key`.
+`POST /api/v1/contacts/{contactId}/facts`. Scope: `contacts:write`. Member: `action`. Action (`x-iris-action`): `contact.edit`. Changes: `contacts`. Idempotent: send `idempotency_key`.
 
 Add a kept fact about a contact
 
@@ -5465,7 +5465,7 @@ Add a kept fact about a contact
 
 ### groups_keep_fact
 
-`POST /api/v1/groups/{groupId}/facts/{factId}/keep`. Scope: `groups:write`. Member: `deny`. Changes: `groups`.
+`POST /api/v1/groups/{groupId}/facts/{factId}/keep`. Scope: `groups:write`. Member: `action`. Action (`x-iris-action`): `group.edit`. Changes: `groups`.
 
 Keep a pending account fact
 
@@ -5484,7 +5484,7 @@ List account facts or read one by ID
 
 ### groups_remove_fact
 
-`DELETE /api/v1/groups/{groupId}/facts/{factId}`. Scope: `groups:write`. Member: `deny`. Confirm: required. Changes: `groups`.
+`DELETE /api/v1/groups/{groupId}/facts/{factId}`. Scope: `groups:write`. Member: `action`. Action (`x-iris-action`): `group.edit`. Confirm: required. Changes: `groups`.
 
 Remove an account fact
 
@@ -5494,7 +5494,7 @@ Remove an account fact
 
 ### groups_update_fact
 
-`PATCH /api/v1/groups/{groupId}/facts/{factId}`. Scope: `groups:write`. Member: `deny`. Changes: `groups`.
+`PATCH /api/v1/groups/{groupId}/facts/{factId}`. Scope: `groups:write`. Member: `action`. Action (`x-iris-action`): `group.edit`. Changes: `groups`.
 
 Edit the text of an account fact
 
@@ -5505,7 +5505,7 @@ Edit the text of an account fact
 
 ### groups_write_fact
 
-`POST /api/v1/groups/{groupId}/facts`. Scope: `groups:write`. Member: `deny`. Changes: `groups`. Idempotent: send `idempotency_key`.
+`POST /api/v1/groups/{groupId}/facts`. Scope: `groups:write`. Member: `action`. Action (`x-iris-action`): `group.edit`. Changes: `groups`. Idempotent: send `idempotency_key`.
 
 Add a kept fact about an account
 
@@ -5522,8 +5522,8 @@ Add a kept fact about an account
 List one contact’s enrollments across every sequence
 
 - `contactId` (path, string uuid, required)
-- `page` (query, number): 1-based page number
-- `limit` (query, number): Page size (capped at 100)
+- `page` (query, integer): 1-based page number
+- `limit` (query, integer): Page size (capped at 100)
 
 ### sequences_activate
 
@@ -5718,8 +5718,8 @@ Get the send log of one enrollment
 Get a broadcast's send schedule and its runs
 
 - `sequenceId` (path, string uuid, required)
-- `page` (query, number): 1-based page number, at most 1000
-- `limit` (query, number): Page size (capped at 100)
+- `page` (query, integer): 1-based page number, at most 1000
+- `limit` (query, integer): Page size (capped at 100)
 
 ### sequences_get_version
 
@@ -5743,8 +5743,8 @@ List the organization’s sequences
 List the contacts and invoices enrolled in one sequence. `last_email_subject` is null for an invoice reminder when the caller has no billing access.
 
 - `sequenceId` (path, string uuid, required)
-- `page` (query, number): 1-based page number
-- `limit` (query, number): Page size (capped at 100)
+- `page` (query, integer): 1-based page number
+- `limit` (query, integer): Page size (capped at 100)
 - `status` (query, string, one of `active`, `paused`, `completed`, `cancelled`, `failed`): Only enrollments with this status
 - `contact_id` (query, string uuid): Only this contact's enrollments in the sequence
 - `email` (query, string): Only the enrollments of the contact with this email, in the key’s organization. Matched without regard to case. Takes precedence over `contact_id`. An email no contact carries returns an empty page, not a 404. When more than one contact carries the email, the one that owns it as its identity is used.
@@ -5756,8 +5756,8 @@ List the contacts and invoices enrolled in one sequence. `last_email_subject` is
 
 List the send windows a sequence can use
 
-- `page` (query, number): 1-based page number, at most 1000
-- `limit` (query, number): Page size (capped at 100)
+- `page` (query, integer): 1-based page number, at most 1000
+- `limit` (query, integer): Page size (capped at 100)
 
 ### sequences_list_sender_addresses
 
@@ -5784,8 +5784,8 @@ List the variables step copy may use
 List the saved versions of a sequence
 
 - `sequenceId` (path, string uuid, required)
-- `page` (query, number): 1-based page number, at most 1000
-- `limit` (query, number): Page size (capped at 100)
+- `page` (query, integer): 1-based page number, at most 1000
+- `limit` (query, integer): Page size (capped at 100)
 
 ### sequences_pause
 
@@ -6175,8 +6175,8 @@ Read a staff member’s notification settings and linked login
 
 List the staff members, with or without a login, archived ones included
 
-- `page` (query, number): 1-based page number
-- `limit` (query, number): Page size (capped at 100)
+- `page` (query, integer): 1-based page number
+- `limit` (query, integer): Page size (capped at 100)
 
 ### staff_move_priority
 
@@ -6556,7 +6556,7 @@ Link a record to a task
 List tasks, newest first, with filters
 
 - `cursor` (query, string): The `next_cursor` of the page before. Leave out for the first page.
-- `limit` (query, number)
+- `limit` (query, integer)
 - `task_type_id` (query, string uuid): Only tasks of this task type.
 - `status_id` (query, string uuid): Only tasks in this status.
 - `category` (query, string, one of `not_started`, `in_progress`, `completed`, `cancelled`): Only tasks whose status is in this category.
@@ -6594,7 +6594,7 @@ List a task’s change history
 
 - `taskId` (path, string uuid, required)
 - `cursor` (query, string): The `next_cursor` of the page before. Leave out for the first page.
-- `limit` (query, number)
+- `limit` (query, integer)
 
 ### tasks_reclassify
 
@@ -6821,7 +6821,7 @@ Link a record to a work record
 List work records with readiness and links
 
 - `cursor` (query, string): The `next_cursor` of the page before. Leave out for the first page.
-- `limit` (query, number)
+- `limit` (query, integer)
 - `work_type_id` (query, string uuid)
 - `status_id` (query, string uuid)
 - `customer_contact_id` (query, string uuid): Filter by customer contact. With category=open, totals.open_count counts reachable open records across all matching pages, and totals.open_minor sums their newest eligible proposals.
@@ -6856,7 +6856,7 @@ List work record history using the returned sequence cursor
 
 - `workRecordId` (path, string uuid, required)
 - `cursor` (query, string): The `next_cursor` of the page before. Leave out for the first page.
-- `limit` (query, number)
+- `limit` (query, integer)
 
 ### work_records_restore
 
