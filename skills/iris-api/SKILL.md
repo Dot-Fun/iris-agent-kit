@@ -695,10 +695,13 @@ Branch on `statusCode` and `error`. Never branch on the text of `message`.
 | 400        | (validation)                                                                                        | Read `message`, fix the request, try once more.                                                                                                                                                                                               |
 | 400        | `sequence_activation_blocked`                                                                       | Show the user `blockers`. Fix them or stop.                                                                                                                                                                                                   |
 | 401        |                                                                                                     | The key is missing, wrong, revoked or expired, or an owner turned the person's agent access off. Stop and ask the user.                                                                                                                      |
+| 402        | `credits_exhausted`, `credits_insufficient` or `credits_trial_ended`                                | The business has no AI credits for this AI work. Do not retry. Tell the user to add credits. After that, read the current state, then send the request again with a new idempotency key. |
+| 402        | `credits_limit_reached`                                                                             | The business reached its daily or monthly AI spend limit. Do not retry. Tell the user an owner can raise the limit in Billing, or wait for the next local day or month. |
 | 403        | `insufficient_scope`                                                                                | The key lacks the scope in `required`. Tell the user to create a key with it under My agent access, or under Organization > API keys for an organization key.                                                                                 |
 | 403        | `insufficient_role`                                                                                 | The person behind the credential is a MEMBER, and members cannot call this operation or act for another team member. A key with a role gets it where a person in that role, with its powers, cannot act. Do not retry. Ask an owner or admin. |
 | 404        | `not_found`                                                                                         | The id does not exist in this organization. Search again. Do not guess ids.                                                                                                                                                                   |
 | 404        | `not_found` from `sequences_get_schedule`, `sequences_start_schedule` or `sequences_pause_schedule` | The broadcast may have no schedule yet. Set one with `sequences_set_schedule`.                                                                                                                                                                |
+| 409        | `credits_feature_off`                                                                               | The business switched this AI feature off. Do not retry. Tell the user the owner, or a manager with Billing power, can switch it on again. |
 | 409        | `sequence_inactive`                                                                                 | The sequence is off. Do not enroll. Ask the user.                                                                                                                                                                                             |
 | 409        | `sequence_paused`                                                                                   | The sequence is paused. Resume it first, or wait.                                                                                                                                                                                             |
 | 409        | `sequence_not_paused`                                                                               | `sequences_resume` on a sequence that is not paused. Nothing changed. Read its `status`.                                                                                                                                                      |
@@ -793,7 +796,7 @@ A key carries scopes, one read and one write per noun:
 | `email_settings:write` | save and delete the email sending settings, check the connection and the domain, and send a test email |
 | `email_design:read` | read the email brand frame, the saved templates and the headers and footers |
 | `email_design:write` | change the brand frame, templates and headers and footers, and send a designed email to yourself |
-| `billing:read` | read the subscription and list the plans it can switch to |
+| `billing:read` | read the subscription, available plans, AI credit balance, and current-window credit usage |
 | `billing:write` | switch the subscription's plan and keep a subscription that is set to cancel |
 | `organizations:write` | create another organization you own |
 | `groups:read` | Read groups, memberships, type labels and account lifecycle stages. |
@@ -901,9 +904,10 @@ It may book a new client: any contact at its locations whose id it has.
 
 1. If you have an email, call `contacts_search` with `email`. It returns the exact match only.
 2. Otherwise call `contacts_search` with `q` (part of a name, email or phone).
+   To find contacts where `identity_unknown` is true and no email is on file, add `no_way_to_contact=true`. An unknown caller can be in this list. Each contact carries `no_way_to_contact`. A credential that cannot see `contact.endpoints` gets null for it, and the filter answers 422 `field_not_searchable`.
 3. If more than one contact matches, show the user the candidates (name, email, phone) and ask.
 4. Call `contacts_get` with the `contactId` for the full record: stage, tags, custom fields and `relationships {key: [ids]}`. Contact targets resolve through merges. A
-   MEMBER, and a MANAGER without the contacts power, get only `id`, `name`, `email` and `phone`,
+   MEMBER, and a MANAGER without the contacts power, get only `id`, `name`, `email`, `phone` and `no_way_to_contact`,
    from both `contacts_search` and `contacts_get`. Contact responses may also include `external_sync`
    entries with each provider's status and last sync time; they never include provider ids.
 5. To see what happened with the contact, call `contacts_list_interactions` with the `contactId`.
@@ -1443,10 +1447,11 @@ user, and do not retry.
    organization: tell the user.
 2. Call `locations_get` and read `actions.activate`. When `allowed` is false, tell the user its
    `blocker_message`.
-3. Ask the user first: activation adds the location to the subscription and can charge a
-   prorated amount at once. Then call `locations_activate` with an `idempotency_key`. Read
-   `status`: `applied` means done, `pending_payment` means the user must pay first, and
-   `retryable` means Iris retries by itself.
+3. Ask the user first. Locations are part of the plan price, so activation does not change the
+   bill. Then call `locations_activate` with an `idempotency_key`. Read `status`: `applied`
+   means done. A 403 `plan_location_limit` means the plan allows
+   no more active locations: tell the user the `limit`, and that Pro allows more when
+   `required_plan` is `pro`. Do not retry.
 4. To make it the default, call `locations_set_default` with the `updated_at` from
    `locations_get` as `expected_updated_at`. The answer names the old default as
    `previous_default_location_id`.
@@ -1547,7 +1552,8 @@ own location. Only an owner or admin changes the chat widget. Any other caller g
    note, call `business_notes_update` with the new `body` and the note's `updated_at` as
    `expected_updated_at`. A 409 means the note is mined, or it changed since you read it.
 3. Call `business_notes_mine`. It reads every note not yet mined and answers the new suggestions.
-   A mined note can no longer be edited.
+   A mined note can no longer be edited. A 409 `credits_feature_off` means the business switched
+   account insights off: tell the user and do not retry.
 4. Show the user `business_notes_list_suggestions` and `business_notes_list_fact_suggestions`. On
    the user's choice, review each field suggestion with `business_notes_accept_suggestion`,
    `business_notes_reject_suggestion` or `business_notes_dismiss_suggestion`, and each fact
@@ -1820,7 +1826,8 @@ record. Only an owner or admin calls these, and another organization's interview
 5. To pick up a session, call `marketing_agent_list` and `marketing_agent_get`.
 
 A 409 means the session changed since you read it: read it again with `marketing_agent_get`. A
-session belongs to a person, so an organization key gets 403 `no_acting_user`. Only an owner or
+409 `credits_feature_off` from `marketing_agent_answer` means the business switched message
+writing off and the session failed: tell the user and do not retry. A session belongs to a person, so an organization key gets 403 `no_acting_user`. Only an owner or
 admin calls these.
 
 ### 37. Stop or allow messages to an address
@@ -1975,6 +1982,22 @@ Only an owner's personal credential changes the subscription. Another role gets 
 retry. A price that is not in `billing_list_plans` answers 400, and no subscription answers 404.
 To start a subscription, enter a card, or cancel, send the user to the dashboard Subscription
 page: those stay in Stripe.
+
+### 42a. Read AI credits and usage
+
+Use `billing:read` for both calls.
+
+1. Call `billing_get_credits` to read the organization AI credit balance and current window totals.
+   Report `available` (live grants minus holds and debt), `plan`, `rollover`, `bought`, `reserved`,
+   `owed`, `used_this_window`, `plan_total` (plan or trial credits of the plan grants that started at or
+   after `window_start`, less what a plan change took back, 0 with no plan grant), `window_start`, `window_end`, and `trial`.
+2. Call `billing_list_credit_usage` to list ledger entries for the current credit window, newest first.
+   Send optional `limit` from 1 to 100 (default 25). Pass `next_cursor` as `cursor` until `next_cursor` is null.
+
+Only an owner, a manager with Billing power, or an organization key with `billing:read` and no role
+may call these operations. Admins, managers without Billing power, and members receive 403
+`insufficient_role`. Invalid `cursor` or `limit` values return 400. Credit top-ups, auto-reload,
+limits, and rates are not available on this API.
 
 ### 43. Load existing customers
 
@@ -2290,8 +2313,8 @@ schedule and in `affected_appointment_ids`. A location or entry outside them ans
 
 1. Call `staff_create` with `{ "name": "Maya" }`. The new staff member is `inactive`.
 2. Call `staff_set_offerings` with every `offering_ids` the person handles, from `offerings_list`.
-3. Ask the user, then call `staff_activate` with a `location_id`. It can take a paid seat, and
-   rewind cannot undo it: `staff_deactivate` stops new bookings instead.
+3. Ask the user, then call `staff_activate` with a `location_id`. No plan limits staff members,
+   but rewind cannot undo it: `staff_deactivate` stops new bookings instead.
 4. Call `staff_set_schedule` with that `location_id` and the whole week there in `intervals`: each
    a `weekday` (0 is Sunday) and a local `start_time` and `end_time` as `HH:MM`. The person must
    work at the location first, else 404.
@@ -2306,6 +2329,9 @@ the "anyone" order of a location. `staff_update` changes the notification settin
 links a login and needs a person, so an organization key gets 403. Pass `expected_updated_at` from
 `staff_get` to refuse a write when the staff member changed since: 409 `stale_revision`. The hours
 and time off writes answer 409 while team scheduling is not available for the organization.
+Team scheduling is on the Pro plan, and an Iris trial counts as Pro. On another plan the staff and
+offering writes answer 403 `plan_feature_locked` with `feature` and `required_plan: "pro"`: nothing
+changed, so tell the user which plan has it and do not retry.
 
 ### 54. Create a task type
 
@@ -2526,13 +2552,13 @@ These follow the same rules. Their parameters are in `references/endpoints.md`.
   user, and do not retry.
 - Members: `members_list`, `members_get`, `members_update_role`, `members_update_status`,
   `members_update_agent_access`, `members_set_locations`, `members_set_manager_powers`,
-  `members_set_access_level`, `members_set_sms_send`, `members_remove`. A member is a dashboard
-  login, not a team member who takes appointments. Read the member with `members_get` and send
+  `members_set_access_level`, `members_set_sms_send`, `members_set_contact_import`, `members_remove`.
+  A member is a dashboard login, not a team member who takes appointments. Read the member with `members_get` and send
   its `updated_at` as `expected_updated_at` on the change. A 409 `stale_revision` means it changed
   after you read it: read it again before you decide. Only an owner or admin changes members, with
   their own credential: an organization key gets 403 `no_acting_user`, and a staff member 403
   `insufficient_role`. Nobody changes their own membership, and an admin does not change an
-  owner. Ownership transfer is in the dashboard only. Confirm a role change, a deactivation, an SMS change and a removal with the user first: a demotion, a deactivation and a removal revoke the organization keys the person created, and a demotion keeps their personal keys and MCP grants at the new role.
+  owner. Ownership transfer is in the dashboard only. `members_set_contact_import` with true or false sets whether one MEMBER imports a file of contacts, and null makes them follow the business setting for the MEMBER role, which is in the dashboard only. Confirm a role change, a deactivation, an SMS change, an import change and a removal with the user first: a demotion, a deactivation and a removal revoke the organization keys the person created, and a demotion keeps their personal keys and MCP grants at the new role.
 - GoHighLevel: what a pair syncs is `ghl_update_capabilities`, then the settings with their
   GoHighLevel reads. Appointments: `ghl_get_appointment_settings`,
   `ghl_list_appointment_options`, `ghl_update_appointment_settings`, `ghl_list_appointment_reviews`,
@@ -2560,6 +2586,9 @@ These follow the same rules. Their parameters are in `references/endpoints.md`.
   pending invitation. To send a pending or expired invitation again, ask the user, then call
   `invitations_resend` with an `idempotency_key`: it emails a new link and the old link stops
   working. `needs_resend: true` records that the old link no longer works, in any status. `invitations_resend` sends a new link only for a pending or expired invitation whose role is `ADMIN` or `MEMBER`. No response holds the invitation link: the person gets it by email.
+  A 403 `never_paid_past_due` means the business never paid and its card was declined. It adds no
+  team member until the owner updates the card on the billing page, so tell the user that and do
+  not retry.
 
 ## Tag a sequence with its purpose
 

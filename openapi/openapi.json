@@ -1086,7 +1086,7 @@
         "x-member-access": "action"
       },
       "get": {
-        "description": "Finds contacts in the key’s organization. Send at most one filter:\n\n- `q`: free text, matched against name, email and phone, without regard to case.\n- `email`: the exact email, without regard to case. Returns at most one contact.\n- `phone`: the exact phone number. Returns at most one contact.\n\nBy default, lists active contacts, most recently seen first. Owners, admins and managers with contacts power\ncan set archived=only or archived=include. Filter by the responsible membership with owner_id.\nSet columns to request plan, next_visit, owed or account. Each value applies the credential’s read scope.\nWith columns=account, each row includes primary_group and group_count, and q also matches labels of reachable accounts.\nA member’s credential finds only contacts linked to its locations. A MEMBER at the own-records level\nfinds only the clients of their own appointments.\n\nA MEMBER, and a MANAGER without the contacts power, get each contact’s `id`, `name`, `email` and\n`phone`, archive date and owner, listed by name. A MANAGER with the power gets whole contacts.\nA predicate on a denied field answers 422 `field_not_searchable`; free text matches viewable fields only.\nexternal_sync keeps token-loss outages as disconnected with their last sync time. Retired bindings are omitted.",
+        "description": "Finds contacts in the key’s organization. Send at most one filter:\n\n- `q`: free text, matched against name, email and phone, without regard to case.\n- `email`: the exact email, without regard to case. Returns at most one contact.\n- `phone`: the exact phone number. Returns at most one contact.\n\nBy default, lists active contacts, most recently seen first. Owners, admins and managers with contacts power\ncan set archived=only or archived=include. Filter by the responsible membership with owner_id.\nSet columns to request plan, next_visit, owed or account. Each value applies the credential’s read scope.\nWith columns=account, each row includes primary_group and group_count, and q also matches labels of reachable accounts.\n`no_way_to_contact` combines with any of these: true keeps only contacts where `identity_unknown` is true and no email is on file,\nfalse only the others. A credential that cannot see `contact.endpoints` gets 422 for it and a null `no_way_to_contact`.\nA member’s credential finds only contacts linked to its locations. A MEMBER at the own-records level\nfinds only the clients of their own appointments.\n\nA MEMBER, and a MANAGER without the contacts power, get each contact’s `id`, `name`, `email`, `phone`,\n`no_way_to_contact`, archive date and owner, listed by name. A MANAGER with the power gets whole contacts.\nA predicate on a denied field answers 422 `field_not_searchable`; free text matches viewable fields only.\nexternal_sync keeps token-loss outages as disconnected with their last sync time. Retired bindings are omitted.",
         "operationId": "contacts_search",
         "parameters": [
           {
@@ -1173,6 +1173,15 @@
             "schema": {
               "example": "+14155550100",
               "type": "string"
+            }
+          },
+          {
+            "name": "no_way_to_contact",
+            "required": false,
+            "in": "query",
+            "description": "true lists only contacts where `identity_unknown` is true and no email is on file, such as a name-only import row. false lists only the others. Combines with `q`, `email` and `phone`. A credential that cannot see `contact.endpoints` gets 422 `field_not_searchable`.",
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
@@ -2516,7 +2525,7 @@
     },
     "/api/v1/contacts/{contactId}": {
       "get": {
-        "description": "The contact with its pipeline stage, tags, custom fields, relationships, number of notes and location ids.\nThe relationships map holds target ids by catalog field key. Contact targets resolve through merges.\nA MEMBER, and a MANAGER without the contacts power, get its identity, archive date and owner.\nA MEMBER at the own-records level gets only the clients of their own appointments (404 otherwise).\nexternal_sync keeps token-loss outages as disconnected with their last sync time. Retired bindings are omitted.",
+        "description": "The contact with its pipeline stage, tags, custom fields, relationships, number of notes and location ids.\nThe relationships map holds target ids by catalog field key. Contact targets resolve through merges.\nA MEMBER, and a MANAGER without the contacts power, get its identity, `no_way_to_contact`, archive date and owner.\nA MEMBER at the own-records level gets only the clients of their own appointments (404 otherwise).\nexternal_sync keeps token-loss outages as disconnected with their last sync time. Retired bindings are omitted.",
         "operationId": "contacts_get",
         "parameters": [
           {
@@ -9311,7 +9320,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `offerings:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "`plan_feature_locked`: team scheduling is on the Pro plan, and this business is not on it. `feature` names it and `required_plan` is `pro`. Nothing changed.\n\nThe key does not carry the `offerings:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
             "content": {
               "application/json": {
                 "schema": {
@@ -9487,7 +9496,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `offerings:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "`plan_feature_locked`: team scheduling is on the Pro plan, and this business is not on it. `feature` names it and `required_plan` is `pro`. Nothing changed.\n\nThe key does not carry the `offerings:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
             "content": {
               "application/json": {
                 "schema": {
@@ -9684,7 +9693,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `offerings:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "`plan_feature_locked`: team scheduling is on the Pro plan, and this business is not on it. `feature` names it and `required_plan` is `pro`. Nothing changed.\n\nThe key does not carry the `offerings:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
             "content": {
               "application/json": {
                 "schema": {
@@ -9927,7 +9936,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `offerings:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "`plan_feature_locked`: team scheduling is on the Pro plan, and this business is not on it. `feature` names it and `required_plan` is `pro`. Nothing changed.\n\nThe key does not carry the `offerings:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
             "content": {
               "application/json": {
                 "schema": {
@@ -12801,7 +12810,7 @@
     },
     "/api/v1/locations/{locationId}/activate": {
       "post": {
-        "description": "Moves money: it raises the subscription’s location quantity, and can charge a prorated amount at\nonce. Ask the user first. `status` says how billing went. Retry with the same `idempotency_key`\nto read the outcome of the first call rather than start a second one.",
+        "description": "The location starts taking calls and bookings. Locations are part of the plan price, so the bill\ndoes not change. Ask the user first. Retry with the same `idempotency_key` to read the outcome of\nthe first call rather than start a second one.\n403 `plan_location_limit` means the plan allows no more active locations: `limit` is the plan\nlimit, and `required_plan` is `pro` when the business is on Core.",
         "operationId": "locations_activate",
         "parameters": [
           {
@@ -12856,7 +12865,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `locations:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "`plan_location_limit`: the plan allows no more active locations\n\nThe key does not carry the `locations:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
             "content": {
               "application/json": {
                 "schema": {
@@ -12876,7 +12885,7 @@
             }
           },
           "409": {
-            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.\n\nThe location cannot change now: `actions` in `locations_get` names the blocker. Also when multi-location is not available to the organization, when it has no usable subscription, or when another location billing operation is open.",
+            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.\n\nThe location cannot change now: `actions` in `locations_get` names the blocker. Also when multi-location is not available to the organization, when its plan is unknown, or when another location billing operation is open.",
             "content": {
               "application/json": {
                 "schema": {
@@ -12901,7 +12910,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Activate a location, which adds it to the subscription",
+        "summary": "Activate a location",
         "tags": [
           "Locations",
           "Public API"
@@ -12929,7 +12938,7 @@
     },
     "/api/v1/locations/{locationId}/deactivate": {
       "post": {
-        "description": "The location stops taking calls and bookings, and the subscription’s location quantity goes down.\nAsk the user first. The default location, the last active one, and one with future bookings or\nopen conversations cannot be deactivated. Retry with the same `idempotency_key` to read the\noutcome of the first call.",
+        "description": "The location stops taking calls and bookings. Locations are part of the plan price, so the bill does not change.\nAsk the user first. The default location, the last active one, and one with future bookings or\nopen conversations cannot be deactivated. Retry with the same `idempotency_key` to read the\noutcome of the first call.",
         "operationId": "locations_deactivate",
         "parameters": [
           {
@@ -13004,7 +13013,7 @@
             }
           },
           "409": {
-            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.\n\nThe location cannot change now: `actions` in `locations_get` names the blocker. Also when multi-location is not available to the organization, when it has no usable subscription, or when another location billing operation is open.",
+            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.\n\nThe location cannot change now: `actions` in `locations_get` names the blocker. Also when multi-location is not available to the organization, when its plan is unknown, or when another location billing operation is open.",
             "content": {
               "application/json": {
                 "schema": {
@@ -13029,7 +13038,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Deactivate a location, which removes it from the subscription",
+        "summary": "Deactivate a location",
         "tags": [
           "Locations",
           "Public API"
@@ -25441,6 +25450,16 @@
               }
             }
           },
+          "402": {
+            "description": "`credits_exhausted`, `credits_insufficient`, `credits_trial_ended` or `credits_limit_reached`: the business has no AI credits for this work, or reached its daily or monthly AI spend limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
           "403": {
             "description": "The key does not carry the `agents:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
             "content": {
@@ -25911,6 +25930,16 @@
           },
           "401": {
             "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`credits_exhausted`, `credits_insufficient`, `credits_trial_ended` or `credits_limit_reached`: the business has no AI credits for this work, or reached its daily or monthly AI spend limit.",
             "content": {
               "application/json": {
                 "schema": {
@@ -27381,7 +27410,7 @@
             }
           },
           "403": {
-            "description": "`insufficient_role`: a MEMBER’s credential, or a MANAGER’s that this operation does not admit. `no_acting_user`: an organization key, which has no person to act as. `ACCESS_DENIED`: an ADMIN acting on an OWNER, or a person out of reach.\n\nThe key does not carry the `members:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "`insufficient_role`: a MEMBER’s credential, or a MANAGER’s that this operation does not admit. `no_acting_user`: an organization key, which has no person to act as. `ACCESS_DENIED`: an ADMIN acting on an OWNER, or a person out of reach. `never_paid_past_due`: the business never paid and its card was declined, so it takes no member back until the card is updated. Nothing changed.\n\nThe key does not carry the `members:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
             "content": {
               "application/json": {
                 "schema": {
@@ -28062,6 +28091,129 @@
         "x-member-access": "deny"
       }
     },
+    "/api/v1/members/{membershipId}/contact-import": {
+      "put": {
+        "description": "True lets the MEMBER import a file of contacts at their locations, false stops it, and null resets them to\nfollow the organization’s setting for the MEMBER role. A MEMBER only. An OWNER, ADMIN or MANAGER always\nimports. Only an OWNER or ADMIN may call it. Importing from a connected CRM stays with an OWNER or ADMIN.\nAn OWNER or ADMIN calls it with a personal credential, and a MANAGER only where this description says so.\nAny other MEMBER’s or MANAGER’s credential gets 403 `insufficient_role`, and an organization key gets 403\n`no_acting_user`: a change to a person is made by a person.\nNobody changes their own membership with it, and an ADMIN never changes an OWNER (403 `ACCESS_DENIED`, unless a 409 of this operation already refuses the OWNER’s role).\nRead the member with `members_get` first and send its `updated_at` as `expected_updated_at`.",
+        "operationId": "members_set_contact_import",
+        "parameters": [
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "expected_updated_at",
+            "required": false,
+            "in": "query",
+            "description": "The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberContactImportBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicMemberDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_role`: a MEMBER’s credential, or a MANAGER’s that this operation does not admit. `no_acting_user`: an organization key, which has no person to act as. `ACCESS_DENIED`: an ADMIN acting on an OWNER, or a person out of reach.\n\nThe key does not carry the `members:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such member in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.\n\n`NOT_MEMBER`: the person is not a MEMBER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Let a member import contacts, stop it, or reset them to the role setting",
+        "tags": [
+          "Members",
+          "Public API"
+        ],
+        "x-iris-changes": [
+          "members"
+        ],
+        "x-iris-confirm": true,
+        "x-iris-reverse": {
+          "restore": {
+            "operation": "members_get",
+            "args": {
+              "membershipId": "request.membershipId"
+            }
+          }
+        },
+        "x-iris-scope": "members:write",
+        "x-member-access": "deny"
+      }
+    },
     "/api/v1/invitations": {
       "get": {
         "description": "Every invitation, newest first, with its status. A PENDING or EXPIRED one can be sent again with `invitations_resend` or revoked with `invitations_revoke`.\nAn OWNER or ADMIN calls it. A MEMBER’s or MANAGER’s credential gets 403 `insufficient_role`, as in the dashboard.\nAn organization key also reads it.",
@@ -28126,7 +28278,7 @@
         "x-member-access": "deny"
       },
       "post": {
-        "description": "Creates a PENDING invitation, valid for 7 days, and emails the person a link to accept it.\nThe role is MEMBER unless you send ADMIN. After they accept, `members_list` shows them.\nAn OWNER or ADMIN calls it. A MEMBER’s or MANAGER’s credential gets 403 `insufficient_role`, as in the dashboard.\nAn organization key gets 403 `no_acting_user`: an invitation is sent by a person.\n409 `EMAIL_ALREADY_EXISTS`: the email is a member already, or has a PENDING invitation. Send that one again with `invitations_resend`.\n500 `UNKNOWN_ERROR`: the email could not be sent, and no invitation was kept. Try again.",
+        "description": "Creates a PENDING invitation, valid for 7 days, and emails the person a link to accept it.\nThe role is MEMBER unless you send ADMIN. After they accept, `members_list` shows them.\nAn OWNER or ADMIN calls it. A MEMBER’s or MANAGER’s credential gets 403 `insufficient_role`, as in the dashboard.\nAn organization key gets 403 `no_acting_user`: an invitation is sent by a person.\n403 `never_paid_past_due`: the business never paid and its card was declined, so it invites no one until the card is updated. No invitation is made.\n409 `EMAIL_ALREADY_EXISTS`: the email is a member already, or has a PENDING invitation. Send that one again with `invitations_resend`.\n500 `UNKNOWN_ERROR`: the email could not be sent, and no invitation was kept. Try again.",
         "operationId": "invitations_create",
         "parameters": [],
         "requestBody": {
@@ -28161,7 +28313,7 @@
             }
           },
           "403": {
-            "description": "`insufficient_role` or `no_acting_user`\n\nThe key does not carry the `invitations:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "`insufficient_role`, `no_acting_user` or `never_paid_past_due`\n\nThe key does not carry the `invitations:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
             "content": {
               "application/json": {
                 "schema": {
@@ -28225,7 +28377,7 @@
     },
     "/api/v1/invitations/{invitationId}/resend": {
       "post": {
-        "description": "Cancels a PENDING or EXPIRED invitation and invites the same email again, in the same role.\nThe person gets a new email with a new link, valid for 7 days, and the old link stops working.\nAnswers the new invitation, which has a new `id`. Use it when the person lost the email, the\ninvitation expired, or `invitations_create` answered 409 for a PENDING invitation.\nAn OWNER or ADMIN calls it. A MEMBER’s or MANAGER’s credential gets 403 `insufficient_role`, as in the dashboard.\nAn organization key gets 403 `no_acting_user`. 404 `not_found`: no PENDING or EXPIRED invitation with that id.\n409 `ROLE_NOT_RESENDABLE`: the invitation holds a role other than ADMIN or MEMBER. Revoke it and create a new one.\n429 `RESEND_TOO_SOON`: the invitation was sent or changed less than a minute ago. Wait a minute and call again. The same `idempotency_key` works on the retry.\n500 `UNKNOWN_ERROR`: the email could not be sent. Iris then tries to restore the old invitation, as best effort only. The old one can stay cancelled, with the unsent new one PENDING or with no pending invitation for the email. Call `invitations_list` after a failed resend to see what is pending.",
+        "description": "Cancels a PENDING or EXPIRED invitation and invites the same email again, in the same role.\nThe person gets a new email with a new link, valid for 7 days, and the old link stops working.\nAnswers the new invitation, which has a new `id`. Use it when the person lost the email, the\ninvitation expired, or `invitations_create` answered 409 for a PENDING invitation.\nAn OWNER or ADMIN calls it. A MEMBER’s or MANAGER’s credential gets 403 `insufficient_role`, as in the dashboard.\nAn organization key gets 403 `no_acting_user`. 404 `not_found`: no PENDING or EXPIRED invitation with that id.\n403 `never_paid_past_due`: the business never paid and its card was declined, so it invites no one until the card is updated. The old invitation stays as it was.\n409 `ROLE_NOT_RESENDABLE`: the invitation holds a role other than ADMIN or MEMBER. Revoke it and create a new one.\n429 `RESEND_TOO_SOON`: the invitation was sent or changed less than a minute ago. Wait a minute and call again. The same `idempotency_key` works on the retry.\n500 `UNKNOWN_ERROR`: the email could not be sent. Iris then tries to restore the old invitation, as best effort only. The old one can stay cancelled, with the unsent new one PENDING or with no pending invitation for the email. Call `invitations_list` after a failed resend to see what is pending.",
         "operationId": "invitations_resend",
         "parameters": [
           {
@@ -28270,7 +28422,7 @@
             }
           },
           "403": {
-            "description": "`insufficient_role` or `no_acting_user`\n\nThe key does not carry the `invitations:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "`insufficient_role`, `no_acting_user` or `never_paid_past_due`\n\nThe key does not carry the `invitations:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
             "content": {
               "application/json": {
                 "schema": {
@@ -30271,7 +30423,7 @@
     },
     "/api/v1/business-notes/mine": {
       "post": {
-        "description": "The AI reads every note not mined yet and proposes new custom fields and values for existing fields.\nReview them with `business_notes_list_suggestions` and `business_notes_list_fact_suggestions`.\nEach note read is marked mined and can no longer be edited. `reason` says why nothing was mined.",
+        "description": "The AI reads every note not mined yet and proposes new custom fields and values for existing fields.\nReview them with `business_notes_list_suggestions` and `business_notes_list_fact_suggestions`.\nEach note read is marked mined and can no longer be edited. `reason` says why nothing was mined.\nA 409 `credits_feature_off` means the business switched account insights off: tell the user and do not retry.",
         "operationId": "business_notes_mine",
         "parameters": [],
         "responses": {
@@ -30295,8 +30447,28 @@
               }
             }
           },
+          "402": {
+            "description": "`credits_exhausted`, `credits_insufficient`, `credits_trial_ended` or `credits_limit_reached`: the business has no AI credits for this work, or reached its daily or monthly AI spend limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
           "403": {
             "description": "The key does not carry the `business_notes:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`credits_feature_off`: the business switched account insights off. No note was mined.",
             "content": {
               "application/json": {
                 "schema": {
@@ -31629,6 +31801,16 @@
               }
             }
           },
+          "402": {
+            "description": "`credits_exhausted`, `credits_insufficient`, `credits_trial_ended` or `credits_limit_reached`: the business has no AI credits for this work, or reached its daily or monthly AI spend limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
           "403": {
             "description": "The key does not carry the `knowledge_base:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
             "content": {
@@ -31799,6 +31981,16 @@
           },
           "401": {
             "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`credits_exhausted`, `credits_insufficient`, `credits_trial_ended` or `credits_limit_reached`: the business has no AI credits for this work, or reached its daily or monthly AI spend limit.",
             "content": {
               "application/json": {
                 "schema": {
@@ -33250,6 +33442,16 @@
           },
           "401": {
             "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`credits_exhausted`, `credits_insufficient`, `credits_trial_ended` or `credits_limit_reached`: the business has no AI credits for this work, or reached its daily or monthly AI spend limit.",
             "content": {
               "application/json": {
                 "schema": {
@@ -41958,6 +42160,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "Twilio did not take the number off the zero credit call fallback, so nothing changed. Try again in a minute.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -42504,6 +42716,16 @@
           },
           "429": {
             "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Twilio did not take the number off the zero credit call fallback, so nothing changed. Try again in a minute.",
             "content": {
               "application/json": {
                 "schema": {
@@ -43333,7 +43555,7 @@
             }
           },
           "403": {
-            "description": "`no_acting_user`: an organization key has no person\n\nThe key does not carry the `staff:write` scope; `required` names it",
+            "description": "`no_acting_user`: an organization key has no person\n\n`plan_feature_locked`: team scheduling is on the Pro plan, and this business is not on it. `feature` names it and `required_plan` is `pro`. Nothing changed.\n\nThe key does not carry the `staff:write` scope; `required` names it",
             "content": {
               "application/json": {
                 "schema": {
@@ -43517,7 +43739,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `staff:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "`plan_feature_locked`: team scheduling is on the Pro plan, and this business is not on it. `feature` names it and `required_plan` is `pro`. Nothing changed.\n\nThe key does not carry the `staff:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
             "content": {
               "application/json": {
                 "schema": {
@@ -43715,7 +43937,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `staff:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "`plan_feature_locked`: team scheduling is on the Pro plan, and this business is not on it. `feature` names it and `required_plan` is `pro`. Nothing changed.\n\nThe key does not carry the `staff:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
             "content": {
               "application/json": {
                 "schema": {
@@ -44007,7 +44229,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `staff:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `staff` power, at their locations",
+            "description": "`plan_feature_locked`: team scheduling is on the Pro plan, and this business is not on it. `feature` names it and `required_plan` is `pro`. Nothing changed.\n\nThe key does not carry the `staff:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `staff` power, at their locations",
             "content": {
               "application/json": {
                 "schema": {
@@ -44082,7 +44304,7 @@
     },
     "/api/v1/staff/{staffId}/activate": {
       "post": {
-        "description": "Sets the staff member `active`, so customers can book them. `location_id` also adds them at that\nlocation. An active staff member can take a paid seat of the plan, so confirm with the user first.\nOwner configuration: an owner’s or admin’s credential, or an organization key with no role.\n\n`expected_updated_at` compares with the staff member’s `updated_at` from `staff_get`. Status, login and notification settings move it. Services, weekly hours and time off do not.",
+        "description": "Sets the staff member `active`, so customers can book them. `location_id` also adds them at that\nlocation. No plan limits or charges for staff members, but activation cannot be undone, so confirm\nwith the user first.\nOwner configuration: an owner’s or admin’s credential, or an organization key with no role.\n\n`expected_updated_at` compares with the staff member’s `updated_at` from `staff_get`. Status, login and notification settings move it. Services, weekly hours and time off do not.",
         "operationId": "staff_activate",
         "parameters": [
           {
@@ -44137,7 +44359,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `staff:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "`plan_feature_locked`: team scheduling is on the Pro plan, and this business is not on it. `feature` names it and `required_plan` is `pro`. Nothing changed. `never_paid_past_due`: the business never paid and its card was declined, so it adds no team member until the card is updated. Nothing changed.\n\nThe key does not carry the `staff:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
             "content": {
               "application/json": {
                 "schema": {
@@ -44157,7 +44379,7 @@
             }
           },
           "409": {
-            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.\n\nTeam scheduling is not available for this organization, so nothing changed. Or the plan has no seat left for another active staff member.",
+            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.\n\nTeam scheduling is not available for this organization, so nothing changed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -44361,7 +44583,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `staff:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `staff` power, at their locations",
+            "description": "`plan_feature_locked`: team scheduling is on the Pro plan, and this business is not on it. `feature` names it and `required_plan` is `pro`. Nothing changed.\n\nThe key does not carry the `staff:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `staff` power, at their locations",
             "content": {
               "application/json": {
                 "schema": {
@@ -44475,7 +44697,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `staff:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "`plan_feature_locked`: team scheduling is on the Pro plan, and this business is not on it. `feature` names it and `required_plan` is `pro`. Nothing changed.\n\nThe key does not carry the `staff:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
             "content": {
               "application/json": {
                 "schema": {
@@ -44719,7 +44941,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `staff:write` scope; `required` names it",
+            "description": "`plan_feature_locked`: team scheduling is on the Pro plan, and this business is not on it. `feature` names it and `required_plan` is `pro`. Nothing changed.\n\nThe key does not carry the `staff:write` scope; `required` names it",
             "content": {
               "application/json": {
                 "schema": {
@@ -44857,7 +45079,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `staff:write` scope; `required` names it",
+            "description": "`plan_feature_locked`: team scheduling is on the Pro plan, and this business is not on it. `feature` names it and `required_plan` is `pro`. Nothing changed.\n\nThe key does not carry the `staff:write` scope; `required` names it",
             "content": {
               "application/json": {
                 "schema": {
@@ -46247,6 +46469,16 @@
               }
             }
           },
+          "402": {
+            "description": "`credits_exhausted`, `credits_insufficient`, `credits_trial_ended` or `credits_limit_reached`: the business has no AI credits for this work, or reached its daily or monthly AI spend limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
           "403": {
             "description": "The key does not carry the `discovery:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
             "content": {
@@ -46745,7 +46977,7 @@
     },
     "/api/v1/marketing-agent/sessions/{sessionId}/answer": {
       "post": {
-        "description": "Send the session’s current `version` and an answer per question `id`. The agent then asks more\nquestions (`clarifying`), or proposes a plan of sequence changes (`proposed`) to approve with\n`marketing_agent_approve`. Answering again revises the plan. Nothing changes until the approval.",
+        "description": "Send the session’s current `version` and an answer per question `id`. The agent then asks more\nquestions (`clarifying`), or proposes a plan of sequence changes (`proposed`) to approve with\n`marketing_agent_approve`. Answering again revises the plan. Nothing changes until the approval.\nA 409 `credits_feature_off` means the business switched message writing off: tell the user and do not retry.",
         "operationId": "marketing_agent_answer",
         "parameters": [
           {
@@ -46789,6 +47021,16 @@
               }
             }
           },
+          "402": {
+            "description": "`credits_exhausted`, `credits_insufficient`, `credits_trial_ended` or `credits_limit_reached`: the business has no AI credits for this work, or reached its daily or monthly AI spend limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
           "403": {
             "description": "`no_acting_user`: an organization key has no person, and a session belongs to a person\n\nThe key does not carry the `marketing_agent:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
             "content": {
@@ -46810,7 +47052,7 @@
             }
           },
           "409": {
-            "description": "The session moved on since you read it: read it again with `marketing_agent_get`",
+            "description": "The session moved on since you read it: read it again with `marketing_agent_get`. Or `credits_feature_off`: the business switched message writing off, so the session failed. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -49330,6 +49572,154 @@
           "irreversible": "The subscription renews again and bills at the end of the period. To cancel again, the owner uses Manage billing on the dashboard Subscription page (the Stripe billing portal)."
         },
         "x-iris-scope": "billing:write",
+        "x-member-access": "deny"
+      }
+    },
+    "/api/v1/billing/credits": {
+      "get": {
+        "description": "Returns the AI credit balance for the organization.\n`available` is the credits a new AI action may spend: live grants minus holds and debt.\n`plan` is the remaining credits from the current plan grant.\n`rollover` is the remaining credits carried over from the prior window.\n`bought` is the remaining credits from purchased top-ups.\n`reserved` is the credits currently held for running AI actions.\n`owed` is the credit debt from actions that settled above the remaining balance.\n`used_this_window` is the total credits spent between `window_start` and `window_end`.\n`plan_total` is the plan or trial credits of the plan grants that started at or after `window_start`, less what a plan change took back, or 0 with no plan grant.\n`trial` holds trial status when a trial applies, or null.\nOnly an owner, a manager with Billing power, or an organization key with `billing:read` and no role may read credits.\nAdmins, managers without Billing power, and members receive 403 `insufficient_role`.",
+        "operationId": "billing_get_credits",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingCreditBalanceDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: the key lacks `billing:read` (`required` names it). `insufficient_role`: organization-wide read for an owner, a manager with the `billing` power, or an organization key with `billing:read` and no role. Admins, managers without the `billing` power, and members receive 403 `insufficient_role`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Read the organization AI credit balance and current window totals",
+        "tags": [
+          "Billing",
+          "Public API"
+        ],
+        "x-iris-scope": "billing:read",
+        "x-manager-power": "billing",
+        "x-member-access": "deny"
+      }
+    },
+    "/api/v1/billing/credits/usage": {
+      "get": {
+        "description": "Lists AI credit ledger entries for the current credit window, newest first.\nEach entry shows how many credits moved across the plan, rollover, bought, and owed pools.\nUse `limit` from 1 to 100 (default 25) and pass `next_cursor` as `cursor` until `next_cursor` is null.\nInvalid `cursor` or `limit` values return 400.\nOnly an owner, a manager with Billing power, or an organization key with `billing:read` and no role may read credit usage.\nAdmins, managers without Billing power, and members receive 403 `insufficient_role`.",
+        "operationId": "billing_list_credit_usage",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "The `next_cursor` of the page before. Leave out for the first page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingCreditUsagePageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid cursor or limit"
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: the key lacks `billing:read` (`required` names it). `insufficient_role`: organization-wide read for an owner, a manager with the `billing` power, or an organization key with `billing:read` and no role. Admins, managers without the `billing` power, and members receive 403 `insufficient_role`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "List AI credit ledger entries in the current window with cursor paging",
+        "tags": [
+          "Billing",
+          "Public API"
+        ],
+        "x-iris-scope": "billing:read",
+        "x-manager-power": "billing",
         "x-member-access": "deny"
       }
     },
@@ -64643,13 +65033,28 @@
           },
           "error": {
             "type": "string",
-            "description": "Machine-readable error code. `insufficient_scope` or `insufficient_role` on a 403.",
+            "description": "Machine-readable error code. On a 403: `insufficient_scope`, `insufficient_role`, `plan_location_limit`, `plan_feature_locked` or `never_paid_past_due`.",
             "example": "Unauthorized"
           },
           "required": {
             "type": "string",
             "description": "On a 403 only: the scope the key would need.",
             "example": "contacts:write"
+          },
+          "limit": {
+            "type": "number",
+            "description": "On a 403 `plan_location_limit` only: the active location limit of the plan.",
+            "example": 1
+          },
+          "required_plan": {
+            "type": "string",
+            "description": "On a 403 `plan_location_limit` from a Core business, and on every 403 `plan_feature_locked`: the plan that has it.",
+            "example": "pro"
+          },
+          "feature": {
+            "type": "string",
+            "description": "On a 403 `plan_feature_locked` only: the plan feature the business lacks.",
+            "example": "team_scheduling"
           }
         },
         "required": [
@@ -65800,6 +66205,11 @@
             "type": "string",
             "nullable": true
           },
+          "no_way_to_contact": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "True when `identity_unknown` is true and no email is on file, such as a name-only import row. Null when the credential cannot see `contact.endpoints`. Filter the list with `no_way_to_contact`."
+          },
           "external_sync": {
             "description": "Connected system status for this contact. External identifiers are omitted.",
             "type": "array",
@@ -65857,7 +66267,8 @@
           "id",
           "name",
           "email",
-          "phone"
+          "phone",
+          "no_way_to_contact"
         ]
       },
       "ContactPageDto": {
@@ -66826,6 +67237,11 @@
             "type": "string",
             "nullable": true
           },
+          "no_way_to_contact": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "True when `identity_unknown` is true and no email is on file, such as a name-only import row. Null when the credential cannot see `contact.endpoints`. Filter the list with `no_way_to_contact`."
+          },
           "external_sync": {
             "description": "Connected system status for this contact. External identifiers are omitted.",
             "type": "array",
@@ -66924,7 +67340,8 @@
           "id",
           "name",
           "email",
-          "phone"
+          "phone",
+          "no_way_to_contact"
         ]
       },
       "ContactEndpointListDto": {
@@ -67975,13 +68392,28 @@
           },
           "error": {
             "type": "string",
-            "description": "Machine-readable error code. `insufficient_scope` or `insufficient_role` on a 403.",
+            "description": "Machine-readable error code. On a 403: `insufficient_scope`, `insufficient_role`, `plan_location_limit`, `plan_feature_locked` or `never_paid_past_due`.",
             "example": "Unauthorized"
           },
           "required": {
             "type": "string",
             "description": "On a 403 only: the scope the key would need.",
             "example": "contacts:write"
+          },
+          "limit": {
+            "type": "number",
+            "description": "On a 403 `plan_location_limit` only: the active location limit of the plan.",
+            "example": 1
+          },
+          "required_plan": {
+            "type": "string",
+            "description": "On a 403 `plan_location_limit` from a Core business, and on every 403 `plan_feature_locked`: the plan that has it.",
+            "example": "pro"
+          },
+          "feature": {
+            "type": "string",
+            "description": "On a 403 `plan_feature_locked` only: the plan feature the business lacks.",
+            "example": "team_scheduling"
           },
           "path": {
             "type": "string",
@@ -72781,7 +73213,7 @@
               "applied",
               "superseded"
             ],
-            "description": "`applied`: the location and the subscription both changed. `pending_payment`: billing needs a payment before it can finish. Activation waits for it. `retryable`: the billing provider failed, and Iris retries by itself. A deactivated location is already inactive. `compensation_required` or `compensated`: Iris is restoring, or restored, the earlier location quantity. An activated location stays inactive. `superseded`: a newer billing attempt replaced this one. Send the call again with a new key."
+            "description": "Locations are part of the plan price, so activation and deactivation change no subscription. `applied`: the location changed. `superseded`: an older attempt that Iris closed when locations became part of the plan price. Send the call again with a new key. A new call no longer returns `pending_payment`, `retryable`, `compensation_required` or `compensated`. A replay of an idempotency key sent before this change can still return one of them."
           }
         },
         "required": [
@@ -78877,13 +79309,28 @@
           },
           "error": {
             "type": "string",
-            "description": "Machine-readable error code. `insufficient_scope` or `insufficient_role` on a 403.",
+            "description": "Machine-readable error code. On a 403: `insufficient_scope`, `insufficient_role`, `plan_location_limit`, `plan_feature_locked` or `never_paid_past_due`.",
             "example": "Unauthorized"
           },
           "required": {
             "type": "string",
             "description": "On a 403 only: the scope the key would need.",
             "example": "contacts:write"
+          },
+          "limit": {
+            "type": "number",
+            "description": "On a 403 `plan_location_limit` only: the active location limit of the plan.",
+            "example": 1
+          },
+          "required_plan": {
+            "type": "string",
+            "description": "On a 403 `plan_location_limit` from a Core business, and on every 403 `plan_feature_locked`: the plan that has it.",
+            "example": "pro"
+          },
+          "feature": {
+            "type": "string",
+            "description": "On a 403 `plan_feature_locked` only: the plan feature the business lacks.",
+            "example": "team_scheduling"
           },
           "active_enrollments": {
             "type": "integer",
@@ -78975,6 +79422,21 @@
             "type": "string",
             "description": "On a 403 only: the scope the key would need.",
             "example": "contacts:write"
+          },
+          "limit": {
+            "type": "number",
+            "description": "On a 403 `plan_location_limit` only: the active location limit of the plan.",
+            "example": 1
+          },
+          "required_plan": {
+            "type": "string",
+            "description": "On a 403 `plan_location_limit` from a Core business, and on every 403 `plan_feature_locked`: the plan that has it.",
+            "example": "pro"
+          },
+          "feature": {
+            "type": "string",
+            "description": "On a 403 `plan_feature_locked` only: the plan feature the business lacks.",
+            "example": "team_scheduling"
           },
           "blockers": {
             "description": "On `sequence_activation_blocked` only",
@@ -80731,6 +81193,11 @@
             "type": "boolean",
             "description": "A MEMBER’s SMS setting. False for every other role."
           },
+          "contact_import_enabled": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "A MEMBER’s own contact import setting. Null follows the organization’s setting for the MEMBER role. Null for every other role: an OWNER, ADMIN or MANAGER always imports."
+          },
           "location_ids": {
             "description": "A MANAGER’s or MEMBER’s assigned locations, when the credential may see them. Empty for an OWNER or ADMIN.",
             "type": "array",
@@ -80764,6 +81231,7 @@
           "manager_powers",
           "access_level",
           "sms_send_enabled",
+          "contact_import_enabled",
           "location_ids",
           "derived_locations"
         ]
@@ -80879,6 +81347,19 @@
         },
         "required": [
           "sms_send_enabled"
+        ]
+      },
+      "MemberContactImportBodyDto": {
+        "type": "object",
+        "properties": {
+          "contact_import_enabled": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "True lets a MEMBER import a file of contacts, false stops it, and null resets them to follow the organization’s setting for the MEMBER role."
+          }
+        },
+        "required": [
+          "contact_import_enabled"
         ]
       },
       "PublicInvitationDto": {
@@ -90734,7 +91215,7 @@
           "status": {
             "type": "string",
             "nullable": true,
-            "description": "The subscription status, such as `active`, `trialing` or `past_due`. Null when there is none"
+            "description": "The subscription status, such as `active`, `trialing`, `past_due` or `unpaid`. `unpaid` means the plan is paused until the open invoice is paid. Null when there is none"
           },
           "product_id": {
             "type": "string",
@@ -90869,6 +91350,247 @@
         "required": [
           "message",
           "subscription"
+        ]
+      },
+      "BillingCreditTrialDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "description": "Current trial state.",
+            "x-iris-untrusted-text": false
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the trial started."
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the trial ends."
+          },
+          "ended_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the trial ended."
+          },
+          "data_kept_until": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When Iris stops retaining trial data."
+          },
+          "blocked": {
+            "type": "boolean",
+            "description": "True after the trial ends, when Iris refuses new AI work."
+          }
+        },
+        "required": [
+          "state",
+          "started_at",
+          "ends_at",
+          "ended_at",
+          "data_kept_until",
+          "blocked"
+        ]
+      },
+      "BillingCreditBalanceDto": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "number",
+            "description": "Credits a new AI action may spend: live grants minus holds and debt."
+          },
+          "plan": {
+            "type": "number",
+            "description": "Credits remaining from the current plan grant."
+          },
+          "rollover": {
+            "type": "number",
+            "description": "Credits carried over from the prior window."
+          },
+          "bought": {
+            "type": "number",
+            "description": "Credits remaining from purchased top-ups."
+          },
+          "reserved": {
+            "type": "number",
+            "description": "Credits currently held for running AI actions."
+          },
+          "owed": {
+            "type": "number",
+            "description": "Credit debt from actions that settled above the remaining balance."
+          },
+          "window_start": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of the current credit window, or the UTC month start with no plan."
+          },
+          "window_end": {
+            "type": "string",
+            "format": "date-time",
+            "description": "End of the current credit window."
+          },
+          "used_this_window": {
+            "type": "number",
+            "description": "Total credits spent during the current window."
+          },
+          "plan_total": {
+            "type": "number",
+            "description": "Plan or trial credits of the plan grants that started at or after window_start, less what a plan change took back. 0 with no plan grant."
+          },
+          "trial": {
+            "nullable": true,
+            "description": "Trial details, or null when no trial applies.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BillingCreditTrialDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "available",
+          "plan",
+          "rollover",
+          "bought",
+          "reserved",
+          "owed",
+          "window_start",
+          "window_end",
+          "used_this_window",
+          "plan_total",
+          "trial"
+        ]
+      },
+      "BillingCreditUsageEntryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Unique identifier of the ledger entry."
+          },
+          "kind": {
+            "type": "string",
+            "description": "Kind of ledger entry.",
+            "x-iris-untrusted-text": false
+          },
+          "feature": {
+            "type": "string",
+            "nullable": true,
+            "description": "AI feature key for the entry, or null.",
+            "x-iris-untrusted-text": false
+          },
+          "credits": {
+            "type": "number",
+            "description": "Total credits moved by this entry."
+          },
+          "plan_credits": {
+            "type": "number",
+            "description": "Credits drawn from or added to the plan pool."
+          },
+          "rollover_credits": {
+            "type": "number",
+            "description": "Credits drawn from or added to the rollover pool."
+          },
+          "bought_credits": {
+            "type": "number",
+            "description": "Credits drawn from or added to the bought pool."
+          },
+          "owed_credits": {
+            "type": "number",
+            "description": "Credits added to or repaid on the owed balance."
+          },
+          "units": {
+            "type": "number",
+            "nullable": true,
+            "description": "Measured unit count for the action, or null."
+          },
+          "unit": {
+            "type": "string",
+            "nullable": true,
+            "description": "Name of the measured unit, or null.",
+            "x-iris-untrusted-text": false
+          },
+          "actor_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "User who triggered the action, or null."
+          },
+          "source_kind": {
+            "type": "string",
+            "nullable": true,
+            "description": "Kind of source record that caused the entry, or null.",
+            "x-iris-untrusted-text": false
+          },
+          "source_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "Identifier of the source record, or null.",
+            "x-iris-untrusted-text": false
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the ledger entry occurred."
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "feature",
+          "credits",
+          "plan_credits",
+          "rollover_credits",
+          "bought_credits",
+          "owed_credits",
+          "units",
+          "unit",
+          "actor_user_id",
+          "source_kind",
+          "source_id",
+          "occurred_at"
+        ]
+      },
+      "BillingCreditUsagePageDto": {
+        "type": "object",
+        "properties": {
+          "window_start": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of the current credit window."
+          },
+          "window_end": {
+            "type": "string",
+            "format": "date-time",
+            "description": "End of the current credit window."
+          },
+          "items": {
+            "description": "Ledger entries in the current window, newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BillingCreditUsageEntryDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Opaque cursor for the next page, or null at the end.",
+            "x-iris-untrusted-text": false
+          }
+        },
+        "required": [
+          "window_start",
+          "window_end",
+          "items",
+          "next_cursor"
         ]
       },
       "FieldOptionDto": {
@@ -96258,13 +96980,28 @@
           },
           "error": {
             "type": "string",
-            "description": "Machine-readable error code. `insufficient_scope` or `insufficient_role` on a 403.",
+            "description": "Machine-readable error code. On a 403: `insufficient_scope`, `insufficient_role`, `plan_location_limit`, `plan_feature_locked` or `never_paid_past_due`.",
             "example": "Unauthorized"
           },
           "required": {
             "type": "string",
             "description": "On a 403 only: the scope the key would need.",
             "example": "contacts:write"
+          },
+          "limit": {
+            "type": "number",
+            "description": "On a 403 `plan_location_limit` only: the active location limit of the plan.",
+            "example": 1
+          },
+          "required_plan": {
+            "type": "string",
+            "description": "On a 403 `plan_location_limit` from a Core business, and on every 403 `plan_feature_locked`: the plan that has it.",
+            "example": "pro"
+          },
+          "feature": {
+            "type": "string",
+            "description": "On a 403 `plan_feature_locked` only: the plan feature the business lacks.",
+            "example": "team_scheduling"
           },
           "details": {
             "description": "For payment_link_exists. Details require payment_links:read and current organization, location and own-client access to existing_link_id.",

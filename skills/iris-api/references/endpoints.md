@@ -651,11 +651,26 @@ Change an audience
 
 ## Billing
 
+### billing_get_credits
+
+`GET /api/v1/billing/credits`. Scope: `billing:read`. Member: `deny`. Manager power: `billing`.
+
+Read the organization AI credit balance and current window totals
+
 ### billing_get_subscription
 
 `GET /api/v1/billing/subscription`. Scope: `billing:read`. Member: `open`.
 
 Read the organization’s subscription: its plan, status and renewal date
+
+### billing_list_credit_usage
+
+`GET /api/v1/billing/credits/usage`. Scope: `billing:read`. Member: `deny`. Manager power: `billing`.
+
+List AI credit ledger entries in the current window with cursor paging
+
+- `cursor` (query, string): The `next_cursor` of the page before. Leave out for the first page.
+- `limit` (query, integer)
 
 ### billing_list_plans
 
@@ -1572,6 +1587,7 @@ Search viewable contact fields
 - `q` (query, string): Free text. Matches contacts whose name, email or phone contains it, without regard to case.
 - `email` (query, string email): Exact email, without regard to case
 - `phone` (query, string): Exact phone number with its country code. Spaces, dashes and brackets are ignored, so `+1 (415) 555-0100` works. Matches the contact's phone number, not a phone held in `custom_fields`.
+- `no_way_to_contact` (query, boolean): true lists only contacts where `identity_unknown` is true and no email is on file, such as a name-only import row. false lists only the others. Combines with `q`, `email` and `phone`. A credential that cannot see `contact.endpoints` gets 422 `field_not_searchable`.
 
 ### contacts_set_communication
 
@@ -4674,7 +4690,7 @@ List the documents of an agent’s knowledge base
 
 `POST /api/v1/locations/{locationId}/activate`. Scope: `locations:write`. Member: `deny`. Confirm: required. Changes: `locations`. Idempotent: send `idempotency_key`.
 
-Activate a location, which adds it to the subscription
+Activate a location
 
 - `locationId` (path, string uuid, required)
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
@@ -4702,7 +4718,7 @@ Create an inactive location draft
 
 `POST /api/v1/locations/{locationId}/deactivate`. Scope: `locations:write`. Member: `deny`. Confirm: required. Changes: `locations`. Idempotent: send `idempotency_key`.
 
-Deactivate a location, which removes it from the subscription
+Deactivate a location
 
 - `locationId` (path, string uuid, required)
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
@@ -4851,6 +4867,16 @@ Set a member’s record level
 - `membershipId` (path, string uuid, required)
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
 - `access_level` (body, string, required, one of `whole_location`, `own_records`)
+
+### members_set_contact_import
+
+`PUT /api/v1/members/{membershipId}/contact-import`. Scope: `members:write`. Member: `deny`. Confirm: required. Changes: `members`.
+
+Let a member import contacts, stop it, or reset them to the role setting
+
+- `membershipId` (path, string uuid, required)
+- `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
+- `contact_import_enabled` (body, boolean, required): True lets a MEMBER import a file of contacts, false stops it, and null resets them to follow the organization’s setting for the MEMBER role.
 
 ### members_set_locations
 
