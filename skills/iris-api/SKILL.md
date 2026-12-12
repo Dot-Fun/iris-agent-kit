@@ -240,9 +240,9 @@ For `proposals_send`, `credit_notes_send` and `receipts_send`, the existing reso
 For `proposals_send` and `credit_notes_send`, a pending same-key retry answers 202 again. After approval, a changed or renamed recipient list answers 403 `approval_denied`. A changed explicit list that resolves to the same recipients replays with 200.
 For `invoices_send`, a pending retry of the same request answers 202 again. After approval, a changed caller list gets a new send key, files a new approval and answers 202. Only an unchanged request whose resolved recipients changed, or whose contact was renamed under `select_all` or defaults, answers 403 `approval_denied`.
 `receipts_send` can replay its stored answer for 24 hours without sending again. During that period a
-changed request answers 409 `idempotency_key_reused` while the receipt exists. An unchanged retry of a
-pending approval rechecks approval. Only an unchanged request, or a changed one after the receipt is gone,
-reaches the recipient check and can answer 403 `approval_denied`.
+changed request answers 409 `idempotency_key_reused` while the stored answer exists (24 hours). An
+unchanged retry of a pending approval rechecks approval. Only an unchanged request, or a changed one
+after the stored answer expires, reaches the recipient check and can answer 403 `approval_denied`.
 Once one body under a key has deliveries, another body under that key answers 409 `idempotency_key_reused`, also while the first send still runs.
 Only one body is delivered. A body that waits for approval or resolves no recipients has no deliveries and does not reserve the key.
 `invoices_send` answers `409 hosted_invoice_blocked` until the send key has deliveries: a new key,
@@ -356,7 +356,7 @@ Stripe or another payment provider.
 6. Call `payments_create_claim` to submit a payment claim for approval. Send the claim details,
    a unique `idempotency_key`, and confirm the submission. A claim without `contact_id` does not
    replay when Stripe issues the invoice, or when no version of the invoice was issued by the time
-   the claim was filed and Iris finds no contact for the claim. Its same-key retry answers 409
+   the claim was filed. Its same-key retry answers 409
    `idempotency_outcome_unknown`: the first claim may have been filed. Do not file it again with a
    new key unless staff confirm.
 7. Call `receipts_list` or `receipts_get` with `receipts:read` to read receipts after recording
@@ -373,7 +373,7 @@ Stripe or another payment provider.
    A replay can be refused. `409 contact_forgotten` means Iris has since forgotten a contact the send
    named: do not retry. On 409 `idempotency_outcome_unknown`, Iris cannot replay the first answer,
    and the first send may have completed. This happens when the first call ended without a stored
-   answer, when Iris could not identify every contact in the result, or when the send named more
+   answer, when Iris could not identify or record every contact in the result, or when the send named more
    than 100 contacts. Do not send again with a new key unless staff confirm.
    Follow `approval_request_id` with `approvals_get` and `approvals:read`, or ask staff to review it in Iris.
    Check the approval outcome before reporting a send. The response has the decision `reason` and no amounts or deliveries.
@@ -655,7 +655,7 @@ normally returns the first answer without running the call again. The same key w
 answers 409 `idempotency_key_reused`. A 409 `idempotency_in_progress` means the first call is
 still running. A 409 `idempotency_outcome_unknown` means the first call may have taken effect.
 Iris also returns that code on same-key retries when the first call succeeded but Iris could
-not identify every contact in its answer, or the call named more than 100 contacts. The caller
+not identify or record every contact in its answer, or the call named more than 100 contacts. The caller
 gets the first answer once.
 
 Before replaying a completed Redis-backed answer that names a contact, Iris checks the forget
@@ -706,7 +706,7 @@ Branch on `statusCode` and `error`. Never branch on the text of `message`.
 | 409        | `sequence_paused`                                                                                   | The sequence is paused. Resume it first, or wait.                                                                                                                                                                                             |
 | 409        | `sequence_not_paused`                                                                               | `sequences_resume` on a sequence that is not paused. Nothing changed. Read its `status`.                                                                                                                                                      |
 | 409        | `contact_not_at_location`                                                                           | The sequence runs for one location and the contact is not there. Do not retry. Tell the user.                                                                                                                                                 |
-| 409 | `sms_not_permitted` | Read `reason`, `step` and `alternatives`. `do_not_contact` means the contact’s switch is on. `communication_blocked` is a refusal without a more specific reason. Alternative endpoints follow the caller’s field access. |
+| 409 | `sms_not_permitted` | Read `reason`, `step` and `alternatives`. `do_not_contact` means the switch is on for the named contact or for another holder of the number. `communication_blocked` is a refusal without a more specific reason. Alternative endpoints follow the caller’s field access. |
 | 409        | `stale_revision`                                                                                    | The record changed after the `expected_updated_at` you sent. Nothing changed. Read it again, then decide.                                                                                                                                     |
 | 409 | `contact_forgotten` | A contact forget prevents this write or replay. A new `contacts_add_note` or `contacts_update_affiliation` call also answers it after Iris permanently deleted the contact: stop that call. A fresh activity call needs contacts:write and contact.edit on the requested contact. For a physically absent contact, every key that reaches the record check gets 404 before receipt lookup, even on retry. After a successful scoped contact read, the writer answers 409 contact_forgotten for the ledger entry for the requested ID or a family entry whose member was archived at or before its forget time. A qualifying forget can land between that read and the insert. Without a qualifying entry, a merged-away source gets 404. A live survivor can still accept an activity. If deletion lands after the guard but before the scoped read, only whole-organization reach permits a 409 for a matching local ledger entry. A limited caller who misses the scoped read gets 404. An account or membership refusal can precede the insert. For a retry, reuse the original idempotency_key with the same credential and request details. After guard admission, receipt replay skips the scoped contact read. The fingerprint covers request details and the credential's identity and access, including role, powers, location limits, group grants, own-records setting and key limits. Reusing a stored key with a different fingerprint returns 409 idempotency_key_reused before the forget check. A matching completed receipt returns the stored activity while valid. If Iris later forgets a named contact, replay of that completed call returns 409 contact_forgotten. A fresh keyed refusal with 409 contact_forgotten leaves an unknown receipt. The same key with a matching fingerprint returns 409 idempotency_outcome_unknown while that receipt is valid and the guard admits the retry. Under the same conditions as the original refusal, a new key returns 409 contact_forgotten again. Do not retry contact_forgotten. |
 | 409        | `deposit_set_changed`                                                                               | A linked deposit changed while an invoice was issuing. Retry the same request with the same idempotency key.                                                                        |
@@ -1011,6 +1011,8 @@ and a primary flag.
 3. To change the switch, call `contacts_set_do_not_contact` with `on`.
    While the switch is on, Iris blocks calls, texts and emails to current and future endpoints.
    Carrier compliance replies still go through. Turning the switch off restores the usual send checks.
+   `do_not_contact.turned_on_by_user_id` is the person who turned the switch on. A personal key
+   records its owner. An organization key without an acting person records null.
 
 ### Send a first email
 
