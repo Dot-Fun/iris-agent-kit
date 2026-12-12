@@ -1301,6 +1301,8 @@ A MEMBER can transition and record minutes only for appointments whose primary s
    Adding or deleting a note leaves the contact's `updated_at` unchanged.
 5. Call `contacts_add_tag` or `contacts_remove_tag` to change tags. Both are safe to repeat. An added
    tag is applied with source `api`, by the user you act for (an organization key records no user).
+   A tag the organization does not have yet is created only when the credential may edit the contact.
+   Otherwise the call answers 403 `tag_create_forbidden`.
 6. When a person asks to stop email or SMS, call `contacts_suppress` with the channels at once.
 
 ### 11. Read the custom fields of a record kind
@@ -1369,7 +1371,9 @@ start it again after a change. Do not use `sequences_pause` on a broadcast: it a
 3. Call `audiences_preview_count` with the definition. A 400 names the field, op or value to fix.
    Show the user the count.
 4. Call `audiences_create` with the name and definition. For a hand-picked list, send
-   `kind: static` and no definition, then add contacts with `audiences_add_member`.
+   `kind: static` and no definition, then add contacts with `audiences_add_member`. Every base
+   role may add a contact it can reach. Removing a member and creating, changing or archiving an
+   audience need `audiences.manage`. Only an owner deletes one.
 5. To change it, read it with `audiences_get`, edit the definition, and send it whole to
    `audiences_update`. `kind` cannot change.
 6. Call `audiences_count` for its size now, and `audiences_list_members` to see who is in it.
@@ -2540,7 +2544,8 @@ These follow the same rules. Their parameters are in `references/endpoints.md`.
   user first. It needs `calls:write` and an owner or admin. `deleted` counts what it removed.
   Read `failed`, tell the user which calls were kept, and retry those ids later.
 - Audiences: `audiences_list`, `audiences_add_member`, `audiences_remove_member`. Both member
-  writes are safe to repeat. Only a `static` audience takes members. To build or change an
+  writes are safe to repeat. Only a `static` audience takes members. Adding a member needs
+  `audiences.add_member`, which every base role holds. Removing one needs `audiences.manage`. To build or change an
   audience, follow recipe 14. `audiences_delete` removes an audience for good, for an owner only:
   ask the user first, and offer `audiences_archive` instead. A 409 names the broadcasts and
   sequences that still use it.

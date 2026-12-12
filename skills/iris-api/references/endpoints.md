@@ -532,7 +532,7 @@ Delete your private Assistant note
 
 ### audiences_add_member
 
-`POST /api/v1/audiences/{audienceId}/members`. Scope: `audiences:write`. Member: `action`. Action (`x-iris-action`): `audiences.manage`. Changes: `audiences`.
+`POST /api/v1/audiences/{audienceId}/members`. Scope: `audiences:write`. Member: `action`. Action (`x-iris-action`): `audiences.add_member`. Changes: `audiences`.
 
 Add a contact to a static audience
 
@@ -1284,13 +1284,13 @@ Add a note to a contact
 
 ### contacts_add_tag
 
-`POST /api/v1/contacts/{contactId}/tags`. Scope: `contacts:write`. Member: `action`. Action (`x-iris-action`): `contact.edit`. Changes: `contacts`.
+`POST /api/v1/contacts/{contactId}/tags`. Scope: `contacts:write`. Member: `action`. Action (`x-iris-action`): `contact.apply_tag`. Changes: `contacts`.
 
 Add a tag to a contact
 
 - `contactId` (path, string uuid, required)
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
-- `tag` (body, string, required): Tag name. Matched without regard to case or surrounding space; created on first use.
+- `tag` (body, string, required): Tag name. Matched without regard to case or surrounding space; created on first use when the credential may edit the contact. Otherwise a new name answers 403 `tag_create_forbidden`.
 
 ### contacts_archive
 

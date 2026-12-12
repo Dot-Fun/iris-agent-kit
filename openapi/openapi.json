@@ -5826,7 +5826,7 @@
     },
     "/api/v1/contacts/{contactId}/tags": {
       "post": {
-        "description": "Idempotent: adding a tag the contact already carries changes nothing. A tag the organization does not have yet is created. The tag is applied with source `api`, by the user the credential acts for: the user who granted an OAuth client, or a personal key’s owner. A tag added with an organization key has no applying user.",
+        "description": "Idempotent: adding a tag the contact already carries changes nothing. A tag the organization does not have yet is created only when the credential may edit the contact. Otherwise the call answers 403 `tag_create_forbidden`. The tag is applied with source `api`, by the user the credential acts for: the user who granted an OAuth client, or a personal key’s owner. A tag added with an organization key has no applying user.",
         "operationId": "contacts_add_tag",
         "parameters": [
           {
@@ -5881,7 +5881,7 @@
             }
           },
           "403": {
-            "description": "`field_not_editable`\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `contacts:write` scope; `required` names it",
+            "description": "`field_not_editable` or `tag_create_forbidden`\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `contacts:write` scope; `required` names it",
             "content": {
               "application/json": {
                 "schema": {
@@ -5934,7 +5934,7 @@
           "Contacts",
           "Public API"
         ],
-        "x-iris-action": "contact.edit",
+        "x-iris-action": "contact.apply_tag",
         "x-iris-changes": [
           "contacts"
         ],
@@ -15263,7 +15263,7 @@
             }
           },
           "404": {
-            "description": "No such audience or contact in this organization",
+            "description": "No such audience, or no such contact this credential can reach",
             "content": {
               "application/json": {
                 "schema": {
@@ -15293,7 +15293,7 @@
           "Audiences",
           "Public API"
         ],
-        "x-iris-action": "audiences.manage",
+        "x-iris-action": "audiences.add_member",
         "x-iris-changes": [
           "audiences"
         ],
@@ -15363,7 +15363,7 @@
             }
           },
           "404": {
-            "description": "No such audience or contact in this organization",
+            "description": "No such audience, or no such contact this credential can reach",
             "content": {
               "application/json": {
                 "schema": {
@@ -68538,7 +68538,7 @@
         "properties": {
           "tag": {
             "type": "string",
-            "description": "Tag name. Matched without regard to case or surrounding space; created on first use.",
+            "description": "Tag name. Matched without regard to case or surrounding space; created on first use when the credential may edit the contact. Otherwise a new name answers 403 `tag_create_forbidden`.",
             "maxLength": 120
           }
         },
