@@ -2492,7 +2492,7 @@ These follow the same rules. Their parameters are in `references/endpoints.md`.
   Read the conversation before you text the contact.
   For a key limited to some locations or to its own clients, Iris checks each reachable contact's active phones, including second phones.
   If none of those contacts hold `phone`, Iris returns 404. If several match, Iris names no contact and sends from the default SMS line.
-  With an organization-wide key, Iris names the contact whose primary phone matches `phone`, if one exists.
+  With an organization-wide key, Iris names the one contact that holds `phone`, as a primary or a second phone. If several contacts hold it, Iris names none.
   When you name a contact or Iris matches one, Iris uses the contact's location line if it can text. Otherwise it uses the default SMS line.
   A 422 can mean no number can text the contact, or (for a manager) that the contact's thread belongs to
   another location: tell the user, and do not retry. A staff member (MEMBER) texts only their own
