@@ -2525,7 +2525,7 @@
     },
     "/api/v1/contacts/{contactId}": {
       "get": {
-        "description": "The contact with its pipeline stage, tags, custom fields, relationships, number of notes and location ids.\nThe relationships map holds target ids by catalog field key. Contact targets resolve through merges.\nA MEMBER, and a MANAGER without the contacts power, get its identity, `no_way_to_contact`, archive date and owner.\nA MEMBER at the own-records level gets only the clients of their own appointments (404 otherwise).\nexternal_sync keeps token-loss outages as disconnected with their last sync time. Retired bindings are omitted.",
+        "description": "The contact with its pipeline stage, tags, custom fields, relationships, number of notes and location ids.\nThe relationships map holds target ids by catalog field key. Contact targets resolve through merges.\nA contact never lists itself: a target merged into this contact is left out.\nA MEMBER, and a MANAGER without the contacts power, get its identity, `no_way_to_contact`, archive date and owner.\nA MEMBER at the own-records level gets only the clients of their own appointments (404 otherwise).\nexternal_sync keeps token-loss outages as disconnected with their last sync time. Retired bindings are omitted.",
         "operationId": "contacts_get",
         "parameters": [
           {

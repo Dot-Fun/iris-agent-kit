@@ -906,7 +906,7 @@ It may book a new client: any contact at its locations whose id it has.
 2. Otherwise call `contacts_search` with `q` (part of a name, email or phone).
    To find contacts where `identity_unknown` is true and no email is on file, add `no_way_to_contact=true`. An unknown caller can be in this list. Each contact carries `no_way_to_contact`. A credential that cannot see `contact.endpoints` gets null for it, and the filter answers 422 `field_not_searchable`.
 3. If more than one contact matches, show the user the candidates (name, email, phone) and ask.
-4. Call `contacts_get` with the `contactId` for the full record: stage, tags, custom fields and `relationships {key: [ids]}`. Contact targets resolve through merges. A
+4. Call `contacts_get` with the `contactId` for the full record: stage, tags, custom fields and `relationships {key: [ids]}`. Contact targets resolve through merges, and a contact never lists itself. A
    MEMBER, and a MANAGER without the contacts power, get only `id`, `name`, `email`, `phone` and `no_way_to_contact`,
    from both `contacts_search` and `contacts_get`. Contact responses may also include `external_sync`
    entries with each provider's status and last sync time; they never include provider ids.
