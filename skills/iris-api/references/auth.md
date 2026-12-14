@@ -58,6 +58,9 @@ parameter, no cookie, no body field.
   (IRIS-7240): 365 days after creation unless its creator chose 1 to 730 days. A personal key or OAuth
   token also gets it while the person's agent access is off. Ask the user to check My agent
   access, and for a new key only if the page does not say access is off.
+- **402** `trial_ended`: the key is live, but the free trial of the business ended and it has no plan.
+  Every call but `me_get` gets it, reads too. Nothing ran. Do not retry. Tell the user an owner must
+  pick a plan in Iris. The same key works again once the business has a plan.
 - **403** `insufficient_scope`: the key is live but lacks the scope named in `required`. The
   user creates a new key with the scope under My agent access, or under Organization > API keys.
 - **403** `insufficient_role`: the person behind the credential is a MEMBER, and members cannot
