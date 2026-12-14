@@ -25471,7 +25471,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
+            "description": "`agent_still_building`: the Front desk agent is still being made. Nothing changed. Retry the same request when `agents_get` shows it `active`, with `expected_updated_at` set to the `updated_at` that `agents_get` returned when the request sends one. A 404 from `agents_get` means the build failed and Iris removed the agent: tell the user to start again from Connect phone line. Still `provisioning` after 15 minutes: stop and tell the user.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -25746,7 +25746,7 @@
             }
           },
           "409": {
-            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.",
+            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.\n\n`agent_still_building`: the Front desk agent is still being made. Nothing changed. Retry the same request when `agents_get` shows it `active`, with `expected_updated_at` set to the `updated_at` that `agents_get` returned when the request sends one. A 404 from `agents_get` means the build failed and Iris removed the agent: tell the user to start again from Connect phone line. Still `provisioning` after 15 minutes: stop and tell the user.",
             "content": {
               "application/json": {
                 "schema": {
@@ -26572,6 +26572,16 @@
               }
             }
           },
+          "409": {
+            "description": "`agent_still_building`: the Front desk agent is still being made. Nothing changed. Retry the same request when `agents_get` shows it `active`, with `expected_updated_at` set to the `updated_at` that `agents_get` returned when the request sends one. A 404 from `agents_get` means the build failed and Iris removed the agent: tell the user to start again from Connect phone line. Still `provisioning` after 15 minutes: stop and tell the user.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
           "429": {
             "description": "More than 600 requests in 60 seconds from this client address",
             "content": {
@@ -26641,7 +26651,7 @@
             }
           },
           "404": {
-            "description": "The organization has no industry set yet",
+            "description": "The organization was not found, for example because it was deleted",
             "content": {
               "application/json": {
                 "schema": {
@@ -26675,7 +26685,7 @@
         "x-member-access": "open"
       },
       "patch": {
-        "description": "Changes only the fields sent. The name cannot change here: the Context Engine owns it. An\ninvalid industry, website or timezone answers 400 and changes nothing.\nAfter onboarding, an industry that differs from the stored generation starts an automatic setup rebuild. Save again to retry if it could not start.\nSaving the same industry again retries a failed setup rebuild.",
+        "description": "Changes only the fields sent. The name cannot change here: the Context Engine owns it. An\ninvalid industry, website or timezone answers 400 and changes nothing. An empty industry sets the\nbusiness back to no industry, as `organization_get` shows it.\nAfter onboarding, an industry that differs from the stored generation starts an automatic setup rebuild. Save again to retry if it could not start.\nSaving the same industry again retries a failed setup rebuild.",
         "operationId": "organization_update",
         "parameters": [
           {
@@ -31633,7 +31643,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
+            "description": "`agent_still_building`: the Front desk agent is still being made. Nothing changed. Retry the same request when `agents_get` shows it `active`, with `expected_updated_at` set to the `updated_at` that `agents_get` returned when the request sends one. A 404 from `agents_get` means the build failed and Iris removed the agent: tell the user to start again from Connect phone line. Still `provisioning` after 15 minutes: stop and tell the user.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -31831,6 +31841,16 @@
               }
             }
           },
+          "409": {
+            "description": "`agent_still_building`: the Front desk agent is still being made. Nothing changed. Retry the same request when `agents_get` shows it `active`, with `expected_updated_at` set to the `updated_at` that `agents_get` returned when the request sends one. A 404 from `agents_get` means the build failed and Iris removed the agent: tell the user to start again from Connect phone line. Still `provisioning` after 15 minutes: stop and tell the user.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
           "429": {
             "description": "More than 600 requests in 60 seconds from this client address",
             "content": {
@@ -31920,6 +31940,16 @@
           },
           "404": {
             "description": "No such agent in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`agent_still_building`: the Front desk agent is still being made. Nothing changed. Retry the same request when `agents_get` shows it `active`, with `expected_updated_at` set to the `updated_at` that `agents_get` returned when the request sends one. A 404 from `agents_get` means the build failed and Iris removed the agent: tell the user to start again from Connect phone line. Still `provisioning` after 15 minutes: stop and tell the user.",
             "content": {
               "application/json": {
                 "schema": {
@@ -42868,7 +42898,7 @@
     },
     "/api/v1/phone-lines/{phoneLineId}/retry": {
       "post": {
-        "description": "A background job imports the line again. Only a `failed` line can be retried. The line is `pending` until the job ends.",
+        "description": "A background job imports the line again. The line is `pending` until the job ends.\nOnly a `failed` line can be retried, and not while a new Front desk agent is still being made.",
         "operationId": "phone_lines_retry",
         "parameters": [
           {
@@ -42893,7 +42923,7 @@
             }
           },
           "400": {
-            "description": "The line is not failed"
+            "description": "The line is not failed, or a new Front desk agent is still being made"
           },
           "401": {
             "description": "Missing, malformed, unknown, revoked or expired API key",
@@ -45142,7 +45172,7 @@
     },
     "/api/v1/assistant/note": {
       "delete": {
-        "description": "Deletes the note the Assistant keeps about you in this organization, with the copies rewind keeps\nof it. `deleted` is false when you had no note. It needs a person behind the credential, so an\norganization key gets 403 `no_acting_user`. An organization without the Assistant answers 404.",
+        "description": "Deletes the note the Assistant keeps about you in this organization, with the copies rewind keeps\nof it. `deleted` is false when you had no note. It needs a person behind the credential, so an\norganization key gets 403 `no_acting_user`.",
         "operationId": "assistant_delete_note",
         "parameters": [],
         "responses": {
@@ -45168,16 +45198,6 @@
           },
           "403": {
             "description": "`no_acting_user`: an organization key has no person\n\nThe key does not carry the `assistant:write` scope; `required` names it",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PublicApiErrorDto"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "The Assistant is not available for this organization",
             "content": {
               "application/json": {
                 "schema": {
@@ -80961,7 +80981,7 @@
           },
           "industry": {
             "type": "string",
-            "description": "A suggested industry or a typed one"
+            "description": "A suggested industry or a typed one, or an empty string until the owner sets one"
           },
           "website_url": {
             "type": "string",
@@ -81003,8 +81023,8 @@
         "properties": {
           "industry": {
             "type": "string",
-            "minLength": 2,
-            "maxLength": 100
+            "maxLength": 100,
+            "description": "A suggested industry or a typed one. An empty string sets the business back to no industry."
           },
           "website_url": {
             "type": "string",

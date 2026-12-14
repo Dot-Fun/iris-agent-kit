@@ -5115,7 +5115,7 @@ Turn agent access off or on for admins, managers or members
 Change the organization’s industry, website or timezone
 
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
-- `industry` (body, string)
+- `industry` (body, string): A suggested industry or a typed one. An empty string sets the business back to no industry.
 - `website_url` (body, string): An http or https URL. An empty string clears it.
 - `timezone` (body, string): IANA timezone, such as America/Chicago
 

@@ -707,6 +707,7 @@ Branch on `statusCode` and `error`. Never branch on the text of `message`.
 | 409        | `sequence_not_paused`                                                                               | `sequences_resume` on a sequence that is not paused. Nothing changed. Read its `status`.                                                                                                                                                      |
 | 409        | `contact_not_at_location`                                                                           | The sequence runs for one location and the contact is not there. Do not retry. Tell the user.                                                                                                                                                 |
 | 409 | `sms_not_permitted` | Read `reason`, `step` and `alternatives`. `do_not_contact` means the switch is on for the named contact or for another holder of the number. `communication_blocked` is a refusal without a more specific reason. Alternative endpoints follow the caller’s field access. |
+| 409 | `agent_still_building` | A new Front desk agent is still being made. Nothing changed. Call `agents_get` until it reads `active`, then send the same request again, with `expected_updated_at` set to the `updated_at` it returned when the request sends one. A 404 means the build failed and Iris removed the agent. After 15 minutes still `provisioning`, stop and tell the user. |
 | 409        | `stale_revision`                                                                                    | The record changed after the `expected_updated_at` you sent. Nothing changed. Read it again, then decide.                                                                                                                                     |
 | 409 | `contact_forgotten` | A contact forget prevents this write or replay. A new `contacts_add_note` or `contacts_update_affiliation` call also answers it after Iris permanently deleted the contact: stop that call. A fresh activity call needs contacts:write and contact.edit on the requested contact. For a physically absent contact, every key that reaches the record check gets 404 before receipt lookup, even on retry. After a successful scoped contact read, the writer answers 409 contact_forgotten for the ledger entry for the requested ID or a family entry whose member was archived at or before its forget time. A qualifying forget can land between that read and the insert. Without a qualifying entry, a merged-away source gets 404. A live survivor can still accept an activity. If deletion lands after the guard but before the scoped read, only whole-organization reach permits a 409 for a matching local ledger entry. A limited caller who misses the scoped read gets 404. An account or membership refusal can precede the insert. For a retry, reuse the original idempotency_key with the same credential and request details. After guard admission, receipt replay skips the scoped contact read. The fingerprint covers request details and the credential's identity and access, including role, powers, location limits, group grants, own-records setting and key limits. Reusing a stored key with a different fingerprint returns 409 idempotency_key_reused before the forget check. A matching completed receipt returns the stored activity while valid. If Iris later forgets a named contact, replay of that completed call returns 409 contact_forgotten. A fresh keyed refusal with 409 contact_forgotten leaves an unknown receipt. The same key with a matching fingerprint returns 409 idempotency_outcome_unknown while that receipt is valid and the guard admits the retry. Under the same conditions as the original refusal, a new key returns 409 contact_forgotten again. Do not retry contact_forgotten. |
 | 409        | `deposit_set_changed`                                                                               | A linked deposit changed while an invoice was issuing. Retry the same request with the same idempotency key.                                                                        |
@@ -1411,9 +1412,15 @@ start it again after a change. Do not use `sequences_pause` on a broadcast: it a
    answers 404.
 2. Call `agents_get` and keep its `updated_at`.
 3. Call `agents_update` with only the fields to change and `expected_updated_at`. A 409
-   `stale_revision` means someone changed it since: read it again and ask the user. The change
-   edits the draft, and `status` reads `updating` until the voice agent catches up. Callers still
-   hear the live version.
+   `stale_revision` means someone changed it since: read it again and ask the user. A 409
+   `agent_still_building` is not a stale revision: a new Front desk agent is still being made and
+   nothing changed. Call `agents_get` until `status` reads `active`, then send the same request
+   again with `expected_updated_at` set to the `updated_at` that `agents_get` returned: the build
+   changed it. A 404 from `agents_get` means the build failed and Iris removed the agent: tell the
+   user to start again from Connect phone line. If it still reads `provisioning` after 15
+   minutes, stop and tell the user. The same 409 can answer `agents_rollback` and `agents_create_subagent` under it. The
+   change edits the draft, and `status` reads `updating` until the voice agent catches up. Callers
+   still hear the live version.
 4. Call `agents_get_staging_diff` and show the user `changed_fields`.
 5. Ask the user, then call `agents_go_live`. Publish the orchestrator before a subagent. Going
    live cannot be undone. To undo it, call `agents_list_versions` and `agents_rollback` to the
@@ -1435,9 +1442,11 @@ user, and do not retry.
 
 ### 16. Update the organization settings
 
-1. Call `organization_get` and keep its `updated_at`.
+1. Call `organization_get` and keep its `updated_at`. An empty `industry` means the owner has not
+   set one yet.
 2. Call `organization_update` with only the fields to change (`industry`, `website_url`,
-   `timezone`) and `expected_updated_at`. An empty `website_url` clears it. The name cannot
+   `timezone`) and `expected_updated_at`. An empty `website_url` clears it, and an empty
+   `industry` sets the business back to no industry. The name cannot
    change here: tell the user to change it in the Context Engine. After an industry change,
    setup is rebuilt: new fields are enabled, unchanged empty generated fields are disabled,
    and untouched scenarios are replaced.
@@ -1581,7 +1590,13 @@ Every business note operation needs an owner or admin. A MEMBER or MANAGER gets 
 
 1. Find the agent with `agents_list`.
 2. Call `knowledge_base_create` with `name`, `type` and an `idempotency_key`. Send `text` for a
-   `text` document or `url` for a public web page. To add a file, send its text.
+   `text` document or `url` for a public web page. To add a file, send its text. A 409
+   `agent_still_building`, here, on `knowledge_base_delete` or on
+   `knowledge_base_generate_suggestions`, means a new Front desk agent is still
+   being made and nothing changed: call `agents_get` until it reads `active`, then send the same
+   request again with the same `idempotency_key`. A 404 from `agents_get` means the build failed
+   and Iris removed the agent: tell the user to start again from Connect phone line. If it still
+   reads `provisioning` after 15 minutes, stop and tell the user.
 3. A background job sends the document to the agent. Call `knowledge_base_list` until its
    `status` is `active` or `failed`. `last_error` says why a document failed.
 4. Ask the user before `knowledge_base_delete`. A deleted document cannot be restored.
