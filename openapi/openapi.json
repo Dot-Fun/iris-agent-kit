@@ -50104,6 +50104,127 @@
         "x-member-access": "deny"
       }
     },
+    "/api/v1/crm-imports/jobs/{jobId}/contacts": {
+      "get": {
+        "description": "The contact ids one file import wrote, by contact id, with `created` true when the import made the contact\nand false when it changed a contact Iris held. File imports (`provider: \"file\"`) only. Contacts merged away\nare not listed, nor contacts outside the credential’s reach. To clean up after an import, use the normal\ncontact operations on these ids. Send `next_cursor` as `cursor` for the next page. A person needs the import\nright, and a member reads only imports they started.",
+        "operationId": "crm_imports_list_contacts",
+        "parameters": [
+          {
+            "name": "jobId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "The `next_cursor` of the page before. Leave out for the first page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicCrmImportContactListDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A `cursor` that is not a `next_cursor` of this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The person cannot import contacts, or the import is at a location outside theirs.\n\nThe key does not carry the `crm_imports:read` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such CRM import job in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "List the contacts one file import created or changed",
+        "tags": [
+          "CRM imports",
+          "Public API"
+        ],
+        "x-iris-scope": "crm_imports:read",
+        "x-member-access": "scoped"
+      }
+    },
     "/api/v1/crm-imports/jobs/{jobId}/pause": {
       "post": {
         "description": "Stops a `queued` or `running` external-provider import after the page it is on, and keeps its place.\nContacts it wrote stay. Read `crm_imports_get` first for the status. `crm_imports_resume` goes on from the\nsame place. File-upload jobs (`provider: \"file\"`) answer 400.",
@@ -50921,6 +51042,984 @@
           }
         },
         "x-iris-scope": "crm_imports:write",
+        "x-member-access": "deny"
+      }
+    },
+    "/api/v1/crm-imports/lists": {
+      "post": {
+        "description": "Sends the whole list once, one object per contact keyed by Iris field keys, and starts a dry run that\nwrites no contact. A custom field must exist first (`crm_fields_list`). Poll `crm_imports_get_list` until\nthe status is `completed`, then read `crm_imports_list_rows`. Send the same list again and its matched\nrows come back `unchanged`. Over MCP the whole call must fit in 2 MB: send a larger list over REST,\n`POST /api/v1/crm-imports/lists`, which takes up to 50 MB.",
+        "operationId": "crm_imports_send_list",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicCrmImportListSendDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicCrmImportListDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An unknown key at any depth of the body, which the message names, or a value that is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not carry the `crm_imports:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `contacts` power, at their locations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The list is larger than 50 MB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Send a contact list to check before it is imported",
+        "tags": [
+          "CRM imports",
+          "Public API"
+        ],
+        "x-iris-changes": [
+          "crm_imports"
+        ],
+        "x-iris-confirm": true,
+        "x-iris-idempotent": true,
+        "x-iris-reverse": "nothing",
+        "x-iris-scope": "crm_imports:write",
+        "x-manager-power": "contacts",
+        "x-member-access": "deny"
+      }
+    },
+    "/api/v1/crm-imports/lists/{jobId}": {
+      "get": {
+        "description": "The list job: `status`, `mode` (`dry_run` before the load, `full` after), the dry run counts and, after\nthe load, the counts of created, updated, unchanged, skipped and failed rows.",
+        "operationId": "crm_imports_get_list",
+        "parameters": [
+          {
+            "name": "jobId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicCrmImportListDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not carry the `crm_imports:read` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `contacts` power, at their locations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such AI list in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Get one sent contact list",
+        "tags": [
+          "CRM imports",
+          "Public API"
+        ],
+        "x-iris-scope": "crm_imports:read",
+        "x-manager-power": "contacts",
+        "x-member-access": "deny"
+      }
+    },
+    "/api/v1/crm-imports/lists/{jobId}/rows": {
+      "get": {
+        "description": "Each row’s dry run `outcome` (`new`, `match`, `need_a_look`, `will_skip`) with its `reason`, the person it\nmatched and the columns that differ, and its `result` after the load (`created`, `updated`, `unchanged`,\n`skipped`, `failed`, or `pending` before). Page with `limit` and `offset`.",
+        "operationId": "crm_imports_list_rows",
+        "parameters": [
+          {
+            "name": "jobId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "outcome",
+            "required": false,
+            "in": "query",
+            "description": "Only the rows the dry run sorted so",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "new",
+                "match",
+                "need_a_look",
+                "will_skip"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 0,
+              "default": 0,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicCrmImportListRowsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not carry the `crm_imports:read` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `contacts` power, at their locations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such AI list in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "List the rows of a sent contact list with what happened to each",
+        "tags": [
+          "CRM imports",
+          "Public API"
+        ],
+        "x-iris-scope": "crm_imports:read",
+        "x-manager-power": "contacts",
+        "x-member-access": "deny"
+      }
+    },
+    "/api/v1/crm-imports/lists/{jobId}/matches": {
+      "post": {
+        "description": "A matched row merges into the person by default. Ask the owner first, then send `all` for every matched\nrow or `rows` for some. `merge: false` makes the row a new contact. `keep_phone`, `keep_email` and\n`keep_columns` say whose value wins where both hold one. Only a finished dry run takes answers.",
+        "operationId": "crm_imports_answer_matches",
+        "parameters": [
+          {
+            "name": "jobId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicCrmImportListMatchesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicCrmImportListMatchesSummaryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An unknown key at any depth of the body, which the message names, or a value that is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not carry the `crm_imports:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `contacts` power, at their locations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such AI list in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The list is not a finished dry run: it is still running, failed, or already loading or loaded.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Answer how matched rows of a sent list join the people they matched",
+        "tags": [
+          "CRM imports",
+          "Public API"
+        ],
+        "x-iris-changes": [
+          "crm_imports"
+        ],
+        "x-iris-confirm": true,
+        "x-iris-idempotent": true,
+        "x-iris-reverse": {
+          "irreversible": "The answers replace the earlier ones. Send crm_imports_answer_matches again with the earlier answers."
+        },
+        "x-iris-scope": "crm_imports:write",
+        "x-manager-power": "contacts",
+        "x-member-access": "deny"
+      }
+    },
+    "/api/v1/crm-imports/lists/{jobId}/load": {
+      "post": {
+        "description": "Loads a finished dry run: new rows make contacts and merged rows update the people they matched. Ask the\nowner first, and ask whether new contacts count as new leads (`treat_as_new_leads`, required). Poll\n`crm_imports_get_list` until the status is `completed`, then read each row’s `result` with\n`crm_imports_list_rows`.",
+        "operationId": "crm_imports_load_list",
+        "parameters": [
+          {
+            "name": "jobId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicCrmImportListLoadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicCrmImportListDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An unknown key at any depth of the body, which the message names, or a value that is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not carry the `crm_imports:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `contacts` power, at their locations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such AI list in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The list is not a finished dry run: it is still running, failed, or already loading or loaded.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The list has expired. Send it again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Import a checked contact list into Iris",
+        "tags": [
+          "CRM imports",
+          "Public API"
+        ],
+        "x-iris-changes": [
+          "crm_imports",
+          "contacts"
+        ],
+        "x-iris-confirm": true,
+        "x-iris-idempotent": true,
+        "x-iris-reverse": {
+          "irreversible": "The load writes contacts, and rewind cannot take them back. Until Iris starts to release its new leads, crm_imports_stop_list can stop the load and take back what it made."
+        },
+        "x-iris-scope": "crm_imports:write",
+        "x-manager-power": "contacts",
+        "x-member-access": "deny"
+      }
+    },
+    "/api/v1/crm-imports/lists/{jobId}/stop": {
+      "post": {
+        "description": "Stops a load that is queued or running, then takes back the contacts the load already made and the changes\nit made to people. Ask the owner first. `stop_requested_at` holds when the stop was asked. Poll\n`crm_imports_get_list` until the status is `failed`, which a stopped load ends in. A second stop answers the\nsame list.",
+        "operationId": "crm_imports_stop_list",
+        "parameters": [
+          {
+            "name": "jobId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicCrmImportListDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not carry the `crm_imports:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `contacts` power, at their locations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such AI list in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The list is not a queued or running load, or the load is already finishing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Stop a loading contact list and take back what it made",
+        "tags": [
+          "CRM imports",
+          "Public API"
+        ],
+        "x-iris-changes": [
+          "crm_imports",
+          "contacts"
+        ],
+        "x-iris-confirm": true,
+        "x-iris-reverse": {
+          "irreversible": "Rewind cannot take back a stop. Once the stop ends, crm_imports_retry_list loads the list again from the first row."
+        },
+        "x-iris-scope": "crm_imports:write",
+        "x-manager-power": "contacts",
+        "x-member-access": "deny"
+      }
+    },
+    "/api/v1/crm-imports/lists/{jobId}/retry": {
+      "post": {
+        "description": "A failed load that Iris took back, stopped or not, starts again from the first row. A load that failed after\nIris started to release its new leads continues from where it stopped, or tries only its failed rows again,\nand the rows that landed stay. When Iris did not finish taking a load back, a retry only finishes that, and the\nlist ends `failed` again. Ask the owner first. Poll `crm_imports_get_list` until the status is `completed` or\n`failed`, then read each row’s `result` with `crm_imports_list_rows`. Only a failed load can be retried.",
+        "operationId": "crm_imports_retry_list",
+        "parameters": [
+          {
+            "name": "jobId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicCrmImportListDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not carry the `crm_imports:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `contacts` power, at their locations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such AI list in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The list is not a failed load, it has no failed rows left to retry, or the caller now sees more people than the dry run checked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The list has expired. Send it again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Retry a contact list whose load failed",
+        "tags": [
+          "CRM imports",
+          "Public API"
+        ],
+        "x-iris-changes": [
+          "crm_imports",
+          "contacts"
+        ],
+        "x-iris-confirm": true,
+        "x-iris-reverse": {
+          "irreversible": "The retry writes contacts, and rewind cannot take them back. crm_imports_stop_list can stop a retry that starts again from the first row while it runs."
+        },
+        "x-iris-scope": "crm_imports:write",
+        "x-manager-power": "contacts",
+        "x-member-access": "deny"
+      }
+    },
+    "/api/v1/crm-imports/lists/{jobId}/discard": {
+      "post": {
+        "description": "Deletes the stored file of a list, and clears the names, emails and phones from its rows and their links to the\npeople they matched or landed in. Use it for a finished dry run the owner does not want or a failed load the\nowner will not retry. It writes no contact: the contacts a failed load left stay, but `counts.created` and\n`counts.updated` then read 0, and Iris drops the new-lead release it held back for those contacts. Each row\nkeeps its dry run outcome and reason. The list then reads `failed`, `discarded_at` holds the discard time, and\nthe list leaves Import history. A second discard answers the list with a new `discarded_at`. Ask the owner\nfirst. Iris refuses to discard a completed load, a load queued in mode `full`, a running list, and a load it is\nstill taking back.",
+        "operationId": "crm_imports_discard_list",
+        "parameters": [
+          {
+            "name": "jobId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicCrmImportListDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not carry the `crm_imports:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `contacts` power, at their locations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such AI list in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The list is a completed load, a load queued in mode `full`, a running list, or a load Iris is still taking back.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Discard a contact list that is not loading",
+        "tags": [
+          "CRM imports",
+          "Public API"
+        ],
+        "x-iris-changes": [
+          "crm_imports"
+        ],
+        "x-iris-confirm": true,
+        "x-iris-reverse": {
+          "irreversible": "Discard deletes the stored file of the list and clears the names, emails and phones from its rows. Send the list again to check it anew."
+        },
+        "x-iris-scope": "crm_imports:write",
+        "x-manager-power": "contacts",
         "x-member-access": "deny"
       }
     },
@@ -96045,6 +97144,45 @@
           "provider"
         ]
       },
+      "PublicCrmImportContactDto": {
+        "type": "object",
+        "properties": {
+          "contact_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created": {
+            "type": "boolean",
+            "description": "True when the import made the contact, false when it changed a contact Iris held"
+          }
+        },
+        "required": [
+          "contact_id",
+          "created"
+        ]
+      },
+      "PublicCrmImportContactListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "By contact id",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicCrmImportContactDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Send it as `cursor` for the next page. Null on the last. A page can hold fewer items than `limit`, or none, and still carry a cursor.",
+            "x-iris-untrusted-text": false
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
       "PublicCrmImportReviewRecordDto": {
         "type": "object",
         "properties": {
@@ -96311,6 +97449,554 @@
         },
         "required": [
           "merge_policy"
+        ]
+      },
+      "PublicCrmImportListRowDto": {
+        "type": "object",
+        "properties": {
+          "display_name": {
+            "type": "string",
+            "maxLength": 10000,
+            "description": "The person’s full name"
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 10000,
+            "description": "The main email"
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 10000,
+            "description": "The main phone in E.164 form, such as +15125550143. A number with no + gets a country only by the business’s country setting."
+          },
+          "phone_secondary": {
+            "type": "string",
+            "maxLength": 10000,
+            "description": "A second phone, saved beside the main one"
+          },
+          "email_fallbacks": {
+            "maxItems": 20,
+            "description": "Other emails to try, in order, when `email` cannot be used",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "phone_fallbacks": {
+            "maxItems": 20,
+            "description": "Other phones to try, in order, when `phone` cannot be used",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 10000,
+            "description": "The address as one line of text"
+          },
+          "tags": {
+            "description": "Tag names. A name holds no comma.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 10000,
+            "description": "A note to add to the person once"
+          },
+          "note_date": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "The date of the note, as the list writes it"
+          },
+          "opted_out": {
+            "type": "boolean",
+            "description": "True when the person asked not to be contacted on any channel"
+          },
+          "field_values": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Values keyed by the key of a field Iris already has (`crm_fields_list`). Make a missing field first with the field operations."
+          }
+        }
+      },
+      "PublicCrmImportListSendDto": {
+        "type": "object",
+        "properties": {
+          "idempotency_key": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`."
+          },
+          "location_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The location the contacts belong to (`locations_list`)"
+          },
+          "rows": {
+            "minItems": 1,
+            "maxItems": 50000,
+            "description": "The contacts, one object each, keyed by Iris field keys. Send the whole list in one call.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicCrmImportListRowDto"
+            }
+          }
+        },
+        "required": [
+          "location_id",
+          "rows"
+        ]
+      },
+      "PublicCrmImportListDryRunDto": {
+        "type": "object",
+        "properties": {
+          "new": {
+            "type": "number",
+            "description": "Rows that will make a new contact"
+          },
+          "match": {
+            "type": "number",
+            "description": "Rows that matched a person in Iris"
+          },
+          "need_a_look": {
+            "type": "number",
+            "description": "Rows that will make a new contact but hold a value Iris could not read"
+          },
+          "will_skip": {
+            "type": "number",
+            "description": "Rows the load will not try, each with a reason"
+          },
+          "unchanged": {
+            "type": "number",
+            "description": "Matched rows that hold nothing new for the person. Part of `match`."
+          }
+        },
+        "required": [
+          "new",
+          "match",
+          "need_a_look",
+          "will_skip",
+          "unchanged"
+        ]
+      },
+      "PublicCrmImportListCountsDto": {
+        "type": "object",
+        "properties": {
+          "created": {
+            "type": "number",
+            "description": "Rows that made a new contact"
+          },
+          "updated": {
+            "type": "number",
+            "description": "Rows that landed in a person Iris already had"
+          },
+          "unchanged": {
+            "type": "number",
+            "description": "Matched rows the load left alone, as they held nothing new"
+          },
+          "skipped": {
+            "type": "number",
+            "description": "Rows that did not land, each with a reason"
+          },
+          "failed": {
+            "type": "number",
+            "description": "Rows that failed, each with a reason"
+          }
+        },
+        "required": [
+          "created",
+          "updated",
+          "unchanged",
+          "skipped",
+          "failed"
+        ]
+      },
+      "PublicCrmImportListDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "ai"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "paused",
+              "failed",
+              "completed"
+            ],
+            "description": "`queued` or `running` while Iris works, then `completed` or `failed`"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "full",
+              "retry_failed",
+              "dry_run"
+            ],
+            "description": "`dry_run` until `crm_imports_load_list`, then `full`. Nothing is written in a dry run."
+          },
+          "location_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "total_rows": {
+            "type": "number",
+            "nullable": true
+          },
+          "dry_run": {
+            "$ref": "#/components/schemas/PublicCrmImportListDryRunDto"
+          },
+          "counts": {
+            "description": "Zeros until the load",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicCrmImportListCountsDto"
+              }
+            ]
+          },
+          "last_error": {
+            "type": "string",
+            "nullable": true,
+            "x-iris-untrusted-text": "activity_text"
+          },
+          "stop_requested_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When `crm_imports_stop_list` asked the load to stop, or null"
+          },
+          "discarded_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When `crm_imports_discard_list` discarded the list, or null"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "status",
+          "mode",
+          "location_id",
+          "total_rows",
+          "dry_run",
+          "counts",
+          "last_error",
+          "stop_requested_at",
+          "discarded_at",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "PublicCrmImportListWarningDto": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "description": "The key of the value",
+            "x-iris-untrusted-text": false
+          },
+          "value": {
+            "type": "string",
+            "description": "The value Iris could not use, or empty",
+            "x-iris-untrusted-text": "activity_text"
+          },
+          "reason": {
+            "type": "string",
+            "x-iris-untrusted-text": "activity_text"
+          }
+        },
+        "required": [
+          "field",
+          "value",
+          "reason"
+        ]
+      },
+      "PublicCrmImportListRowResultDto": {
+        "type": "object",
+        "properties": {
+          "row_index": {
+            "type": "number",
+            "description": "The row’s place in the list sent, from 0"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "new",
+              "match",
+              "need_a_look",
+              "will_skip"
+            ]
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "created",
+              "updated",
+              "unchanged",
+              "skipped",
+              "failed"
+            ],
+            "description": "`pending` until the load reaches the row"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why, in plain words. It can quote the list or name the matched person.",
+            "x-iris-untrusted-text": "activity_text"
+          },
+          "contact_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The contact the row landed in, or the person it matched"
+          },
+          "merge": {
+            "type": "boolean",
+            "description": "True when a matched row will be merged into the person"
+          },
+          "differs": {
+            "description": "Columns where the row and the matched person hold different values",
+            "x-iris-untrusted-text": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicCrmImportListWarningDto"
+            }
+          }
+        },
+        "required": [
+          "row_index",
+          "outcome",
+          "result",
+          "reason",
+          "contact_id",
+          "merge",
+          "differs",
+          "warnings"
+        ]
+      },
+      "PublicCrmImportListRowsDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicCrmImportListRowResultDto"
+            }
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ]
+      },
+      "PublicCrmImportListMatchesAllDto": {
+        "type": "object",
+        "properties": {
+          "merge": {
+            "type": "boolean",
+            "description": "Merge every matched row into the person it matched (true), or not (false)"
+          },
+          "keep_phone": {
+            "type": "string",
+            "enum": [
+              "iris",
+              "file"
+            ],
+            "description": "When the phones differ: keep the phone Iris has (`iris`) or take the list’s (`file`)"
+          },
+          "keep_email": {
+            "type": "string",
+            "enum": [
+              "iris",
+              "file"
+            ],
+            "description": "When the emails differ: keep the email Iris has (`iris`) or take the list’s (`file`)"
+          },
+          "keep_columns": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "iris",
+                "file"
+              ]
+            },
+            "description": "For each other column that differs, keyed as in a row’s `differs` (display_name, address, phone_secondary, field_values.<key>): `iris` or `file`"
+          }
+        }
+      },
+      "PublicCrmImportListMatchRowDto": {
+        "type": "object",
+        "properties": {
+          "row_index": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2147483647,
+            "description": "The `row_index` of a matched row"
+          },
+          "merge": {
+            "type": "boolean",
+            "description": "Merge this row into the person it matched (true), or not (false)"
+          },
+          "keep_phone": {
+            "type": "string",
+            "enum": [
+              "iris",
+              "file"
+            ]
+          },
+          "keep_email": {
+            "type": "string",
+            "enum": [
+              "iris",
+              "file"
+            ]
+          }
+        },
+        "required": [
+          "row_index"
+        ]
+      },
+      "PublicCrmImportListMatchesDto": {
+        "type": "object",
+        "properties": {
+          "idempotency_key": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`."
+          },
+          "all": {
+            "description": "One answer for every matched row",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicCrmImportListMatchesAllDto"
+              }
+            ]
+          },
+          "rows": {
+            "maxItems": 500,
+            "description": "Answers for up to 500 matched rows",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicCrmImportListMatchRowDto"
+            }
+          }
+        }
+      },
+      "PublicCrmImportListColumnDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The column, as in a row’s `differs`",
+            "x-iris-untrusted-text": false
+          },
+          "label": {
+            "type": "string",
+            "description": "The column’s name, which can be a field label",
+            "x-iris-untrusted-text": "activity_text"
+          },
+          "count": {
+            "type": "number",
+            "description": "Merged rows where it differs"
+          },
+          "keep": {
+            "type": "string",
+            "enum": [
+              "iris",
+              "file"
+            ]
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "count"
+        ]
+      },
+      "PublicCrmImportListMatchesSummaryDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "description": "Matched rows"
+          },
+          "merged": {
+            "type": "number",
+            "description": "Matched rows that will be merged"
+          },
+          "phone_differs": {
+            "type": "number",
+            "nullable": true,
+            "description": "Merged rows whose phone differs"
+          },
+          "email_differs": {
+            "type": "number",
+            "nullable": true,
+            "description": "Merged rows whose email differs"
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicCrmImportListColumnDto"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "merged",
+          "phone_differs",
+          "email_differs"
+        ]
+      },
+      "PublicCrmImportListLoadDto": {
+        "type": "object",
+        "properties": {
+          "idempotency_key": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`."
+          },
+          "treat_as_new_leads": {
+            "type": "boolean",
+            "description": "True: each new contact Iris can reach counts as a new lead, and Lead created sequences start. Ask the owner. There is no default."
+          }
+        },
+        "required": [
+          "treat_as_new_leads"
         ]
       },
       "DiscoveryProgressV1Dto": {

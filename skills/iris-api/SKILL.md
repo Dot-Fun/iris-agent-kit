@@ -788,8 +788,8 @@ A key carries scopes, one read and one write per noun:
 | `context_engine:write` | write, remove and restore facts and their sharing, set the archetype, add, change and delete links, run and review suggested links, and capture and publish snapshots |
 | `context_access:read` | read what each AI agent can read and write |
 | `context_access:write` | grant or deny an agent access to facts, set its ceiling, pin it to a snapshot, and remove an add-on agent |
-| `crm_imports:read` | read the CRM import jobs, the records waiting for a review decision, and the import merge policy |
-| `crm_imports:write` | start, pause, resume and retry a CRM import, resolve its review items, and set its merge policy |
+| `crm_imports:read` | read the CRM import jobs, the records waiting for a review decision, the import merge policy, and a sent contact list with its rows |
+| `crm_imports:write` | start, pause, resume and retry a CRM import, resolve its review items, set its merge policy, and send, answer, load, stop, retry and discard a contact list |
 | `discovery:read` | read how much of the business the discovery interview knows |
 | `discovery:write` | run the discovery interview and store a fact about the business |
 | `marketing_agent:read` | read your own marketing agent sessions, with their questions, plans and results |
@@ -1810,16 +1810,47 @@ Every context access operation needs an owner or admin, and its own `context_acc
    as `expected_updated_at`.
 5. For a `failed` external-provider job, read `recent_errors`, then ask the user and call
    `crm_imports_retry_failed` to read the failed records again. File-upload jobs (`provider`
-   `"file"`) return 400 on generic pause, resume, and retry, and run through the dashboard
-   file-import flow.
+   `"file"`) return 400 on generic pause, resume, and retry. To import a file the owner gives
+   you, use recipe 34a.
 6. Call `crm_imports_list_review_items` for the records the import could not match, and
    `crm_imports_get_review_item` for one of them. Show the user the `record` and its
    `candidates`. Ask the user, then call `crm_imports_resolve_review_item` with `merge`
    and a `contact_id`, `create` or `dismiss`. A decision is final.
+7. To see what a file import wrote, call `crm_imports_list_contacts` with the job `id`. `created`
+   is true for a contact the import made. To clean up after an import, ask the user, then use the
+   contact operations on these ids, such as `contacts_archive`. No operation undoes an import.
 
-Only an owner or admin calls these, except `crm_imports_get_settings`, which any member reads. A
+Only an owner or admin calls these, except `crm_imports_get_settings`, which any member reads, and
+`crm_imports_list_contacts`, which follows the dashboard file import rules. A
 MEMBER or MANAGER gets 403 `insufficient_role`. An organization key gets 403 `no_acting_user` on
 `crm_imports_start` and `crm_imports_resolve_review_item`.
+
+### 34a. Import a contact list from a file
+
+Read `references/import.md` first. It says how to read the file, map its columns and talk to
+the owner.
+
+1. Read and profile the file. Call `crm_fields_list` and map each column to a field key.
+2. Ask the owner only what the data cannot decide: date order, phone country, new fields, and
+   which column means opted out. Make each new contact field with `fields_create` first.
+3. Call `crm_imports_send_list` once with `location_id`, every row in `rows`, and an
+   `idempotency_key`. It writes no contact. Over MCP the whole call must fit in 2 MB. Send a
+   larger list over REST, to `POST /api/v1/crm-imports/lists`, which takes up to 50 MB.
+4. Call `crm_imports_get_list` until `status` is `completed`. Read `dry_run`.
+5. Call `crm_imports_list_rows` with `outcome: match` and show the owner the people the rows
+   matched. Ask the owner, then call `crm_imports_answer_matches`.
+6. Ask the owner whether new contacts count as new leads. Then call `crm_imports_load_list` with
+   `treat_as_new_leads`.
+7. Call `crm_imports_get_list` until `status` is `completed` or `failed`. Read each row's `result`
+   with `crm_imports_list_rows` and tell the owner the `counts`, with the reasons for skipped and
+   failed rows.
+8. To stop a running load, ask the owner, then call `crm_imports_stop_list`. Iris takes back what
+   the load made. To retry a failed load, ask the owner, then call `crm_imports_retry_list`. To
+   discard a list that was not loaded, or a failed load the owner will not retry, ask the owner,
+   then call `crm_imports_discard_list`. The contacts a failed load left stay.
+
+An owner, an admin, or a manager with the contacts power at their own locations calls these. An
+organization key gets 403 `no_acting_user` on every write of a list.
 
 ### 35. Run the discovery interview
 

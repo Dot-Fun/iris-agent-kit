@@ -2168,11 +2168,46 @@ Set the pipeline stage field and the stages a call outcome moves a contact to
 
 ## CRM imports
 
+### crm_imports_answer_matches
+
+`POST /api/v1/crm-imports/lists/{jobId}/matches`. Scope: `crm_imports:write`. Member: `deny`. Manager power: `contacts`. Confirm: required. Changes: `crm_imports`. Idempotent: send `idempotency_key`.
+
+Answer how matched rows of a sent list join the people they matched
+
+- `jobId` (path, string uuid, required)
+- `idempotency_key` (body, string): Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`.
+- `all` (body, PublicCrmImportListMatchesAllDto): One answer for every matched row
+  - `merge` (body, boolean): Merge every matched row into the person it matched (true), or not (false)
+  - `keep_phone` (body, string, one of `iris`, `file`): When the phones differ: keep the phone Iris has (`iris`) or take the list’s (`file`)
+  - `keep_email` (body, string, one of `iris`, `file`): When the emails differ: keep the email Iris has (`iris`) or take the list’s (`file`)
+  - `keep_columns` (body, object): For each other column that differs, keyed as in a row’s `differs` (display_name, address, phone_secondary, field_values.<key>): `iris` or `file`
+- `rows` (body, array of PublicCrmImportListMatchRowDto): Answers for up to 500 matched rows
+  - `row_index` (body, number, required): The `row_index` of a matched row
+  - `merge` (body, boolean): Merge this row into the person it matched (true), or not (false)
+  - `keep_phone` (body, string, one of `iris`, `file`)
+  - `keep_email` (body, string, one of `iris`, `file`)
+
+### crm_imports_discard_list
+
+`POST /api/v1/crm-imports/lists/{jobId}/discard`. Scope: `crm_imports:write`. Member: `deny`. Manager power: `contacts`. Confirm: required. Changes: `crm_imports`.
+
+Discard a contact list that is not loading
+
+- `jobId` (path, string uuid, required)
+
 ### crm_imports_get
 
 `GET /api/v1/crm-imports/jobs/{jobId}`. Scope: `crm_imports:read`. Member: `deny`.
 
 Get one CRM import
+
+- `jobId` (path, string uuid, required)
+
+### crm_imports_get_list
+
+`GET /api/v1/crm-imports/lists/{jobId}`. Scope: `crm_imports:read`. Member: `deny`. Manager power: `contacts`.
+
+Get one sent contact list
 
 - `jobId` (path, string uuid, required)
 
@@ -2198,6 +2233,16 @@ List the organization’s CRM imports
 
 - `limit` (query, number)
 
+### crm_imports_list_contacts
+
+`GET /api/v1/crm-imports/jobs/{jobId}/contacts`. Scope: `crm_imports:read`. Member: `scoped`.
+
+List the contacts one file import created or changed
+
+- `jobId` (path, string uuid, required)
+- `cursor` (query, string): The `next_cursor` of the page before. Leave out for the first page.
+- `limit` (query, integer)
+
 ### crm_imports_list_review_items
 
 `GET /api/v1/crm-imports/review-items`. Scope: `crm_imports:read`. Member: `deny`.
@@ -2206,6 +2251,27 @@ List the imported records that wait for a review decision
 
 - `status` (query, string, one of `pending`, `merged`, `created`, `dismissed`, `all`): `all` lists the resolved items too
 - `limit` (query, number)
+
+### crm_imports_list_rows
+
+`GET /api/v1/crm-imports/lists/{jobId}/rows`. Scope: `crm_imports:read`. Member: `deny`. Manager power: `contacts`.
+
+List the rows of a sent contact list with what happened to each
+
+- `jobId` (path, string uuid, required)
+- `outcome` (query, string, one of `new`, `match`, `need_a_look`, `will_skip`): Only the rows the dry run sorted so
+- `limit` (query, number)
+- `offset` (query, number)
+
+### crm_imports_load_list
+
+`POST /api/v1/crm-imports/lists/{jobId}/load`. Scope: `crm_imports:write`. Member: `deny`. Manager power: `contacts`. Confirm: required. Changes: `crm_imports`, `contacts`. Idempotent: send `idempotency_key`.
+
+Import a checked contact list into Iris
+
+- `jobId` (path, string uuid, required)
+- `idempotency_key` (body, string): Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`.
+- `treat_as_new_leads` (body, boolean, required): True: each new contact Iris can reach counts as a new lead, and Lead created sequences start. Ask the owner. There is no default.
 
 ### crm_imports_pause
 
@@ -2242,6 +2308,36 @@ Retry the records a failed external CRM import could not import
 
 - `jobId` (path, string uuid, required)
 
+### crm_imports_retry_list
+
+`POST /api/v1/crm-imports/lists/{jobId}/retry`. Scope: `crm_imports:write`. Member: `deny`. Manager power: `contacts`. Confirm: required. Changes: `crm_imports`, `contacts`.
+
+Retry a contact list whose load failed
+
+- `jobId` (path, string uuid, required)
+
+### crm_imports_send_list
+
+`POST /api/v1/crm-imports/lists`. Scope: `crm_imports:write`. Member: `deny`. Manager power: `contacts`. Confirm: required. Changes: `crm_imports`. Idempotent: send `idempotency_key`.
+
+Send a contact list to check before it is imported
+
+- `idempotency_key` (body, string): Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`.
+- `location_id` (body, string uuid, required): The location the contacts belong to (`locations_list`)
+- `rows` (body, array of PublicCrmImportListRowDto, required): The contacts, one object each, keyed by Iris field keys. Send the whole list in one call.
+  - `display_name` (body, string): The person’s full name
+  - `email` (body, string): The main email
+  - `phone` (body, string): The main phone in E.164 form, such as +15125550143. A number with no + gets a country only by the business’s country setting.
+  - `phone_secondary` (body, string): A second phone, saved beside the main one
+  - `email_fallbacks` (body, array of string): Other emails to try, in order, when `email` cannot be used
+  - `phone_fallbacks` (body, array of string): Other phones to try, in order, when `phone` cannot be used
+  - `address` (body, string): The address as one line of text
+  - `tags` (body, array of string): Tag names. A name holds no comma.
+  - `notes` (body, string): A note to add to the person once
+  - `note_date` (body, string): The date of the note, as the list writes it
+  - `opted_out` (body, boolean): True when the person asked not to be contacted on any channel
+  - `field_values` (body, object): Values keyed by the key of a field Iris already has (`crm_fields_list`). Make a missing field first with the field operations.
+
 ### crm_imports_start
 
 `POST /api/v1/crm-imports/jobs`. Scope: `crm_imports:write`. Member: `deny`. Confirm: required. Changes: `crm_imports`, `contacts`. Idempotent: send `idempotency_key`.
@@ -2253,6 +2349,14 @@ Start a CRM import
 - `connection_id` (body, string uuid): The active connection to import through. It must be this organization’s, for the same provider.
 - `object_types` (body, array of string, one of `contacts`, `companies`, `deals`): The record kinds to import, in this order: contacts, companies, deals. Defaults to contacts.
 - `merge_policy` (body, string, one of `iris_wins`, `source_wins`, `newest_wins`): The merge policy of this import only. Defaults to the organization’s, from `crm_imports_get_settings`. `iris_wins` keeps what Iris holds and only fills blanks. `source_wins` takes the provider’s value. `newest_wins` takes it only when the provider’s record is newer than the contact. Email and phone are never overwritten.
+
+### crm_imports_stop_list
+
+`POST /api/v1/crm-imports/lists/{jobId}/stop`. Scope: `crm_imports:write`. Member: `deny`. Manager power: `contacts`. Confirm: required. Changes: `crm_imports`, `contacts`.
+
+Stop a loading contact list and take back what it made
+
+- `jobId` (path, string uuid, required)
 
 ### crm_imports_update_settings
 
