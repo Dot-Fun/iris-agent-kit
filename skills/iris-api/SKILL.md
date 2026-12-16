@@ -1289,6 +1289,10 @@ A MEMBER can transition and record minutes only for appointments whose primary s
    then email it. `contacts_upsert` confirms the email only when it creates the contact.
    `contacts_add_endpoint` and `contacts_update_endpoint` confirm one only with `is_primary: true`. Set an email
    only when a person gave it. Through `/api/v1/mcp` or an OAuth token, nothing is confirmed.
+   To confirm the email the contact already holds (after a merge, or one another writer stored),
+   call `contacts_confirm_email` with the email you read in `contacts_get`, once a person checked it.
+   A 409 `email_changed` means the contact holds another email now: read it again. Only an API key
+   confirms. Through `/api/v1/mcp` or an OAuth token the call answers 403 `api_key_required`.
    `contacts_add_endpoint` answers 400 for an email value with a quoted local part, a display name
    or a second address.
 3. Call `contacts_add_note` with what you learned. The note is stored with source `api` and, as its

@@ -1337,6 +1337,15 @@ Tag or move many contacts
 - `value` (body, string, required): For add_tag, a tag name. For set_location, an active location ID from locations_list.
 - `contact_ids` (body, array of string uuid, required)
 
+### contacts_confirm_email
+
+`POST /api/v1/contacts/{contactId}/email-confirmation`. Scope: `contacts:write`. Member: `deny`. Manager power: `contacts`. Changes: `contacts`.
+
+Confirm a contact email, unchanged, so the AI agents may email it
+
+- `contactId` (path, string uuid, required)
+- `email` (body, string, required): The email the caller read on the contact with `contacts_get`. Case and outer spaces do not matter. When the contact holds another email now, the call answers 409 `email_changed`.
+
 ### contacts_delete_note
 
 `DELETE /api/v1/contacts/{contactId}/notes/{noteId}`. Scope: `contacts:write`. Member: `action`. Action (`x-iris-action`): `contact.edit`. Confirm: required. Changes: `contacts`.

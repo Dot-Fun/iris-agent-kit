@@ -4459,6 +4459,134 @@
         "x-member-access": "deny"
       }
     },
+    "/api/v1/contacts/{contactId}/email-confirmation": {
+      "post": {
+        "description": "Confirms the contact's current primary email without changing it. The AI agents may then email it model-written text.\nSend the email you read with `contacts_get`. When the contact holds another email now, or none, the call answers 409 `email_changed` and writes nothing: read the contact again and ask the person.\nConfirm an email only when a person gave it or checked it. An email that is already confirmed stays as it is.\nOnly an API key confirms. A call with an OAuth token, or one made through `/api/v1/mcp`, answers 403 `api_key_required` and writes nothing.\nThe answer says `confirmed: false` when the contact phone changed during the call. Read the contact and call again.",
+        "operationId": "contacts_confirm_email",
+        "parameters": [
+          {
+            "name": "contactId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactConfirmEmailDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactEmailConfirmationDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`api_key_required`: an OAuth token or an `/api/v1/mcp` tool call never confirms an email. `field_not_editable`: the credential may not edit the contact endpoints\n\nThe key does not carry the `contacts:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `contacts` power, at their locations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such contact in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`email_changed`: the contact holds another email, or none, than the one sent. Nothing is written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Email confirmation is unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Confirm a contact email, unchanged, so the AI agents may email it",
+        "tags": [
+          "Contacts",
+          "Public API"
+        ],
+        "x-iris-changes": [
+          "contacts"
+        ],
+        "x-iris-reverse": {
+          "irreversible": "No call removes the confirmation. It lasts until the contact email changes."
+        },
+        "x-iris-scope": "contacts:write",
+        "x-manager-power": "contacts",
+        "x-member-access": "deny"
+      }
+    },
     "/api/v1/contacts/{contactId}/groups": {
       "get": {
         "description": "Lists reachable active contact groups containing the contact, with the membership label and primary account flag. Group membership grants no access.",
@@ -75227,6 +75355,43 @@
         },
         "required": [
           "on"
+        ]
+      },
+      "ContactConfirmEmailDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "The email the caller read on the contact with `contacts_get`. Case and outer spaces do not matter. When the contact holds another email now, the call answers 409 `email_changed`.",
+            "maxLength": 320
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "ContactEmailConfirmationDto": {
+        "type": "object",
+        "properties": {
+          "contact_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true,
+            "description": "The contact's current primary email",
+            "x-iris-untrusted-text": false
+          },
+          "confirmed": {
+            "type": "boolean",
+            "description": "Whether the AI agents may email model-written text to this email"
+          }
+        },
+        "required": [
+          "contact_id",
+          "email",
+          "confirmed"
         ]
       },
       "ContactCommunicationSetDto": {
