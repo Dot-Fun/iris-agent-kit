@@ -18631,7 +18631,7 @@
         "x-member-access": "deny"
       },
       "get": {
-        "description": "One group by id, archived or not. A group of another organization answers 404.\nIt includes every postal code, served location id, owner contact id and outgoing link of the group,\neach list in full and in a stable order. These grant no access.\nContact groups also include account fields with their sources, the staff owner ID, lifecycle stage key, tags,\nterritory, team and readable custom field values.\nFor a contact group, this operation returns 404 if the second scoped account read finds nothing or groups_read_territory_team reports group_out_of_reach.\n\nA member’s or manager’s credential reads the groups whose home location it reaches and the groups granted to it. An own-records member reads only the granted ones, and a location-limited key only those at a home location in the key. Territory groups follow `territories_list`: none of these credentials reads one. Any other group answers 404.",
+        "description": "One group by id, archived or not. A group of another organization answers 404.\nIt includes every postal code, served location id, owner contact id and outgoing link of the group,\neach list in full and in a stable order. These grant no access.\nContact groups also include account fields with their sources, the staff owner ID, lifecycle stage key, tags,\nterritory, team and readable custom field values, the keys of the fields hidden from the credential, and the\nnames of the records each readable relationship field points to.\nFor a contact group, this operation returns 404 if the second scoped account read finds nothing or groups_read_territory_team reports group_out_of_reach.\n\nA member’s or manager’s credential reads the groups whose home location it reaches and the groups granted to it. An own-records member reads only the granted ones, and a location-limited key only those at a home location in the key. Territory groups follow `territories_list`: none of these credentials reads one. Any other group answers 404.",
         "operationId": "groups_get",
         "parameters": [
           {
@@ -19131,7 +19131,7 @@
     },
     "/api/v1/groups/{groupId}/members": {
       "post": {
-        "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.",
+        "description": "A contact's first membership with no end date in an account that is not archived becomes the contact's primary account, when the contact has none. A membership with an end date, a membership in an archived account, and any staff membership is never made primary. The response has no primary flag, so read contacts_list_groups for it. Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.",
         "operationId": "groups_add_member",
         "parameters": [
           {
@@ -19240,7 +19240,7 @@
           "groups"
         ],
         "x-iris-reverse": {
-          "irreversible": "Membership history cannot be restored automatically. Add a new membership after checking current and renewal rows."
+          "irreversible": "Membership history cannot be restored automatically. Add a new membership after checking current and renewal rows. An add can make the membership the contact primary account. To undo that, call groups_update_member with primary false."
         },
         "x-iris-scope": "groups:write",
         "x-manager-power": "groups",
@@ -19609,7 +19609,7 @@
     },
     "/api/v1/groups/{groupId}/members/end": {
       "post": {
-        "description": "Ends the earliest current membership row only. Later renewal rows remain. A future row ended before its start is removed. Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.",
+        "description": "Ends the earliest current membership row only. Later renewal rows remain. A future row ended before its start is removed. If the ended row was the contact's primary account, the contact's next membership with no end date in an account that is not archived becomes primary at once. Iris picks an account the credential reaches first, then the older start date, then the lower account id. If none qualifies, the contact has no primary account until a later membership qualifies. Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.",
         "operationId": "groups_end_member",
         "parameters": [
           {
@@ -19719,7 +19719,7 @@
         ],
         "x-iris-confirm": true,
         "x-iris-reverse": {
-          "irreversible": "Membership history cannot be restored automatically. Add a new membership after checking current and renewal rows."
+          "irreversible": "Membership history cannot be restored automatically. Add a new membership after checking current and renewal rows. An end can move the primary account to another membership. To restore it, call groups_update_member with primary true on the old account."
         },
         "x-iris-scope": "groups:write",
         "x-manager-power": "groups",
@@ -33941,7 +33941,7 @@
     },
     "/api/v1/business-notes/fact-suggestions/{suggestionId}/accept": {
       "post": {
-        "description": "Writes the suggested values, and makes the record the anchor field names.\nSend `fields` to write other values for some of its `slot_id`s. `failed_slots` lists the values not written.",
+        "description": "Writes the suggested values, and makes the record the anchor field names.\nSend `fields` to write other values for some of its `slot_id`s. `failed_slots` lists the values not written.\nA value with the same text as a current fact gets that fact’s audience when it is stricter.",
         "operationId": "business_notes_accept_fact_suggestion",
         "parameters": [
           {
@@ -84412,6 +84412,40 @@
           "lifecycle_stage_id": {
             "type": "string",
             "nullable": true
+          },
+          "restricted_fields": {
+            "description": "Contact groups only: the account field keys hidden from this credential. Their values are left out or null.",
+            "x-iris-untrusted-text": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "relationship_targets": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "label": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "Null when the credential cannot reach the record, the offering is archived, or a staff member, location or other business profile record has no name. A contact, account or other record with no name shows its id, and an offering with no name shows Unnamed service."
+                  }
+                },
+                "required": [
+                  "id",
+                  "label"
+                ]
+              }
+            },
+            "description": "Contact groups only: by field key, the id and name of each record a relationship field points to. A field hidden from this credential is left out. Staff and contacts outside its locations, and contacts it cannot read, are left out. A contact is named when the credential may read it, and a linked group when the credential reaches it. Another linked record is named only when the credential may call the route for its kind: staff_list for staff, locations_get for a location and offerings_list for an offering. Only an organization-wide credential gets task and work record names, through tasks_list and work_records_list. A member’s credential gets none, because those lists limit it to the records it reaches. Any other linked record keeps its id with a null label. A credential that reads contact identity only gets contact fields and the fields of the kinds above that it may name, but no group fields.",
+            "x-iris-untrusted-text": "business_fact"
           },
           "postal_codes": {
             "description": "The postal codes a territory covers, by country code, then postal code",

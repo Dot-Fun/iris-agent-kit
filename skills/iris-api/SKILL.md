@@ -2104,7 +2104,14 @@ active plans. The pipeline column needs `work_records:read` and the `work_record
    under, and `type_label_id` names its label. It also returns postal codes, served location ids,
    owner contact IDs and outgoing links. Contact groups include standard fields with their sources, the staff owner ID and the lifecycle stage key.
    Read `territory`, `team`, `tags` and custom `field_values` on accounts. A null label means you cannot
-   reach the linked group. A `typed` assignment takes precedence over a `workflow` routing result. For a contact group, `groups_get` answers 404 if the second scoped account read finds nothing or `groups_read_territory_team` reports `group_out_of_reach`.
+   reach the linked group. `restricted_fields` lists the account field keys hidden from you. Do not
+   read a null value there as empty. `relationship_targets` gives the `id` and `label` of each linked
+   record you may see, by field key. A contact keeps its name when you may read it, and a linked
+   group when you reach it. Another linked record keeps its name only when you may call `staff_list` for staff, `locations_get` for a
+   location or `offerings_list` for an offering. Task and work record names need an
+   organization-wide credential that may call `tasks_list` for a task or `work_records_list` for a
+   work record. A null label is
+   a record outside your reach, an archived offering, or a staff member, location or other business profile record with no name. A contact, account or other record with no name shows its id, and an offering with no name shows `Unnamed service`. A linked id with no entry there is a record you cannot see or one that no longer exists. A `typed` assignment takes precedence over a `workflow` routing result. For a contact group, `groups_get` answers 404 if the second scoped account read finds nothing or `groups_read_territory_team` reports `group_out_of_reach`.
 4. Call `groups_list_members` for staff or contacts. A membership is current while `until` is null,
    or later than both now and `since`. `include_ended=true` adds the ended ones. A restricted contact has no name or
    role label. `reachable` shows whether the contact has a usable phone or email. It is null when the credential cannot view contact endpoints, and a credential that reads identity only counts only active primary endpoints. The group grants no access to that contact.
@@ -2746,7 +2753,7 @@ These four writes require `contacts:write`. A manager needs the contacts power a
 1. Read `group_type_labels_list` to choose the business name for the group type.
 2. Call `groups_create` with `type`, `label` and the home location where needed. Use `groups_update` to change its label, type label, home location or booking flag.
 3. Use `groups_move` with `parent_group_id`, or null for the top level. A cycle returns a client error.
-4. Use `groups_add_member` with `member_kind` and `member_id`. Use `groups_end_member` to end the earliest current row. A later renewal row remains.
+4. Use `groups_add_member` with `member_kind` and `member_id`. Use `groups_end_member` to end the earliest current row. A later renewal row remains. A contact's first membership with no `until` in an account that is not archived becomes the primary account when the contact has none. Ending the primary account makes the next such membership primary at once. With none, the contact has no primary account until a later one qualifies. Read `contacts_list_groups` for the flag.
 5. Replace complete lists with `groups_set_postal_codes`, `groups_set_serves`, `groups_set_links` and `groups_set_owners`. An empty list clears that relationship. Each replacement accepts at most 999 rows. Managers cannot replace team links while territory links exist.
 6. Use `groups_set_priority_order` with every id of the target group's type and home location, in order.
 7. Use `groups_archive` and `groups_restore` to retain or recover the group. An archive keeps its history.
@@ -2760,6 +2767,7 @@ For account records, use these operations.
 2. Send fields or a lifecycle stage key through `groups_update`. Pass the last `updated_at` as the `expected_updated_at` query parameter. Null clears a value.
 3. Assign a staff owner with `groups_set_owner` and up to 100 account IDs. Null clears the owner.
 4. Change a role label or mark a contact's primary account with `groups_update_member`.
+   `primary: false` clears the flag and promotes no other account.
    If an unreachable account holds this contact's primary flag on a current membership, `primary: true` returns 403 `group_out_of_reach`. Ask an owner, an admin, or a manager with the groups power who reaches both accounts.
 5. Check the result with `groups_get` or `contacts_list_groups`.
 
