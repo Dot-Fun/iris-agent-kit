@@ -6933,6 +6933,8 @@ Create a work record
 - `links` (body, array of WorkRecordLinkDto)
   - `record_kind` (body, string, required, one of `task`, `appointment`, `asset`, `document`)
   - `record_id` (body, string uuid, required)
+- `expected_close_date` (body, string date): The day the deal is expected to close, YYYY-MM-DD. null clears it.
+- `owner_id` (body, string uuid): The staff id of the owner, stored as the value of the work type’s owner field. null clears it. A type with no owner field answers 400 work_type_has_no_owner_field; an id that is not an active staff member answers 400 owner_not_staff.
 
 ### work_records_get
 
@@ -6970,6 +6972,9 @@ List work records with readiness and links
 - `location_id` (query, string uuid)
 - `ready_to_close` (query, boolean)
 - `include_archived` (query, boolean)
+- `owner` (query, string): Records whose owner is this staff member. `me` is the caller’s own staff person; a caller with none gets no records.
+- `q` (query, string): Title contains q, without regard to case. %, _ and \ match literally. Empty after trimming is ignored.
+- `sort` (query, string, one of `updated_at`, `-updated_at`, `created_at`, `-created_at`, `expected_close_date`, `-expected_close_date`): The order. `-` is descending. Ties break on id in the same direction. Records with no expected_close_date come last in both directions. A next_cursor works only with the sort it came from.
 
 ### work_records_list_attachments
 
@@ -7006,6 +7011,18 @@ Restore an archived work record
 - `workRecordId` (path, string uuid, required)
 - `expected_revision` (body, number, required)
 
+### work_records_summary
+
+`GET /api/v1/work-records/summary`. Scope: `work_records:read`. Member: `action`. Action (`x-iris-action`): `work_record.list`.
+
+Count the work records of one work type in each status
+
+- `work_type_id` (query, string uuid, required): The work type whose statuses are counted
+- `location_id` (query, string uuid)
+- `owner` (query, string): Count only records whose owner is this staff member. `me` is the caller’s own staff person.
+- `q` (query, string): Count only records whose title contains q, as the list filters.
+- `include_archived` (query, boolean)
+
 ### work_records_transition
 
 `POST /api/v1/work-records/{workRecordId}/transition`. Scope: `work_records:write`. Member: `scoped`. Action (`x-iris-action`): `work_record.transition`. Changes: `work_records`.
@@ -7041,6 +7058,8 @@ Update work record details
 - `location_id` (body, string uuid)
 - `customer_contact_id` (body, string uuid)
 - `customer_group_id` (body, string uuid)
+- `expected_close_date` (body, string date): The day the deal is expected to close, YYYY-MM-DD. null clears it.
+- `owner_id` (body, string uuid): The staff id of the owner, stored as the value of the work type’s owner field. null clears it. A type with no owner field answers 400 work_type_has_no_owner_field; an id that is not an active staff member answers 400 owner_not_staff.
 
 ## Work types
 
@@ -7064,7 +7083,7 @@ Create a work type from a template or full workflow
 - `description` (body, string)
 - `assignment_field_id` (body, string uuid)
 - `transition_rule` (body, string, one of `listed`, `any`)
-- `statuses` (body, array of object)
+- `statuses` (body, array of object): Each status is {key, label, category, is_initial?, win_chance?}. win_chance is the stage win chance, a whole percent from 0 to 100, or null to clear it. A status that already exists (matched by key) and omits win_chance keeps its stored value; a new status without it has none.
 - `transitions` (body, array of object)
 
 ### work_types_get
@@ -7099,7 +7118,7 @@ Replace a work type workflow
 
 - `workTypeId` (path, string uuid, required)
 - `expected_revision` (body, number, required)
-- `statuses` (body, array of object, required)
+- `statuses` (body, array of object, required): Each status is {key, label, category, is_initial?, win_chance?}. win_chance is the stage win chance, a whole percent from 0 to 100, or null to clear it. A status that already exists (matched by key) and omits win_chance keeps its stored value; a new status without it has none.
 - `transitions` (body, array of object, required)
 - `replacements` (body, object)
 - `allow_category_change` (body, boolean)

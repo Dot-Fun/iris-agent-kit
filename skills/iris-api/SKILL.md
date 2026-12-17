@@ -2919,6 +2919,33 @@ A person with the close right approves it in the approvals inbox.
 Approval rechecks the move and closes the job once.
 If the request is rejected or expires, nothing closes. The agent may ask again.
 
+### 60b. Work a deal board
+
+1. Call `work_types_get` for the `pipeline` type. Each status carries `win_chance`, a whole number from 0 to 100 or null.
+2. Call `work_records_summary` with `work_type_id` for the count of records in each status.
+   It accepts the same `location_id`, `owner`, `q` and `include_archived` filters as the list.
+3. Call `work_records_list` with `work_type_id` and `status_id` to page one column.
+   Pass `owner=me` for the caller's own deals, or a staff id. A caller with no staff record gets an empty page.
+   The page carries empty totals for an account read (`customer_group_id`) and for a contact read
+   (`customer_contact_id`) with `category=open`. A customer the caller cannot read still returns 404.
+   Pass `q` to search titles (1 to 200 characters). Sort keys are `updated_at`, `created_at` and
+   `expected_close_date`, with a leading `-` for descending order. The default is `-updated_at`.
+   Records with no close date come last in both directions. Pass `next_cursor` unchanged with the same filters and
+   sort. A cursor from another sort returns 400.
+4. Read `expected_close_date`, `owner`, `status_entered_at` and `can_close` on each record.
+   `can_close` is true for an owner, admin or manager, and for a member who owns the record. It describes the person
+   behind the credential. It is null for an organization key, which has no person, and write answers for such a key
+   leave it out. A machine close still needs the `work_record.close` action rule or files an approval (recipe 60a).
+5. Call `work_records_create` or `work_records_update` with `expected_close_date` (`YYYY-MM-DD` or null) and `owner_id`
+   (a staff id, or null to clear). Omit a key to keep its value.
+   A 400 `work_type_has_no_owner_field` means the type has no assignment field. A 400 `owner_not_staff` means the owner is not active staff.
+   A 403 `field_not_editable` means the caller may not edit the assignment field.
+   A member may change the owner only of a record they own, and only to someone who keeps the record in the member's
+   reach. Otherwise the write returns 403 `action_not_allowed` and changes nothing.
+6. A record may name both `customer_group_id` and `customer_contact_id`. When the contact is not a current member of that account, the write returns 400 `contact_not_in_account`.
+7. To set win chances, call `work_types_set_workflow` with `win_chance` on each status: a whole number from 0 to 100,
+   or null to clear it. A status that omits it keeps its stored value. Task types take no `win_chance`.
+
 ### 61. Manage work types
 
 1. Call `work_types_list` and `work_types_get` to find an active work type and read its workflow.

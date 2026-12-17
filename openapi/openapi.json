@@ -60248,7 +60248,7 @@
     },
     "/api/v1/work-records": {
       "get": {
-        "description": "Lists work records newest by updated_at. Filter by customer_contact_id or customer_group_id. customer_group_id adds totals across the matching records. include_child_groups adds the accounts below it that the reader reaches. Set category=open for work not started or in progress. For a contact, this includes totals across all matching pages: open_count, and open_minor with its currency. The value of a record is its newest eligible proposal. Money fields need proposals:read and a role that can view document figures, and are null otherwise. Use ready_to_close to find work with no open links.",
+        "description": "Lists work records newest by updated_at, or in the order of sort (updated_at, created_at or expected_close_date, - for descending). Filter by owner (me or a staff id), q (title contains, without regard to case), customer_contact_id or customer_group_id. Each row carries expected_close_date, owner {id, name}, status_entered_at and can_close (null for an organization key with no person). customer_group_id adds totals across the matching records. include_child_groups adds the accounts below it that the reader reaches. Set category=open for work not started or in progress. For a contact, this includes totals across all matching pages: open_count, and open_minor with its currency. The value of a record is its newest eligible proposal. Money fields need proposals:read and a role that can view document figures, and are null otherwise. Use ready_to_close to find work with no open links.",
         "operationId": "work_records_list",
         "parameters": [
           {
@@ -60359,6 +60359,44 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "owner",
+            "required": false,
+            "in": "query",
+            "description": "Records whose owner is this staff member. `me` is the caller’s own staff person; a caller with none gets no records.",
+            "schema": {
+              "pattern": "^(me|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Title contains q, without regard to case. %, _ and \\ match literally. Empty after trimming is ignored.",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "The order. `-` is descending. Ties break on id in the same direction. Records with no expected_close_date come last in both directions. A next_cursor works only with the sort it came from.",
+            "schema": {
+              "default": "-updated_at",
+              "type": "string",
+              "enum": [
+                "updated_at",
+                "-updated_at",
+                "created_at",
+                "-created_at",
+                "expected_close_date",
+                "-expected_close_date"
+              ]
+            }
           }
         ],
         "responses": {
@@ -60448,7 +60486,7 @@
         "x-member-access": "action"
       },
       "post": {
-        "description": "Creates an open work record of a work type and its initial status.",
+        "description": "Creates an open work record of a work type and its initial status. It may name a contact, an account, or an account and one contact who is a current member of it (else 400 contact_not_in_account). expected_close_date and owner_id set the deal close date and owner (400 work_type_has_no_owner_field, 400 owner_not_staff).",
         "operationId": "work_records_create",
         "parameters": [],
         "requestBody": {
@@ -60467,7 +60505,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WorkRecordDto"
+                  "$ref": "#/components/schemas/WorkRecordWriteDto"
                 }
               }
             }
@@ -60544,8 +60582,149 @@
         "x-member-access": "action"
       }
     },
+    "/api/v1/work-records/summary": {
+      "get": {
+        "description": "Answers every unarchived status of the work type in position order with its win_chance and the count of records the reader can read, 0 when empty. location_id, owner (me or a staff id), q and include_archived filter the counts as they filter work_records_list, and the reader’s location scope applies. Use it for pipeline board column totals.",
+        "operationId": "work_records_summary",
+        "parameters": [
+          {
+            "name": "work_type_id",
+            "required": true,
+            "in": "query",
+            "description": "The work type whose statuses are counted",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "location_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "owner",
+            "required": false,
+            "in": "query",
+            "description": "Count only records whose owner is this staff member. `me` is the caller’s own staff person.",
+            "schema": {
+              "pattern": "^(me|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Count only records whose title contains q, as the list filters.",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "include_archived",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkRecordsSummaryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid work_type_id or filter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `work_records:read` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The work type is not in the organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Count the work records of one work type in each status",
+        "tags": [
+          "Work records",
+          "Public API"
+        ],
+        "x-iris-action": "work_record.list",
+        "x-iris-scope": "work_records:read",
+        "x-member-access": "action"
+      }
+    },
     "/api/v1/work-records/{workRecordId}": {
       "get": {
+        "description": "Answers the record with expected_close_date, owner {id, name}, status_entered_at and can_close (null for an organization key with no person).",
         "operationId": "work_records_get",
         "parameters": [
           {
@@ -60635,6 +60814,7 @@
         "x-member-access": "action"
       },
       "patch": {
+        "description": "Updates the given keys. expected_close_date (YYYY-MM-DD) and owner_id (a staff id) set the deal close date and owner, and null clears each. A type with no owner field answers 400 work_type_has_no_owner_field, an id that is not an active staff member 400 owner_not_staff, and an account with a contact who is not a current member of it 400 contact_not_in_account. A change of expected_close_date adds a history row with expected_close_date_change.",
         "operationId": "work_records_update",
         "parameters": [
           {
@@ -60663,7 +60843,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WorkRecordDto"
+                  "$ref": "#/components/schemas/WorkRecordWriteDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
                 }
               }
             }
@@ -60781,7 +60971,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WorkRecordDto"
+                  "$ref": "#/components/schemas/WorkRecordWriteDto"
                 }
               }
             }
@@ -60908,7 +61098,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WorkRecordDto"
+                  "$ref": "#/components/schemas/WorkRecordWriteDto"
                 }
               }
             }
@@ -61025,7 +61215,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WorkRecordDto"
+                  "$ref": "#/components/schemas/WorkRecordWriteDto"
                 }
               }
             }
@@ -61142,7 +61332,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WorkRecordDto"
+                  "$ref": "#/components/schemas/WorkRecordWriteDto"
                 }
               }
             }
@@ -61259,7 +61449,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WorkRecordDto"
+                  "$ref": "#/components/schemas/WorkRecordWriteDto"
                 }
               }
             }
@@ -61348,7 +61538,7 @@
     },
     "/api/v1/work-records/{workRecordId}/history": {
       "get": {
-        "description": "Pass next_cursor unchanged. Non-numeric cursors and values outside the positive signed 64-bit range return 400.",
+        "description": "Pass next_cursor unchanged. Non-numeric cursors and values outside the positive signed 64-bit range return 400. A row whose changed_keys include expected_close_date carries expected_close_date_change {from, to}, unless forgetting the contact of the record removed the old and new values.",
         "operationId": "work_records_list_history",
         "parameters": [
           {
@@ -62210,6 +62400,7 @@
     },
     "/api/v1/work-types/{workTypeId}/workflow": {
       "put": {
+        "description": "Replaces the statuses and moves. Each status may carry win_chance (0 to 100, or null to clear it). A status that already exists (matched by key) and omits win_chance keeps its stored value.",
         "operationId": "work_types_set_workflow",
         "parameters": [
           {
@@ -101951,6 +102142,24 @@
           "record_kind"
         ]
       },
+      "WorkRecordOwnerDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The staff label, Unnamed team member when it has none",
+            "x-iris-untrusted-text": "business_fact"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
       "WorkRecordListItemDto": {
         "type": "object",
         "properties": {
@@ -101965,11 +102174,13 @@
             "$ref": "#/components/schemas/WorkRecordStatusSummaryDto"
           },
           "title": {
-            "type": "string"
+            "type": "string",
+            "x-iris-untrusted-text": "business_fact"
           },
           "description": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "x-iris-untrusted-text": "business_fact"
           },
           "location_id": {
             "type": "string",
@@ -101994,6 +102205,7 @@
           },
           "restricted_fields": {
             "description": "Field keys hidden from this reader.",
+            "x-iris-untrusted-text": false,
             "type": "array",
             "items": {
               "type": "string"
@@ -102026,6 +102238,32 @@
             "type": "string",
             "format": "date-time"
           },
+          "expected_close_date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "The day the deal is expected to close, YYYY-MM-DD"
+          },
+          "owner": {
+            "nullable": true,
+            "description": "The staff value of the work type’s owner field; null when the type has no owner field or none is set",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkRecordOwnerDto"
+              }
+            ]
+          },
+          "status_entered_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the record entered its current status: the newest status move into it, else created_at"
+          },
+          "can_close": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Whether the person behind the credential may close the record: OWNER, ADMIN, MANAGER, or a MEMBER who owns it. null for an organization key with no person, whose close follows machine close rules and may file an approval."
+          },
           "customer_group_label": {
             "type": "string",
             "nullable": true,
@@ -102049,6 +102287,10 @@
           "archived_at",
           "created_at",
           "updated_at",
+          "expected_close_date",
+          "owner",
+          "status_entered_at",
+          "can_close",
           "customer_group_label"
         ]
       },
@@ -102106,6 +102348,75 @@
           "next_cursor"
         ]
       },
+      "WorkRecordsSummaryStatusDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "key": {
+            "type": "string",
+            "x-iris-untrusted-text": false
+          },
+          "label": {
+            "type": "string",
+            "x-iris-untrusted-text": "business_fact"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "not_started",
+              "in_progress",
+              "completed",
+              "cancelled"
+            ]
+          },
+          "position": {
+            "type": "number"
+          },
+          "win_chance": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100,
+            "description": "The stage win chance in percent"
+          },
+          "count": {
+            "type": "number",
+            "description": "Records in this status that the reader can read and the filters keep"
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "label",
+          "category",
+          "position",
+          "win_chance",
+          "count"
+        ]
+      },
+      "WorkRecordsSummaryDto": {
+        "type": "object",
+        "properties": {
+          "work_type_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "statuses": {
+            "description": "Every unarchived status of the work type in position order, with count 0 when empty",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkRecordsSummaryStatusDto"
+            }
+          }
+        },
+        "required": [
+          "work_type_id",
+          "statuses"
+        ]
+      },
       "WorkRecordDto": {
         "type": "object",
         "properties": {
@@ -102120,11 +102431,13 @@
             "$ref": "#/components/schemas/WorkRecordStatusSummaryDto"
           },
           "title": {
-            "type": "string"
+            "type": "string",
+            "x-iris-untrusted-text": "business_fact"
           },
           "description": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "x-iris-untrusted-text": "business_fact"
           },
           "location_id": {
             "type": "string",
@@ -102149,6 +102462,7 @@
           },
           "restricted_fields": {
             "description": "Field keys hidden from this reader.",
+            "x-iris-untrusted-text": false,
             "type": "array",
             "items": {
               "type": "string"
@@ -102180,6 +102494,32 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "expected_close_date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "The day the deal is expected to close, YYYY-MM-DD"
+          },
+          "owner": {
+            "nullable": true,
+            "description": "The staff value of the work type’s owner field; null when the type has no owner field or none is set",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkRecordOwnerDto"
+              }
+            ]
+          },
+          "status_entered_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the record entered its current status: the newest status move into it, else created_at"
+          },
+          "can_close": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Whether the person behind the credential may close the record: OWNER, ADMIN, MANAGER, or a MEMBER who owns it. null for an organization key with no person, whose close follows machine close rules and may file an approval."
           }
         },
         "required": [
@@ -102198,7 +102538,11 @@
           "revision",
           "archived_at",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "expected_close_date",
+          "owner",
+          "status_entered_at",
+          "can_close"
         ]
       },
       "WorkRecordLinkDto": {
@@ -102263,10 +102607,149 @@
             "items": {
               "$ref": "#/components/schemas/WorkRecordLinkDto"
             }
+          },
+          "expected_close_date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "The day the deal is expected to close, YYYY-MM-DD. null clears it."
+          },
+          "owner_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The staff id of the owner, stored as the value of the work type’s owner field. null clears it. A type with no owner field answers 400 work_type_has_no_owner_field; an id that is not an active staff member answers 400 owner_not_staff."
           }
         },
         "required": [
           "title"
+        ]
+      },
+      "WorkRecordWriteDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "work_type": {
+            "$ref": "#/components/schemas/WorkRecordTypeSummaryDto"
+          },
+          "status": {
+            "$ref": "#/components/schemas/WorkRecordStatusSummaryDto"
+          },
+          "title": {
+            "type": "string",
+            "x-iris-untrusted-text": "business_fact"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "x-iris-untrusted-text": "business_fact"
+          },
+          "location_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "customer_contact_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "customer_group_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkRecordLinkResponseDto"
+            }
+          },
+          "restricted_fields": {
+            "description": "Field keys hidden from this reader.",
+            "x-iris-untrusted-text": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ready_to_close": {
+            "type": "boolean"
+          },
+          "actual_minutes": {
+            "type": "number"
+          },
+          "completed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "revision": {
+            "type": "number"
+          },
+          "archived_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expected_close_date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "The day the deal is expected to close, YYYY-MM-DD"
+          },
+          "owner": {
+            "nullable": true,
+            "description": "The staff value of the work type’s owner field; null when the type has no owner field or none is set",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkRecordOwnerDto"
+              }
+            ]
+          },
+          "status_entered_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the record entered its current status: the newest status move into it, else created_at"
+          },
+          "can_close": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Whether the person behind the credential may close the record: OWNER, ADMIN, MANAGER, or a MEMBER who owns it. Left out for an organization key with no person, whose close follows machine close rules and may file an approval."
+          }
+        },
+        "required": [
+          "id",
+          "work_type",
+          "status",
+          "title",
+          "description",
+          "location_id",
+          "customer_contact_id",
+          "customer_group_id",
+          "links",
+          "ready_to_close",
+          "actual_minutes",
+          "completed_at",
+          "revision",
+          "archived_at",
+          "created_at",
+          "updated_at",
+          "expected_close_date",
+          "owner",
+          "status_entered_at"
         ]
       },
       "UpdateWorkRecordDto": {
@@ -102299,6 +102782,18 @@
             "type": "string",
             "format": "uuid",
             "nullable": true
+          },
+          "expected_close_date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "The day the deal is expected to close, YYYY-MM-DD. null clears it."
+          },
+          "owner_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The staff id of the owner, stored as the value of the work type’s owner field. null clears it. A type with no owner field answers 400 work_type_has_no_owner_field; an id that is not an active staff member answers 400 owner_not_staff."
           }
         },
         "required": [
@@ -102471,6 +102966,13 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "win_chance": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100,
+            "description": "The stage win chance, a whole percent from 0 to 100, or null"
           }
         },
         "required": [
@@ -102480,7 +102982,8 @@
           "category",
           "position",
           "is_initial",
-          "archived_at"
+          "archived_at",
+          "win_chance"
         ]
       },
       "WorkTypeTransitionDto": {
@@ -102623,6 +103126,7 @@
             ]
           },
           "statuses": {
+            "description": "Each status is {key, label, category, is_initial?, win_chance?}. win_chance is the stage win chance, a whole percent from 0 to 100, or null to clear it. A status that already exists (matched by key) and omits win_chance keeps its stored value; a new status without it has none.",
             "type": "array",
             "items": {
               "type": "object"
@@ -102667,6 +103171,7 @@
             "minimum": 1
           },
           "statuses": {
+            "description": "Each status is {key, label, category, is_initial?, win_chance?}. win_chance is the stage win chance, a whole percent from 0 to 100, or null to clear it. A status that already exists (matched by key) and omits win_chance keeps its stored value; a new status without it has none.",
             "type": "array",
             "items": {
               "type": "object"
