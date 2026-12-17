@@ -695,14 +695,14 @@ Branch on `statusCode` and `error`. Never branch on the text of `message`.
 | 400        | (validation)                                                                                        | Read `message`, fix the request, try once more.                                                                                                                                                                                               |
 | 400        | `sequence_activation_blocked`                                                                       | Show the user `blockers`. Fix them or stop.                                                                                                                                                                                                   |
 | 401        |                                                                                                     | The key is missing, wrong, revoked or expired, or an owner turned the person's agent access off. Stop and ask the user.                                                                                                                      |
-| 402        | `credits_exhausted`, `credits_insufficient` or `credits_trial_ended`                                | The business has no AI credits for this AI work. Do not retry. Tell the user to add credits. After that, read the current state, then send the request again with a new idempotency key. |
+| 402        | `credits_exhausted`, `credits_insufficient` or `credits_trial_ended`                                | Do not retry until the user adds AI credits. Then reread the current state and retry. You can reuse the idempotency key if the route takes one. |
 | 402        | `trial_ended`                                                                                       | The free trial of the business ended and it has no plan. Nothing ran. Do not retry any call. Tell the user an owner must pick a plan in Iris. Only `me_get` answers until then. |
 | 402        | `credits_limit_reached`                                                                             | The business reached its daily or monthly AI spend limit. Do not retry. Tell the user an owner can raise the limit in Billing, or wait for the next local day or month. |
 | 403        | `insufficient_scope`                                                                                | The key lacks the scope in `required`. Tell the user to create a key with it under My agent access, or under Organization > API keys for an organization key.                                                                                 |
 | 403        | `insufficient_role`                                                                                 | The person behind the credential is a MEMBER, and members cannot call this operation or act for another team member. A key with a role gets it where a person in that role, with its powers, cannot act. Do not retry. Ask an owner or admin. |
 | 404        | `not_found`                                                                                         | The id does not exist in this organization. Search again. Do not guess ids.                                                                                                                                                                   |
 | 404        | `not_found` from `sequences_get_schedule`, `sequences_start_schedule` or `sequences_pause_schedule` | The broadcast may have no schedule yet. Set one with `sequences_set_schedule`.                                                                                                                                                                |
-| 409        | `credits_feature_off`                                                                               | The business switched this AI feature off. Do not retry. Tell the user the owner, or a manager with Billing power, can switch it on again. |
+| 409        | `credits_feature_off`                                                                               | Do not retry while the feature is off. Ask an owner or a manager with Billing power to enable it. The refusal frees any idempotency key. |
 | 409        | `sequence_inactive`                                                                                 | The sequence is off. Do not enroll. Ask the user.                                                                                                                                                                                             |
 | 409        | `sequence_paused`                                                                                   | The sequence is paused. Resume it first, or wait.                                                                                                                                                                                             |
 | 409        | `sequence_not_paused`                                                                               | `sequences_resume` on a sequence that is not paused. Nothing changed. Read its `status`.                                                                                                                                                      |
@@ -1572,8 +1572,7 @@ own location. Only an owner or admin changes the chat widget. Any other caller g
    note, call `business_notes_update` with the new `body` and the note's `updated_at` as
    `expected_updated_at`. A 409 means the note is mined, or it changed since you read it.
 3. Call `business_notes_mine`. It reads every note not yet mined and answers the new suggestions.
-   A mined note can no longer be edited. A 409 `credits_feature_off` means the business switched
-   account insights off: tell the user and do not retry.
+   A mined note can no longer be edited. For 409 `credits_feature_off` (account insights), see [Errors](#errors).
 4. Show the user `business_notes_list_suggestions` and `business_notes_list_fact_suggestions`. On
    the user's choice, review each field suggestion with `business_notes_accept_suggestion`,
    `business_notes_reject_suggestion` or `business_notes_dismiss_suggestion`, and each fact
@@ -1883,10 +1882,10 @@ record. Only an owner or admin calls these, and another organization's interview
 4. To stop, call `marketing_agent_cancel`. Actions already done stay applied.
 5. To pick up a session, call `marketing_agent_list` and `marketing_agent_get`.
 
-A 409 means the session changed since you read it: read it again with `marketing_agent_get`. A
-409 `credits_feature_off` from `marketing_agent_answer` means the business switched message
-writing off and the session failed: tell the user and do not retry. A session belongs to a person, so an organization key gets 403 `no_acting_user`. Only an owner or
-admin calls these.
+Only an owner or admin can use these calls. Sessions belong to a person, so an organization
+key returns 403 `no_acting_user`. For a 409 version conflict, reread the session with
+`marketing_agent_get`. A credit refusal from `marketing_agent_answer` leaves the session
+unchanged. For 402 or 409 `credits_feature_off` (message writing), follow [Errors](#errors).
 
 ### 37. Stop or allow messages to an address
 
