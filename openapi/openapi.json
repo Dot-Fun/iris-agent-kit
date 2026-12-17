@@ -51455,6 +51455,16 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid paging, or an `offset` past the last row",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Missing, malformed, unknown, revoked or expired API key",
             "content": {
@@ -84569,6 +84579,14 @@
               "$ref": "#/components/schemas/AccountTagDto"
             }
           },
+          "file_ids": {
+            "description": "Contact groups only: the IDs that accounts files gave this account, as given, in order. An import matches a row by its ID first.",
+            "x-iris-untrusted-text": "business_fact",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "owner_id": {
             "type": "string",
             "format": "uuid",
@@ -97127,6 +97145,12 @@
             "format": "uuid",
             "nullable": true
           },
+          "file_set_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The import this file belongs to, when one import holds several files. Null for other jobs."
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -97257,6 +97281,7 @@
           "id",
           "provider",
           "connection_id",
+          "file_set_id",
           "status",
           "mode",
           "object_types",

@@ -1802,7 +1802,8 @@ Every context access operation needs an owner or admin, and its own `context_acc
    as `expected_updated_at`.
 2. Call `crm_imports_list` to see an import already queued, running, or paused. Only one import
    per external provider runs at a time. File-upload jobs (`provider` `"file"`) also appear in
-   `crm_imports_list` and `crm_imports_get`.
+   `crm_imports_list` and `crm_imports_get`. File jobs with the same `file_set_id` are the files of
+   one dashboard import, such as an accounts file and a contacts file.
 3. Ask the user, then call `crm_imports_start` with `provider`, optional `object_types` and an
    `idempotency_key`. The import writes contacts, and nothing takes them back. A 503 with no
    `error` field (the rate limiter) or with `error` set to `idempotency_unavailable` means the
@@ -2107,7 +2108,8 @@ active plans. The pipeline column needs `work_records:read` and the `work_record
 3. Call `groups_get` with a `groupId` for one group. `parent_group_id` names the group it sits
    under, and `type_label_id` names its label. It also returns postal codes, served location ids,
    owner contact IDs and outgoing links. Contact groups include standard fields with their sources, the staff owner ID and the lifecycle stage key.
-   Read `territory`, `team`, `tags` and custom `field_values` on accounts. A null label means you cannot
+   Read `territory`, `team`, `tags`, custom `field_values` and `file_ids` on accounts. `file_ids` holds
+   the IDs that accounts files gave the account. The next accounts file matches a row by its ID first. A null label means you cannot
    reach the linked group. `restricted_fields` lists the account field keys hidden from you. Do not
    read a null value there as empty. `relationship_targets` gives the `id` and `label` of each linked
    record you may see, by field key. A contact keeps its name when you may read it, and a linked
