@@ -28314,7 +28314,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `agents:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "`plan_feature_locked`: renaming the receptionist is on the Pro plan, and this business is not on it. `feature` is `agent_name` and `required_plan` is `pro`. Nothing changed.\n\nThe key does not carry the `agents:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
             "content": {
               "application/json": {
                 "schema": {
@@ -33461,7 +33461,7 @@
     },
     "/api/v1/business-notes/mine": {
       "post": {
-        "description": "The AI reads every note not mined yet and proposes new custom fields and values for existing fields.\nReview them with `business_notes_list_suggestions` and `business_notes_list_fact_suggestions`.\nEach note read is marked mined and can no longer be edited. `reason` says why nothing was mined.\nA 409 `credits_feature_off` means the business switched account insights off: tell the user and do not retry.",
+        "description": "The AI reads every note not mined yet and proposes new custom fields and values for existing fields.\nReview them with `business_notes_list_suggestions` and `business_notes_list_fact_suggestions`.\nEach note read is marked mined and can no longer be edited. `reason` says why nothing was mined.\nA 409 `credits_feature_off` means the business switched \"Learn from calls and chats\" off: tell the user and do not retry.",
         "operationId": "business_notes_mine",
         "parameters": [],
         "responses": {
@@ -33506,7 +33506,7 @@
             }
           },
           "409": {
-            "description": "`credits_feature_off`: the business switched account insights off. No note was mined.",
+            "description": "`credits_feature_off`: the business switched \"Learn from calls and chats\" off. No note was mined.",
             "content": {
               "application/json": {
                 "schema": {

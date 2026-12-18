@@ -1424,7 +1424,9 @@ start it again after a change. Do not use `sequences_pause` on a broadcast: it a
    again with `expected_updated_at` set to the `updated_at` that `agents_get` returned: the build
    changed it. A 404 from `agents_get` means the build failed and Iris removed the agent: tell the
    user to start again from Connect phone line. If it still reads `provisioning` after 15
-   minutes, stop and tell the user. The same 409 can answer `agents_rollback` and `agents_create_subagent` under it. The
+   minutes, stop and tell the user. The same 409 can answer `agents_rollback` and `agents_create_subagent` under it. A 403
+   `plan_feature_locked` with `feature` `agent_name` means the business is on Core or has no plan, where the receptionist keeps its name:
+   tell the user renaming it is on Pro. Nothing changed. The
    change edits the draft, and `status` reads `updating` until the voice agent catches up. Callers
    still hear the live version.
 4. Call `agents_get_staging_diff` and show the user `changed_fields`.
@@ -1573,7 +1575,7 @@ own location. Only an owner or admin changes the chat widget. Any other caller g
    note, call `business_notes_update` with the new `body` and the note's `updated_at` as
    `expected_updated_at`. A 409 means the note is mined, or it changed since you read it.
 3. Call `business_notes_mine`. It reads every note not yet mined and answers the new suggestions.
-   A mined note can no longer be edited. For 409 `credits_feature_off` (account insights), see [Errors](#errors).
+   A mined note can no longer be edited. For 409 `credits_feature_off` ("Learn from calls and chats"), see [Errors](#errors).
 4. Show the user `business_notes_list_suggestions` and `business_notes_list_fact_suggestions`. On
    the user's choice, review each field suggestion with `business_notes_accept_suggestion`,
    `business_notes_reject_suggestion` or `business_notes_dismiss_suggestion`, and each fact
