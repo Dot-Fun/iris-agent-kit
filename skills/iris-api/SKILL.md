@@ -907,6 +907,7 @@ It may book a new client: any contact at its locations whose id it has.
 1. If you have an email, call `contacts_search` with `email`. It returns the exact match only.
 2. Otherwise call `contacts_search` with `q` (part of a name, email or phone).
    To find contacts where `identity_unknown` is true and no email is on file, add `no_way_to_contact=true`. An unknown caller can be in this list. Each contact carries `no_way_to_contact`. A credential that cannot see `contact.endpoints` gets null for it, and the filter answers 422 `field_not_searchable`.
+   Each contact also carries `tags`, its tag names, so an export needs no `contacts_get` call to read them. To read every contact, page with `page` and `limit` (at most 100) until a page comes back with no items. A `page` past the last one answers an empty page with the real `total`.
 3. If more than one contact matches, show the user the candidates (name, email, phone) and ask.
 4. Call `contacts_get` with the `contactId` for the full record: stage, tags, custom fields and `relationships {key: [ids]}`. Contact targets resolve through merges, and a contact never lists itself. A
    MEMBER, and a MANAGER without the contacts power, get only `id`, `name`, `email`, `phone` and `no_way_to_contact`,
@@ -1735,7 +1736,11 @@ Both act as the person behind the credential: an organization key gets 403 `no_a
    `hubspot_get_status` until `assessment.stage` is `ready`.
 4. Show the user `hubspot_list_assessment_rows` for each `side`. Ask the user, then call
    `hubspot_start_sync` with the `assessment_id` and an `idempotency_key`. The sync writes
-   contacts in Iris and HubSpot.
+   contacts in Iris and HubSpot. `mergePolicy` in the status says which side wins when both
+   changed a field: `iris_wins`, `source_wins` or `newest_wins`. An owner or admin changes it,
+   on the HubSpot page of the dashboard. Tell the user before a sync that it can overwrite those
+   values. The policy never settles a clash on email or phone, and never lets an empty
+   value win: such a clash stays in review for a person.
 5. Call `hubspot_pause_sync` to stop the writes, and ask the user before `hubspot_resume_sync`.
 6. Read problems with `hubspot_list_issues`, and settle one with `hubspot_resolve_issue` and its
    `version`. A 409 means the issue changed: read it again.

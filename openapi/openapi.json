@@ -74069,6 +74069,14 @@
           "group_count": {
             "type": "number",
             "description": "Number of reachable accounts with a current membership"
+          },
+          "tags": {
+            "description": "Tag names, sorted, as on a single contact read. Empty when not viewable by field grant. Absent when the credential reads identity only: a MEMBER, or a MANAGER without the contacts power.",
+            "x-iris-untrusted-text": "business_fact",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -95237,6 +95245,15 @@
           "paused": {
             "type": "boolean"
           },
+          "mergePolicy": {
+            "type": "string",
+            "enum": [
+              "iris_wins",
+              "source_wins",
+              "newest_wins"
+            ],
+            "description": "What the sync keeps when HubSpot and Iris both changed a shared contact field: iris_wins keeps the Iris value and writes it to HubSpot, source_wins takes the HubSpot value, newest_wins takes the value of the record that changed last (a tie keeps Iris). The policy never settles a clash on email or phone, and never lets an empty value win: such a clash stays in review for a person. An owner or admin sets it on the HubSpot page. The next sync follows it."
+          },
           "approvedLocationIds": {
             "type": "array",
             "items": {
@@ -95298,6 +95315,7 @@
           "status",
           "enabled",
           "paused",
+          "mergePolicy",
           "approvedLocationIds",
           "locationApproval",
           "mappingVersion",
