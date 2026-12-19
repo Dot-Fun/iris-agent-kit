@@ -941,8 +941,10 @@ Use `contacts_set_communication` with `endpoint_id`, `purpose`, `channel` and `s
 endpoint rule. The response returns the same communication facts as `contacts_get_communication`
 when the caller has `contacts.details`; otherwise its `items` is empty because the facts are redacted.
 
-When `contacts_upsert` includes an email and a phone, the email-keyed contact keeps its identity
-and the phone is recorded as a non-primary lead endpoint. With a phone and no email, the phone is the
+When `contacts_upsert` includes an email and a phone, the email stays the key. A phone sent with +
+and a country code becomes the contact's main phone when it has none and no other contact holds it
+as its main phone. Otherwise it becomes an extra phone, unless it already is the main phone.
+`phone_issue` says why. With a phone and no email, the phone is the
 key. Send it with + and a country code. Iris updates the one contact that holds the number, or
 creates one when none does when the credential can reach it. A 409 means more than one contact holds it: call
 `contacts_find_by_endpoint` with the phone, ask the user which contact they mean, and change it
@@ -978,8 +980,8 @@ A create and its location link are one write. A failed link leaves no contact an
 
 For a stage in `contacts_upsert.fields`, read `crm_fields_get_stage_config` for the stage key and
 `contacts_list_stages` for valid stage ids. Send a stage id under that key. An unknown non-empty value
-or a live enum stage field without options answers 400 before writing. Empty strings and null clear the stage.
-Whitespace-only stage strings clear it and are stored as an empty string.
+or a live enum stage field without options answers 400 before writing. Null clears the stage. An empty or
+whitespace-only string keeps the stored stage.
 A non-string, non-null stage value answers 400 `Stage must be a string`. Null or non-array enum options count as no options.
 Malformed option items are skipped, so a null item no longer causes a 500, and an item whose `value` is not a string drops out of `crm_fields_list` and `contacts_list_stages`.
 A changed live stage key returns 409 `stage_config_changed` if `fields` contains the new key.
@@ -2070,11 +2072,22 @@ Use this for a bulk load or an ETL of people who are already customers.
 1. Call `contacts_upsert` once per customer with `skip_automations: true`. No "New lead" sequence
    starts and no new-lead integration event goes out.
 2. Leave `events` empty unless the user names one.
-3. Tell the user that later broadcasts and sequences can still reach these contacts.
+3. Send an empty cell as an empty string: the stored value is kept, so a re-run of the same file
+   wipes nothing. Send `null` only when the user wants the value cleared. To add data to existing
+   contacts without changing what they hold, send `fill_blanks_only: true`.
+4. Send the phone with + and a country code. It becomes the contact's main phone when it has none.
+   `phone_issue: main_phone_of_another_contact` means another contact already has that number as
+   its main phone: tell the user, since the two may be one person or share a line.
+   `phone_issue: no_country_code` means the phone had no + and country code, so it did not become
+   the main phone: ask the user for the country and send it again.
+5. Read each answer for what did not land as sent, and report it to the user instead of saying the
+   load succeeded. `ignored_keys` were not stored. `loose_fields` were stored as extra data that
+   `contacts_update` refuses: ask the user whether to add them as custom fields with `crm_fields_set`. `kept_fields` kept
+   their stored value. `phone_issue` says why the phone is not the contact's main phone.
+6. Tell the user that later broadcasts and sequences can still reach these contacts.
 
 With the flag, an existing contact sends no `crm.contact.updated` or `crm.contact.stage_changed` event and starts no `stage_changed` automation.
-Stage values in `fields` must still be pipeline stage ids, or empty string or null to clear the stage.
-Whitespace-only stage strings clear it and are stored as an empty string.
+Stage values in `fields` must still be pipeline stage ids, or null to clear the stage.
 
 
 ### 44. Create an organization
@@ -2353,6 +2366,24 @@ A contact the key cannot read answers 404. A key without `contacts:read` gets 40
 `insufficient_scope` with `required: contacts:read`. A MEMBER, and a MANAGER without the contacts
 power, see only the keys `id`, `display_name`, `email` and `phone_number`, and no `reason`. Changes
 to other fields are left out for them.
+
+### 52a. Sync the contacts that changed since the last sync
+
+1. Check with `me_get` that the key holds `contacts:read`.
+2. Call `contacts_list_changed` with `since` set to the time your last sync started, a few
+   minutes earlier, with `Z` or an offset, such as `2026-12-01T09:55:00Z`. Note the time you start.
+3. Each item is the contact's current values, in the shape `contacts_search` gives. Update your copy
+   by `id`.
+4. Pass `next_cursor` back as `cursor`, with the same `since`, until it is null. A contact changed
+   twice on one page appears once, so a page can list fewer contacts than `limit` before the end.
+5. Next time, set `since` a few minutes before the start time you noted in step 2.
+
+A change is a write that changed a stored value of the contact, its phones and emails, or its
+addresses. A save that changes nothing and a call do not count. Tags and location links do not
+count. A contact can appear more than once: once per page it changed on, and again in the overlap
+of two syncs. A contact that was merged or deleted is left out. A bad `since` or `cursor` answers
+400 with the reason. A MEMBER, and a MANAGER without the contacts power, get identity rows, only for
+changes to the name, email or phone, and no archived contacts.
 
 ### 53. Read the staff
 

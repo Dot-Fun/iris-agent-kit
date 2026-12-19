@@ -1078,7 +1078,7 @@
     },
     "/api/v1/contacts": {
       "post": {
-        "description": "Upserts a contact in the organization the API key belongs to. Send an email, a phone, or both.\n\nWith an email, the email is the key, matched without regard to case. A phone sent with it is\nstored as an extra phone of that contact.\n\nWith no email, the phone alone is the key. It must start with + and a country code. Iris\nupdates the one active contact that holds the number, or creates a contact when none does when the credential can reach it.\nWhen more than one contact holds it, the call writes nothing. For a 409, find them with\n`contacts_find_by_endpoint` and update one with `contacts_update`. When no active contact holds\nit and an archived contact has it as its main phone, the call answers 409 and writes nothing:\nrestore that contact with `contacts_restore`. An archived contact never matches otherwise.\n\nA credential that reaches no location gets 403 `insufficient_role` before any lookup, even when the email or phone exists.\nA match outside the key's reach (its location scope or own-records limit) answers 404, as a missing contact does, before any write.\nWith no email, a reach-limited key gets 404 if any phone holder is outside its reach. It gets 409 for several holders only when all are reachable.\nThe holder reach check covers every holder in one database call.\nA contact outside the key's reach answers 404 even when this key created it.\nFor a location key, a concurrent create of the same contact at the caller's location merges into that contact.\nAn own-records key gets 404 until an existing contact is the member's client.\nAn unknown email or phone creates a contact only when the credential can reach it. An unknown email still answers differently from a known one outside reach. This is the same existence signal Zapier upsert gives (IRIS-7115).\n\nOnly contacts this call creates get a location link. Matched contacts keep their links.\nSend optional `location_id` within the key scope and organization, or receive 403 `insufficient_role`.\nA key with one location implies it. Several locations require `location_id` on creation, or 400 `location_id_required`.\nAn explicit inactive location answers 400 `location_inactive` on creation. A sole implied location that is inactive or deleted answers 400 `location_inactive` on creation.\nOrganization-wide keys without `location_id` create unlinked.\nA create and its location link are one write. A failed link leaves no contact and answers the error 400 `location_inactive`. A retry gets the same answer until the location is active again.\n\nA new contact must be one the credential can reach, or the call writes nothing.\nAn own-records credential gets 403 `insufficient_role` for a new email or phone. An existing client still merges.\nBoth 403 refusals say `This credential cannot reach the contact it would create`. With no location, ask an owner or admin to give the holder a location. With own records, ask someone with wider access to create the contact.\nThe 400 `location_inactive` for a credential with one location names that location, not a `location_id` the caller sent. Another `location_id` answers 403. Ask for the location to be made active.\nThe same credential gets the same answer until the holder's locations, the location's status or the contact changes. `me_get` shows the holder's current role and locations.\nThe no-location 403 comes first. The own-records 403 comes after the lookup and before field and stage checks. The sole-location 400 comes after field, stage and location checks.\nA matched contact that is gone at write time answers 404 and creates nothing. An active phone holder archived during the call answers 404, and a retry gets the 409.\n\nA stage value in `fields` must be a pipeline stage string. Empty strings and null clear it. Whitespace-only strings clear it and are stored as an empty string.\nChanging the stage on an existing contact fires `stage_changed` automations and the\n`crm.contact.stage_changed` event. A new contact fires only lead-created automations.\n\n`cancel_events` are processed first, then `events` are fired, so one request can replace\nthe journey a contact is on. Cancellations and other events are best effort.\n`assessment_abandoned` requires transactional acceptance: failures fail the request even if\nthe contact was already upserted. Only a matching `assessmentAbandonment` receipt with\n`status: accepted` confirms durable enrollment acceptance; delivery is not guaranteed.\nAn event whose name no active sequence subscribes to leaves its `key` unspent, so a later\nretry still enrolls.\n\n`skip_automations: true` makes the upsert itself start nothing: no \"New lead\" sequence, no\n`crm.lead.created`, `crm.contact.updated` or `crm.contact.stage_changed` event, or stage-change automation.\nNamed `events` and `cancel_events` still run.\n\nWith an API key, an upsert that creates the contact confirms its email: the AI agents may then email it model-written text. An upsert that matches an existing contact confirms nothing. Use `contacts_update` to confirm its email. A call with an OAuth token, or one made through `/api/v1/mcp`, confirms nothing.\nexternal_sync keeps token-loss outages as disconnected with their last sync time. Retired bindings are omitted.",
+        "description": "Upserts a contact in the organization the API key belongs to. Send an email, a phone, or both.\n\nWith an email, the email is the key, matched without regard to case.\nA valid phone sent with + and a country code becomes the contact's main phone when it has none and no other contact holds it as its main phone.\nOtherwise it is an extra phone, unless it already is the main phone, and `phone_issue` says why.\n\nWith no email, the phone alone is the key. It must start with + and a country code. Iris\nupdates the one active contact that holds the number, or creates a contact when none does when the credential can reach it.\nWhen more than one contact holds it, the call writes nothing. For a 409, find them with\n`contacts_find_by_endpoint` and update one with `contacts_update`. When no active contact holds\nit and an archived contact has it as its main phone, the call answers 409 and writes nothing:\nrestore that contact with `contacts_restore`. An archived contact never matches otherwise.\n\nA credential that reaches no location gets 403 `insufficient_role` before any lookup, even when the email or phone exists.\nA match outside the key's reach (its location scope or own-records limit) answers 404, as a missing contact does, before any write.\nWith no email, a reach-limited key gets 404 if any phone holder is outside its reach. It gets 409 for several holders only when all are reachable.\nThe holder reach check covers every holder in one database call.\nA contact outside the key's reach answers 404 even when this key created it.\nFor a location key, a concurrent create of the same contact at the caller's location merges into that contact.\nAn own-records key gets 404 until an existing contact is the member's client.\nAn unknown email or phone creates a contact only when the credential can reach it. An unknown email still answers differently from a known one outside reach. This is the same existence signal Zapier upsert gives (IRIS-7115).\n\nOnly contacts this call creates get a location link. Matched contacts keep their links.\nSend optional `location_id` within the key scope and organization, or receive 403 `insufficient_role`.\nA key with one location implies it. Several locations require `location_id` on creation, or 400 `location_id_required`.\nAn explicit inactive location answers 400 `location_inactive` on creation. A sole implied location that is inactive or deleted answers 400 `location_inactive` on creation.\nOrganization-wide keys without `location_id` create unlinked.\nA create and its location link are one write. A failed link leaves no contact and answers the error 400 `location_inactive`. A retry gets the same answer until the location is active again.\n\nA new contact must be one the credential can reach, or the call writes nothing.\nAn own-records credential gets 403 `insufficient_role` for a new email or phone. An existing client still merges.\nBoth 403 refusals say `This credential cannot reach the contact it would create`. With no location, ask an owner or admin to give the holder a location. With own records, ask someone with wider access to create the contact.\nThe 400 `location_inactive` for a credential with one location names that location, not a `location_id` the caller sent. Another `location_id` answers 403. Ask for the location to be made active.\nThe same credential gets the same answer until the holder's locations, the location's status or the contact changes. `me_get` shows the holder's current role and locations.\nThe no-location 403 comes first. The own-records 403 comes after the lookup and before field and stage checks. The sole-location 400 comes after field, stage and location checks.\nA matched contact that is gone at write time answers 404 and creates nothing. An active phone holder archived during the call answers 404, and a retry gets the 409.\n\nA stage value in `fields` must be a pipeline stage string. Null clears it.\n\nAn empty or whitespace-only string in `fields` keeps the stored value, so a re-run of a file with an\nempty cell never wipes data. `null` clears a value. With `fill_blanks_only: true`, a matched contact\nkeeps every value it already has and its name: only empty fields are written.\nThe answer names what did not land as sent. `kept_fields`: `fields` keys whose stored value was kept.\n`ignored_keys`: top-level keys Iris does not know, not stored. `loose_fields`: `fields` keys that are\nnot custom fields of the organization, stored as extra data that `contacts_update` refuses.\n`phone_issue`: why `phone` did not become the contact's main phone. Each is present only when it has a key.\nChanging the stage on an existing contact fires `stage_changed` automations and the\n`crm.contact.stage_changed` event. A new contact fires only lead-created automations.\n\n`cancel_events` are processed first, then `events` are fired, so one request can replace\nthe journey a contact is on. Cancellations and other events are best effort.\n`assessment_abandoned` requires transactional acceptance: failures fail the request even if\nthe contact was already upserted. Only a matching `assessmentAbandonment` receipt with\n`status: accepted` confirms durable enrollment acceptance; delivery is not guaranteed.\nAn event whose name no active sequence subscribes to leaves its `key` unspent, so a later\nretry still enrolls.\n\n`skip_automations: true` makes the upsert itself start nothing: no \"New lead\" sequence, no\n`crm.lead.created`, `crm.contact.updated` or `crm.contact.stage_changed` event, or stage-change automation.\nNamed `events` and `cancel_events` still run.\n\nWith an API key, an upsert that creates the contact confirms its email: the AI agents may then email it model-written text. An upsert that matches an existing contact confirms nothing. Use `contacts_update` to confirm its email. A call with an OAuth token, or one made through `/api/v1/mcp`, confirms nothing.\nexternal_sync keeps token-loss outages as disconnected with their last sync time. Retired bindings are omitted.",
         "operationId": "contacts_upsert",
         "parameters": [],
         "requestBody": {
@@ -1366,6 +1366,119 @@
           }
         ],
         "summary": "Search viewable contact fields",
+        "tags": [
+          "Contacts",
+          "Public API"
+        ],
+        "x-iris-action": "contact.list",
+        "x-iris-scope": "contacts:read",
+        "x-member-access": "action"
+      }
+    },
+    "/api/v1/contacts/changed": {
+      "get": {
+        "description": "Lists the contacts that changed after `since`, oldest change first, each with its current values as contacts_search gives them.\nA change is a write that changed a stored value of the contact, its phones and emails, or its addresses.\nA save that changes nothing does not count, and neither does a call. Tags and location links are not counted.\nPages by cursor: pass `next_cursor` back as `cursor`, with the same `since`, until it is null.\nA page holds `limit` changes, and a contact changed twice on it appears once, so it can list fewer contacts before the end.\nA contact changed again while you page appears again later.\nA page past the end answers 200 with no items. Merged and deleted contacts are left out.\nThe order follows the time each write started. To sync again, send as `since` a time a few minutes before your last sync started:\na write in progress at that time is then not missed, and a contact may appear twice.\nReach and field access are those of contacts_search: changes of contacts outside the reach do not show, not even in the cursor.\nA MEMBER, and a MANAGER without the contacts power, get identity rows,\nonly for changes to the name, email or phone, and no archived contacts.",
+        "operationId": "contacts_list_changed",
+        "parameters": [
+          {
+            "name": "since",
+            "required": true,
+            "in": "query",
+            "description": "Lists contacts changed after this time: a date and time with `Z` or an offset, such as `2026-12-01T00:00:00Z`.",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "The `next_cursor` of the page before. Leave out for the first page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangedContactPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A bad `since`, `cursor` or `limit`, with the reason",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `contacts:read` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "List contacts changed since a time, with their current values",
         "tags": [
           "Contacts",
           "Public API"
@@ -51200,7 +51313,7 @@
             }
           },
           "400": {
-            "description": "An unknown key at any depth of the body, which the message names, or a value that is not valid.",
+            "description": "An unknown key at any depth of the body, which the message names, or a value that is not valid. unknown_contact_field: a row names a custom field that the organization does not have or has archived.",
             "content": {
               "application/json": {
                 "schema": {
@@ -51568,7 +51681,7 @@
             }
           },
           "400": {
-            "description": "An unknown key at any depth of the body, which the message names, or a value that is not valid.",
+            "description": "An unknown key at any depth of the body, which the message names, or a value that is not valid. unknown_contact_field: `all.keep_columns` names a custom field that the organization does not have or has archived.",
             "content": {
               "application/json": {
                 "schema": {
@@ -51708,7 +51821,7 @@
             }
           },
           "400": {
-            "description": "An unknown key at any depth of the body, which the message names, or a value that is not valid.",
+            "description": "An unknown key at any depth of the body, which the message names, or a value that is not valid. unknown_contact_field: a row names a custom field that the organization does not have or has archived.",
             "content": {
               "application/json": {
                 "schema": {
@@ -51954,6 +52067,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PublicCrmImportListDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "unknown_contact_field: a row names a custom field that the organization does not have or has archived.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
                 }
               }
             }
@@ -73793,7 +73916,7 @@
           },
           "phone": {
             "type": "string",
-            "description": "Contact phone number. With an email, it is stored as a non-primary lead endpoint and the contact stays email-keyed with phone_number NULL. With no email, it is the upsert key: it must start with + and a country code, and it matches every active contact that holds the number.",
+            "description": "Contact phone number. Sent with + and a country code, it becomes the contact's main phone when the contact has none and no other contact holds it as its main phone. Otherwise it becomes an extra phone, unless it already is the main phone (`phone_issue` says why). With an email, the email stays the upsert key. With no email, it is the upsert key: it must start with + and a country code, and it matches every active contact that holds the number.",
             "maxLength": 255
           },
           "source": {
@@ -73805,7 +73928,7 @@
           },
           "fields": {
             "type": "object",
-            "description": "Arbitrary key/value data merged into the contact's CRM field values. Empty strings and null clear the live stage. Whitespace-only stage strings clear it and are stored as an empty string. At most 200 keys, each at most 255 characters long. With assessment_abandoned, user_message_count must be a numeric nonnegative safe integer when present. Cohort routing uses this request's count: started requires a positive count, never_started requires zero, and missing counts match only unfiltered triggers.",
+            "description": "Arbitrary key/value data merged into the contact's CRM field values. An empty or whitespace-only string keeps the stored value, the live stage included, and the key comes back in `kept_fields`. `null` clears a value. A key that is not a custom field of the organization is stored as extra data and comes back in `loose_fields`. At most 200 keys, each at most 255 characters long. With assessment_abandoned, user_message_count must be a numeric nonnegative safe integer when present. Cohort routing uses this request's count: started requires a positive count, never_started requires zero, and missing counts match only unfiltered triggers.",
             "additionalProperties": true,
             "maxProperties": 200,
             "propertyNames": {
@@ -73832,6 +73955,11 @@
             "type": "boolean",
             "default": false,
             "description": "When true, the upsert itself starts nothing. A new contact starts no \"New lead\" (lead_created) sequence and sends no `crm.lead.created` event to integrations. An updated contact sends no `crm.contact.updated` or `crm.contact.stage_changed` event and starts no `stage_changed` automation. `events` and `cancel_events` still run as named. Use it to load existing customers. Defaults to false."
+          },
+          "fill_blanks_only": {
+            "type": "boolean",
+            "default": false,
+            "description": "When true, a matched contact keeps every value it already has: a `fields` value is written only where the stored value is empty, and the stored name is kept. Each `fields` key not written comes back in `kept_fields`. Defaults to false."
           }
         },
         "required": [
@@ -73908,6 +74036,40 @@
             "items": {
               "$ref": "#/components/schemas/ContactExternalSyncDto"
             }
+          },
+          "kept_fields": {
+            "description": "`fields` keys whose stored value was kept: sent as an empty or whitespace-only string, or kept by `fill_blanks_only`. It can also name `phone` when `fill_blanks_only` kept the stored text of a `phone` that is not a phone number. Present only when there is one.",
+            "x-iris-untrusted-text": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ignored_keys": {
+            "description": "Top-level body keys Iris does not know, such as `external_id` or `company`. They were not stored. Present only when there is one.",
+            "x-iris-untrusted-text": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "loose_fields": {
+            "description": "`fields` keys that are not custom fields of the organization. They were stored as extra contact data: `contacts_get` returns them, but `contacts_update` refuses them. Present only when there is one.",
+            "x-iris-untrusted-text": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "phone_issue": {
+            "type": "string",
+            "enum": [
+              "not_a_phone",
+              "no_country_code",
+              "contact_has_another_phone",
+              "main_phone_of_another_contact"
+            ],
+            "description": "Why `phone` did not become the contact's main phone. `not_a_phone`: its digits are not 7 to 15 digits that start with 1 to 9, so it was stored as text in the `phone` field. A reserved +999 number is dropped and answers the same. `no_country_code`: it does not start with + and a real country code, so it did not become the main phone. The main phone is unchanged, and the number is an extra phone unless it equals the main phone. `contact_has_another_phone`: it was saved as an extra phone and the contact's main phone is unchanged. `main_phone_of_another_contact`: another contact holds the number as its main phone, so it was saved as an extra phone and this contact still has no main phone. Absent when the phone became the main phone or none was sent."
           }
         },
         "required": [
@@ -74111,6 +74273,27 @@
           "total",
           "page",
           "limit"
+        ]
+      },
+      "ChangedContactPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContactListRowDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Send it back as `cursor` for the next page. Null after the last page.",
+            "x-iris-untrusted-text": false
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
         ]
       },
       "ContactMoneyCurrencyDto": {
