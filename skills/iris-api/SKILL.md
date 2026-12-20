@@ -1832,6 +1832,9 @@ Every context access operation needs an owner or admin, and its own `context_acc
 7. To see what a file import wrote, call `crm_imports_list_contacts` with the job `id`. `created`
    is true for a contact the import made. To clean up after an import, ask the user, then use the
    contact operations on these ids, such as `contacts_archive`. No operation undoes an import.
+   To read those contacts as whole rows, call `contacts_search` with `import_job_id` set to the job
+   `id`. It needs `contacts:read`, not the import right, and keeps the credential's reach. After an
+   undo it still lists the contacts the import changed and the ones it made that the undo kept.
 
 Only an owner or admin calls these, except `crm_imports_get_settings`, which any member reads, and
 `crm_imports_list_contacts`, which follows the dashboard file import rules. A
@@ -2310,8 +2313,8 @@ A scoped credential gets 404 when it cannot read the work record.
    caller can read the target. An unreachable target answers 404 and writes nothing.
 2. Call `tasks_unlink` with the same link fields and revision. A restricted link is not removable
    through that read and answers 404.
-3. Call `tasks_list_history` with the task id and optional `cursor`; follow `next_cursor` for older
-   entries. History uses `tasks:read`.
+3. Call `tasks_list_history` with the task id and optional `cursor`. For older entries, send
+   `next_cursor` back unchanged as `cursor`. History uses `tasks:read`.
 4. Call `tasks_archive` or `tasks_restore` with the current revision. Both accept
    `expected_updated_at`; archive is limited by the task action and restore reverses it.
 
@@ -2356,8 +2359,8 @@ without creating a new attachment.
    `include=values` when you need visible before and after values.
 4. Read the newest items first. Each has its `actor` (`kind`, `user_id`, `credential_id`,
    `on_behalf_of`, `conversation_key`), `action`, `changed_keys`, `committed_at` and `reason`.
-5. To read older changes, pass `next_cursor` back as `cursor` until it is null. Stop when you have
-   the answer.
+5. To read older changes, pass `next_cursor` back unchanged as `cursor` until it is null. Stop when
+   you have the answer.
 
 `changed_keys` names the stored fields, such as `email`, `display_name` or `field_values.plan`.
 With `include=values`, visible keys include `before` and `after`; denied keys are omitted from
@@ -2374,7 +2377,7 @@ to other fields are left out for them.
    minutes earlier, with `Z` or an offset, such as `2026-12-01T09:55:00Z`. Note the time you start.
 3. Each item is the contact's current values, in the shape `contacts_search` gives. Update your copy
    by `id`.
-4. Pass `next_cursor` back as `cursor`, with the same `since`, until it is null. A contact changed
+4. Pass `next_cursor` back unchanged as `cursor`, with the same `since`, until it is null. A contact changed
    twice on one page appears once, so a page can list fewer contacts than `limit` before the end.
 5. Next time, set `since` a few minutes before the start time you noted in step 2.
 
@@ -2384,6 +2387,19 @@ count. A contact can appear more than once: once per page it changed on, and aga
 of two syncs. A contact that was merged or deleted is left out. A bad `since` or `cursor` answers
 400 with the reason. A MEMBER, and a MANAGER without the contacts power, get identity rows, only for
 changes to the name, email or phone, and no archived contacts.
+
+### 52b. Read every contact exactly once
+
+1. Check with `me_get` that the key holds `contacts:read`.
+2. Call `contacts_search` with `order=id` and `limit=100`. Note the `total`.
+3. Pass the page's `next_after` back as `after`, with `order=id`, until `next_after` is null.
+4. Count the contacts you read and compare the count with the `total` of the first page.
+
+In id order an edit does not move a contact, so each contact comes once while people use the
+account. A contact created or archived during the read can come or go, so the count can differ
+from `total` by those contacts. Without `order=id`, the list is most recently seen first, and a
+save moves a contact between pages. A save through `contacts_upsert` that sends the values the
+contact already holds changes nothing, not even `updated_at`.
 
 ### 53. Read the staff
 
@@ -2927,7 +2943,7 @@ These reads use `work_records:read`. Creation uses `work_records:write`. Work ty
 6. Call `work_records_link` or `work_records_unlink` with the record kind, record id and revision.
 7. Call `work_records_archive` or `work_records_restore` with `expected_revision` for lifecycle changes.
 8. Call `work_records_list_history`, `work_records_list_comments` or `work_records_list_attachments` to inspect the record.
-   Pass history `next_cursor` unchanged as `cursor`. Malformed cursors or values outside the positive signed 64-bit range return 400.
+   Pass history `next_cursor` unchanged as `cursor`. It is opaque. A cursor the call did not give returns 400.
    Comment lists omit restricted comments without view access to the `restricted` class.
 9. Call `work_records_add_comment` with `body` and optional `restricted` to add a comment.
    Setting `restricted: true` requires edit access to that class. Otherwise, the call returns 403 `restricted_class_required`.

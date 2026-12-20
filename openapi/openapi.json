@@ -1196,7 +1196,7 @@
         "x-member-access": "action"
       },
       "get": {
-        "description": "Finds contacts in the key’s organization. Send at most one filter:\n\n- `q`: free text, matched against name, email and phone, without regard to case.\n- `email`: the exact email, without regard to case. Returns at most one contact.\n- `phone`: the exact phone number. Returns at most one contact.\n\nBy default, lists active contacts, most recently seen first. Owners, admins and managers with contacts power\ncan set archived=only or archived=include. Filter by the responsible membership with owner_id.\nSet columns to request plan, next_visit, owed or account. Each value applies the credential’s read scope.\nWith columns=account, each row includes primary_group and group_count, and q also matches labels of reachable accounts.\n`no_way_to_contact` combines with any of these: true keeps only contacts where `identity_unknown` is true and no email is on file,\nfalse only the others. A credential that cannot see `contact.endpoints` gets 422 for it and a null `no_way_to_contact`.\nA member’s credential finds only contacts linked to its locations. A MEMBER at the own-records level\nfinds only the clients of their own appointments.\n\nA MEMBER, and a MANAGER without the contacts power, get each contact’s `id`, `name`, `email`, `phone`,\n`no_way_to_contact`, archive date and owner, listed by name. A MANAGER with the power gets whole contacts.\nA predicate on a denied field answers 422 `field_not_searchable`; free text matches viewable fields only.\nexternal_sync keeps token-loss outages as disconnected with their last sync time. Retired bindings are omitted.",
+        "description": "Finds contacts in the key’s organization. Send at most one filter:\n\n- `q`: free text, matched against name, email and phone, without regard to case.\n- `email`: the exact email, without regard to case. Returns at most one contact.\n- `phone`: the exact phone number. Returns at most one contact.\n\n`import_job_id` keeps the contacts one import job added or changed. It combines with `q`, not with `email` or `phone`.\nAn import job of another business answers 404.\n\nBy default, lists active contacts, most recently seen first. Owners, admins and managers with contacts power\ncan set archived=only or archived=include. Filter by the responsible membership with owner_id.\nSet columns to request plan, next_visit, owed or account. Each value applies the credential’s read scope.\nWith columns=account, each row includes primary_group and group_count, and q also matches labels of reachable accounts.\n`no_way_to_contact` combines with any of these: true keeps only contacts where `identity_unknown` is true and no email is on file,\nfalse only the others. A credential that cannot see `contact.endpoints` gets 422 for it and a null `no_way_to_contact`.\nA member’s credential finds only contacts linked to its locations. A MEMBER at the own-records level\nfinds only the clients of their own appointments.\n\nA MEMBER, and a MANAGER without the contacts power, get each contact’s `id`, `name`, `email`, `phone`,\n`no_way_to_contact`, archive date and owner, listed by name. A MANAGER with the power gets whole contacts.\nA predicate on a denied field answers 422 `field_not_searchable`; free text matches viewable fields only.\nexternal_sync keeps token-loss outages as disconnected with their last sync time. Retired bindings are omitted.\n\nTo read every contact exactly once, send `order=id` and then the page’s `next_after` as `after`, until it is null.\nA write does not move a contact in id order, so no contact comes twice and none is missed while others edit.\nThe first page’s `total` is the whole count. A contact created or archived during the read can come or go.",
         "operationId": "contacts_search",
         "parameters": [
           {
@@ -1293,6 +1293,38 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "description": "id lists contacts in id order, which no write changes, so each contact comes once while others edit. Page it with `after`, not `page`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "id"
+              ]
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "With `order=id`: the `next_after` of the page before. Lists the contacts after it. Not with `email` or `phone`: 400.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "import_job_id",
+            "required": false,
+            "in": "query",
+            "description": "Only the contacts this import job added or changed, from `crm_imports_list`. Combines with `q`, not with `email` or `phone`. An import job of another business answers 404.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -1331,6 +1363,16 @@
           },
           "403": {
             "description": "The caller cannot list archived contacts\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `contacts:read` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`import_job_id` names no import job of this business",
             "content": {
               "application/json": {
                 "schema": {
@@ -1618,6 +1660,16 @@
               "maxLength": 255,
               "type": "string"
             }
+          },
+          {
+            "name": "import_job_id",
+            "required": false,
+            "in": "query",
+            "description": "Only the contacts this import job added or changed. An import job of another business answers 404.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -1663,6 +1715,16 @@
           },
           "403": {
             "description": "The key does not carry the `contacts:read` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`import_job_id` names no import job of this business",
             "content": {
               "application/json": {
                 "schema": {
@@ -51508,7 +51570,7 @@
     },
     "/api/v1/crm-imports/lists/{jobId}/rows": {
       "get": {
-        "description": "Each row’s dry run `outcome` (`new`, `match`, `need_a_look`, `will_skip`) with its `reason`, the person it\nmatched and the columns that differ, and its `result` after the load (`created`, `updated`, `unchanged`,\n`skipped`, `failed`, or `pending` before). Page with `limit` and `offset`.",
+        "description": "Each row’s dry run `outcome` (`new`, `match`, `need_a_look`, `will_skip`) with its `reason`, the person it\nmatched and the columns that differ, and its `result` after the load (`created`, `updated`, `unchanged`,\n`skipped`, `failed`, or `pending` before). Page with `limit` and `offset`.\nAn `offset` past the last row answers 200 with no items and the real `total`.",
         "operationId": "crm_imports_list_rows",
         "parameters": [
           {
@@ -51569,7 +51631,7 @@
             }
           },
           "400": {
-            "description": "Invalid paging, or an `offset` past the last row",
+            "description": "Invalid paging",
             "content": {
               "application/json": {
                 "schema": {
@@ -61661,7 +61723,7 @@
     },
     "/api/v1/work-records/{workRecordId}/history": {
       "get": {
-        "description": "Pass next_cursor unchanged. Non-numeric cursors and values outside the positive signed 64-bit range return 400. A row whose changed_keys include expected_close_date carries expected_close_date_change {from, to}, unless forgetting the contact of the record removed the old and new values.",
+        "description": "Pass next_cursor back unchanged as cursor. It is opaque. A cursor this route did not give returns 400. A row whose changed_keys include expected_close_date carries expected_close_date_change {from, to}, unless forgetting the contact of the record removed the old and new values.",
         "operationId": "work_records_list_history",
         "parameters": [
           {
@@ -61761,7 +61823,7 @@
             "apiKey": []
           }
         ],
-        "summary": "List work record history using the returned sequence cursor",
+        "summary": "List a work record’s change history",
         "tags": [
           "Work records",
           "Public API"
@@ -74069,7 +74131,7 @@
               "contact_has_another_phone",
               "main_phone_of_another_contact"
             ],
-            "description": "Why `phone` did not become the contact's main phone. `not_a_phone`: its digits are not 7 to 15 digits that start with 1 to 9, so it was stored as text in the `phone` field. A reserved +999 number is dropped and answers the same. `no_country_code`: it does not start with + and a real country code, so it did not become the main phone. The main phone is unchanged, and the number is an extra phone unless it equals the main phone. `contact_has_another_phone`: it was saved as an extra phone and the contact's main phone is unchanged. `main_phone_of_another_contact`: another contact holds the number as its main phone, so it was saved as an extra phone and this contact still has no main phone. Absent when the phone became the main phone or none was sent."
+            "description": "Why `phone` did not become the contact's main phone. `not_a_phone`: its digits are not 7 to 15 digits that start with 1 to 9, or it is a number in scientific notation such as 1.51256E+10, so it was stored as text in the `phone` field. A reserved +999 number is dropped and answers the same. `no_country_code`: it does not start with + and a real country code, so it did not become the main phone. The main phone is unchanged, and the number is an extra phone unless it equals the main phone. `contact_has_another_phone`: it was saved as an extra phone and the contact's main phone is unchanged. `main_phone_of_another_contact`: another contact holds the number as its main phone, so it was saved as an extra phone and this contact still has no main phone. Absent when the phone became the main phone or none was sent."
           }
         },
         "required": [
@@ -74259,13 +74321,20 @@
             }
           },
           "total": {
-            "type": "number"
+            "type": "number",
+            "description": "The contacts that match. With `after`, the contacts from that point on."
           },
           "page": {
             "type": "number"
           },
           "limit": {
             "type": "number"
+          },
+          "next_after": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "With `order=id`: send it as `after` for the next page. Null on the last page."
           }
         },
         "required": [
@@ -102031,10 +102100,6 @@
           "committed_at": {
             "type": "string",
             "format": "date-time"
-          },
-          "position": {
-            "type": "string",
-            "nullable": true
           }
         },
         "required": [
@@ -102045,8 +102110,7 @@
           "event_kind",
           "actor",
           "changed_keys",
-          "committed_at",
-          "position"
+          "committed_at"
         ]
       },
       "TaskHistoryDto": {
@@ -107862,11 +107926,6 @@
           "committed_at": {
             "type": "string",
             "format": "date-time"
-          },
-          "position": {
-            "type": "string",
-            "nullable": true,
-            "description": "The publication position, a bigint in decimal. Null until the change is published."
           }
         },
         "required": [
@@ -107877,8 +107936,7 @@
           "event_kind",
           "actor",
           "changed_keys",
-          "committed_at",
-          "position"
+          "committed_at"
         ]
       },
       "ChangesPageDto": {
@@ -107894,7 +107952,7 @@
           "next_cursor": {
             "type": "string",
             "nullable": true,
-            "description": "Send it as `cursor` for the next, older page. Null on the last page."
+            "description": "Send it as `cursor` for the next, older page. It is opaque: send it back unchanged. Null on the last page."
           }
         },
         "required": [

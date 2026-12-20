@@ -1374,6 +1374,7 @@ Export contacts as CSV
 - `contact_ids` (query, array of string uuid): Export these contacts within the credential’s scope. Takes precedence over q.
 - `location_id` (query, string uuid): Only the contacts linked to this location
 - `q` (query, string): Free text. Only contacts whose name, email or phone contains it.
+- `import_job_id` (query, string uuid): Only the contacts this import job added or changed. An import job of another business answers 404.
 
 ### contacts_find_by_endpoint
 
@@ -1607,6 +1608,9 @@ Search viewable contact fields
 - `email` (query, string email): Exact email, without regard to case
 - `phone` (query, string): Exact phone number with its country code. Spaces, dashes and brackets are ignored, so `+1 (415) 555-0100` works. Matches the contact's phone number, not a phone held in `custom_fields`.
 - `no_way_to_contact` (query, boolean): true lists only contacts where `identity_unknown` is true and no email is on file, such as a name-only import row. false lists only the others. Combines with `q`, `email` and `phone`. A credential that cannot see `contact.endpoints` gets 422 `field_not_searchable`.
+- `order` (query, string, one of `id`): id lists contacts in id order, which no write changes, so each contact comes once while others edit. Page it with `after`, not `page`.
+- `after` (query, string uuid): With `order=id`: the `next_after` of the page before. Lists the contacts after it. Not with `email` or `phone`: 400.
+- `import_job_id` (query, string uuid): Only the contacts this import job added or changed, from `crm_imports_list`. Combines with `q`, not with `email` or `phone`. An import job of another business answers 404.
 
 ### contacts_set_communication
 
@@ -7007,7 +7011,7 @@ List comments on a work record
 
 `GET /api/v1/work-records/{workRecordId}/history`. Scope: `work_records:read`. Member: `scoped`. Action (`x-iris-action`): `work_record.view`.
 
-List work record history using the returned sequence cursor
+List a work record’s change history
 
 - `workRecordId` (path, string uuid, required)
 - `cursor` (query, string): The `next_cursor` of the page before. Leave out for the first page.

@@ -68,6 +68,17 @@ Tell the owner about the `need_a_look` and `will_skip` rows and their reasons to
    skipped and failed. Give the reason of each skipped or failed row, or a short summary when
    many share one reason.
 
+## Check that it landed
+
+1. Read every contact with `contacts_search`, `order=id` and `limit=100`. Pass `next_after` back as
+   `after` until it is null. Each contact comes once, even while people use the account.
+2. Find each row of the file among them by email or phone, and check its values.
+3. Tell the owner which rows are missing or differ.
+
+An import from a CRM can leave records that match more than one contact. List them with
+`crm_imports_list_review_items`: each has the contacts it could be in `candidates`. Suggest an
+answer to the owner. After the owner confirms, send it with `crm_imports_resolve_review_item`.
+
 ## Stop, retry or discard
 
 1. To stop a load that is queued or running, ask the owner, then call `crm_imports_stop_list`.
