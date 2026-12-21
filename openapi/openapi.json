@@ -73191,7 +73191,7 @@
           },
           "error": {
             "type": "string",
-            "description": "Machine-readable error code. On a 402: `trial_ended`. On a 403: `insufficient_scope`, `insufficient_role`, `plan_location_limit`, `plan_feature_locked` or `never_paid_past_due`.",
+            "description": "Machine-readable error code. Examples: on a 402, `trial_ended`. On a 403, `insufficient_scope`, `insufficient_role`, `plan_location_limit`, `plan_feature_locked` and `never_paid_past_due`. The list is not complete.",
             "example": "Unauthorized"
           },
           "required": {
@@ -76726,7 +76726,7 @@
           },
           "error": {
             "type": "string",
-            "description": "Machine-readable error code. On a 402: `trial_ended`. On a 403: `insufficient_scope`, `insufficient_role`, `plan_location_limit`, `plan_feature_locked` or `never_paid_past_due`.",
+            "description": "Machine-readable error code. Examples: on a 402, `trial_ended`. On a 403, `insufficient_scope`, `insufficient_role`, `plan_location_limit`, `plan_feature_locked` and `never_paid_past_due`. The list is not complete.",
             "example": "Unauthorized"
           },
           "required": {
@@ -87738,7 +87738,7 @@
           },
           "error": {
             "type": "string",
-            "description": "Machine-readable error code. On a 402: `trial_ended`. On a 403: `insufficient_scope`, `insufficient_role`, `plan_location_limit`, `plan_feature_locked` or `never_paid_past_due`.",
+            "description": "Machine-readable error code. Examples: on a 402, `trial_ended`. On a 403, `insufficient_scope`, `insufficient_role`, `plan_location_limit`, `plan_feature_locked` and `never_paid_past_due`. The list is not complete.",
             "example": "Unauthorized"
           },
           "required": {
@@ -106436,7 +106436,7 @@
           },
           "error": {
             "type": "string",
-            "description": "Machine-readable error code. On a 402: `trial_ended`. On a 403: `insufficient_scope`, `insufficient_role`, `plan_location_limit`, `plan_feature_locked` or `never_paid_past_due`.",
+            "description": "Machine-readable error code. Examples: on a 402, `trial_ended`. On a 403, `insufficient_scope`, `insufficient_role`, `plan_location_limit`, `plan_feature_locked` and `never_paid_past_due`. The list is not complete.",
             "example": "Unauthorized"
           },
           "required": {
