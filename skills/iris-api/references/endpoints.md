@@ -619,6 +619,13 @@ Count the contacts a draft definition matches
   - `op` (body, string, required, one of `eq`, `neq`, `in`, `not_in`, `gt`, `gte`, `lt`, `lte`, `contains`, `contains_any`, `exists`, `not_exists`): `eq`, `neq`: equal or not equal. `in`, `not_in`: equal to one of a list, or to none of it. `gt`, `gte`, `lt`, `lte`: greater or less than; only on number and date fields (`total_calls`, the four date columns, and custom fields of type number, currency, date or datetime). `contains`: the text holds the value, ignoring case. `contains_any`: the text holds any value of the list. Both work on the text columns and on custom fields, not on `total_calls` or dates. `exists`, `not_exists`: the field has a value, or has none. `eq`, `neq`, `in`, `not_in`, `exists` and `not_exists` work on every field.
   - `value` (body, object): What the field is compared with. Leave it out for `exists` and `not_exists`. `in`, `not_in` and `contains_any` take a non-empty array of at most 500 strings, numbers or booleans. Every other op takes one string, number or boolean. A number field needs a number (or a numeric string). A string is at most 1000 characters. An object, or an array inside the array, answers 400.
 - `exclude_opted_out` (body, boolean): Stored with the audience. Counts and contact lists do not apply it: opted-out contacts are removed when a message is sent.
+- `definition` (body, AudienceFilterDto): The definition in the shape `audiences_create` takes. Send it or the top-level `match` and `rules`, not both: both answer 400.
+  - `match` (body, string, one of `all`, `any`): `all`: a contact must meet every rule (AND). `any`: one rule is enough (OR).
+  - `rules` (body, array of AudienceFilterRuleDto): At most 50 rules, in one flat list: a rule holds no other rules. No rules, or an empty list, means every contact of the organization.
+    - `field` (body, string, required): The contact field the rule tests. Either a contact column: `display_name`, `email`, `phone_number` (text); `total_calls` (number); `first_seen_at`, `last_seen_at`, `created_at`, `updated_at` (dates, compared as ISO 8601 strings). Or `field_values.<key>`, which reads a CRM custom field of this organization: `<key>` is the name of an enabled custom field (letters, digits and underscore only). A custom field of type number or currency compares as a number, date or datetime as an ISO 8601 string, boolean as true or false, and any other type as text. To filter by pipeline stage, use the `audience_field` that `contacts_list_stages` answers, with stage ids as values. Any other field makes `audiences_preview_count`, and `audiences_count` and `audiences_list_members` on a dynamic audience, answer 400. Create and update check only its format, at most 200 characters.
+    - `op` (body, string, required, one of `eq`, `neq`, `in`, `not_in`, `gt`, `gte`, `lt`, `lte`, `contains`, `contains_any`, `exists`, `not_exists`): `eq`, `neq`: equal or not equal. `in`, `not_in`: equal to one of a list, or to none of it. `gt`, `gte`, `lt`, `lte`: greater or less than; only on number and date fields (`total_calls`, the four date columns, and custom fields of type number, currency, date or datetime). `contains`: the text holds the value, ignoring case. `contains_any`: the text holds any value of the list. Both work on the text columns and on custom fields, not on `total_calls` or dates. `exists`, `not_exists`: the field has a value, or has none. `eq`, `neq`, `in`, `not_in`, `exists` and `not_exists` work on every field.
+    - `value` (body, object): What the field is compared with. Leave it out for `exists` and `not_exists`. `in`, `not_in` and `contains_any` take a non-empty array of at most 500 strings, numbers or booleans. Every other op takes one string, number or boolean. A number field needs a number (or a numeric string). A string is at most 1000 characters. An object, or an array inside the array, answers 400.
+  - `exclude_opted_out` (body, boolean): Stored with the audience. Counts and contact lists do not apply it: opted-out contacts are removed when a message is sent.
 
 ### audiences_remove_member
 
@@ -1606,6 +1613,8 @@ Search viewable contact fields
 - `owner_id` (query, string uuid): Filter by the contact owner’s membership ID
 - `q` (query, string): Free text. Matches contacts whose name, email or phone contains it, without regard to case.
 - `email` (query, string email): Exact email, without regard to case
+- `external_id` (query, string): The exact ID another system gave the contact, case kept, as `contacts_upsert` stored it. Returns at most one contact.
+- `external_source` (query, string): The system that gave `external_id`. Default `default`. Send it only with `external_id`.
 - `phone` (query, string): Exact phone number with its country code. Spaces, dashes and brackets are ignored, so `+1 (415) 555-0100` works. Matches the contact's phone number, not a phone held in `custom_fields`.
 - `no_way_to_contact` (query, boolean): true lists only contacts where `identity_unknown` is true and no email is on file, such as a name-only import row. false lists only the others. Combines with `q`, `email` and `phone`. A credential that cannot see `contact.endpoints` gets 422 `field_not_searchable`.
 - `order` (query, string, one of `id`): id lists contacts in id order, which no write changes, so each contact comes once while others edit. Page it with `after`, not `page`.
@@ -1750,8 +1759,10 @@ Upsert a contact by email or phone, checking pipeline stages
 
 - `name` (body, string, required): Contact full name
 - `location_id` (body, string uuid): Location to link only when this call creates a contact. Must belong to the key scope and organization. One scoped location is implied. Several scoped locations require this field on creation. Explicit inactive locations answer location_inactive. An inactive or deleted implied location answers location_inactive on creation. Matched contacts keep their links.
-- `email` (body, string email): Contact email address. When present it is the upsert key, matched case-insensitively. Send an email, a phone, or both.
+- `email` (body, string email): Contact email address. When present it is the upsert key, matched case-insensitively, unless `external_id` names a contact. Send an email, a phone, or both, or an `external_id` alone that names a contact.
 - `phone` (body, string): Contact phone number. Sent with + and a country code, it becomes the contact's main phone when the contact has none and no other contact holds it as its main phone. Otherwise it becomes an extra phone, unless it already is the main phone (`phone_issue` says why). With an email, the email stays the upsert key. With no email, it is the upsert key: it must start with + and a country code, and it matches every active contact that holds the number.
+- `external_id` (body, string): The ID another system gave this contact, such as its record ID in your old CRM. It is matched first, before the email and the phone, with case kept and outer spaces cut. With an external_id that names a contact, email and phone may both be left out. A contact may hold several IDs. Read them back in `external_ids`.
+- `external_source` (body, string): The system that gave `external_id`, such as `hubspot` or `ghl`: lower-case letters, digits, `_` and `-`. One ID names one contact per source. Default `default`.
 - `source` (body, string, required): Attribution source
 - `fields` (body, object): Arbitrary key/value data merged into the contact's CRM field values. An empty or whitespace-only string keeps the stored value, the live stage included, and the key comes back in `kept_fields`. `null` clears a value. A key that is not a custom field of the organization is stored as extra data and comes back in `loose_fields`. At most 200 keys, each at most 255 characters long. With assessment_abandoned, user_message_count must be a numeric nonnegative safe integer when present. Cohort routing uses this request's count: started requires a positive count, never_started requires zero, and missing counts match only unfiltered triggers.
 - `cancel_events` (body, array of ContactCancelEventDto): Sequence events to CANCEL for this contact, unconditionally. Processed before `events`, and idempotent because a second call cancels nothing. Use it for a goal exit, such as ending a win-back nurture once the contact converts.
@@ -2287,6 +2298,15 @@ List the rows of a sent contact list with what happened to each
 - `limit` (query, number)
 - `offset` (query, number)
 
+### crm_imports_load
+
+`POST /api/v1/crm-imports/jobs/{jobId}/load`. Scope: `crm_imports:write`. Member: `deny`. Confirm: required. Changes: `crm_imports`, `contacts`, `groups`.
+
+Run the import of a finished CRM dry run
+
+- `jobId` (path, string uuid, required)
+- `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
+
 ### crm_imports_load_list
 
 `POST /api/v1/crm-imports/lists/{jobId}/load`. Scope: `crm_imports:write`. Member: `deny`. Manager power: `contacts`. Confirm: required. Changes: `crm_imports`, `contacts`. Idempotent: send `idempotency_key`.
@@ -2361,10 +2381,12 @@ Send a contact list to check before it is imported
   - `note_date` (body, string): The date of the note, as the list writes it
   - `opted_out` (body, boolean): True when the person asked not to be contacted on any channel
   - `field_values` (body, object): Values keyed by the key of a field Iris already has (`crm_fields_list`). Make a missing field first with the field operations.
+  - `external_id` (body, string): The ID another system gave this person, such as its record ID in your old CRM, as on `contacts_upsert`. A row matches on it first, then on the email, then on the phone. A row whose ID names one person while its email or phone names another goes to the review list. An ID that breaks a rule skips the row with a reason.
+  - `external_source` (body, string): The system that gave `external_id`, such as `hubspot`, as on `contacts_upsert`. Default `default`.
 
 ### crm_imports_start
 
-`POST /api/v1/crm-imports/jobs`. Scope: `crm_imports:write`. Member: `deny`. Confirm: required. Changes: `crm_imports`, `contacts`. Idempotent: send `idempotency_key`.
+`POST /api/v1/crm-imports/jobs`. Scope: `crm_imports:write`. Member: `deny`. Confirm: required. Changes: `crm_imports`, `contacts`, `groups`. Idempotent: send `idempotency_key`.
 
 Start a CRM import
 
@@ -2373,6 +2395,7 @@ Start a CRM import
 - `connection_id` (body, string uuid): The active connection to import through. It must be this organization’s, for the same provider.
 - `object_types` (body, array of string, one of `contacts`, `companies`, `deals`): The record kinds to import, in this order: contacts, companies, deals. Defaults to contacts.
 - `merge_policy` (body, string, one of `iris_wins`, `source_wins`, `newest_wins`): The merge policy of this import only. Defaults to the organization’s, from `crm_imports_get_settings`. `iris_wins` keeps what Iris holds and only fills blanks. `source_wins` takes the provider’s value. `newest_wins` takes it only when the provider’s record is newer than the contact. Email and phone are never overwritten.
+- `dry_run` (body, boolean): True starts a dry run: Iris reads the CRM and records what the import would do with each record, and writes nothing. `crm_imports_load` then runs the import on the same job.
 
 ### crm_imports_stop_list
 

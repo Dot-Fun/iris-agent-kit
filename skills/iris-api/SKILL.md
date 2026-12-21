@@ -690,6 +690,15 @@ Every failure returns the same JSON envelope:
 
 Branch on `statusCode` and `error`. Never branch on the text of `message`.
 
+On the contact write routes a few failures also carry `code`, beside an unchanged `error`:
+`email_taken` or `phone_taken` on a 409 (another contact holds the value), with `field` and, when
+your credential can reach that contact, `other_contact_id`. A 400 can carry `invalid_email` or
+`unknown_custom_field`.
+
+A success can still name keys Iris did not use. A body key or query key the operation does not
+declare is not refused: the answer lists it in `ignored_keys` (or the header `Iris-Ignored-Keys`,
+and an extra text block of an MCP tool result). Treat a named key as a mistake in your request.
+
 | statusCode | error                                                                                               | What to do                                                                                                                                                                                                                                    |
 | ---------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 400        | (validation)                                                                                        | Read `message`, fix the request, try once more.                                                                                                                                                                                               |
@@ -789,7 +798,7 @@ A key carries scopes, one read and one write per noun:
 | `context_access:read` | read what each AI agent can read and write |
 | `context_access:write` | grant or deny an agent access to facts, set its ceiling, pin it to a snapshot, and remove an add-on agent |
 | `crm_imports:read` | read the CRM import jobs, the records waiting for a review decision, the import merge policy, and a sent contact list with its rows |
-| `crm_imports:write` | start, pause, resume and retry a CRM import, resolve its review items, set its merge policy, and send, answer, load, stop, retry and discard a contact list |
+| `crm_imports:write` | start, dry run, load, pause, resume and retry a CRM import, resolve its review items, set its merge policy, and send, answer, load, stop, retry and discard a contact list |
 | `discovery:read` | read how much of the business the discovery interview knows |
 | `discovery:write` | run the discovery interview and store a fact about the business |
 | `marketing_agent:read` | read your own marketing agent sessions, with their questions, plans and results |
@@ -1377,8 +1386,10 @@ start it again after a change. Do not use `sequences_pause` on a broadcast: it a
    `audiences_create` schema lists the fields and which ops each takes. `field_values.<key>`
    reads an enabled CRM custom field. To filter by pipeline stage, call `contacts_list_stages`:
    use its `audience_field` as the `field`, with stage ids as values.
-3. Call `audiences_preview_count` with the definition. A 400 names the field, op or value to fix.
-   Show the user the count.
+3. Call `audiences_preview_count` with the definition, either as the whole body (`match` and
+   `rules` at the top) or wrapped in `definition` as `audiences_create` takes it. Both shapes at
+   once answer 400. A 400 names the field, op or value to fix. If the answer has `ignored_keys`,
+   Iris did not use those keys: fix the request before you trust the count. Show the user the count.
 4. Call `audiences_create` with the name and definition. For a hand-picked list, send
    `kind: static` and no definition, then add contacts with `audiences_add_member`. Every base
    role may add a contact it can reach. Removing a member and creating, changing or archiving an
@@ -1816,7 +1827,11 @@ Every context access operation needs an owner or admin, and its own `context_acc
    `idempotency_key`. The import writes contacts, and nothing takes them back. A 503 with no
    `error` field (the rate limiter) or with `error` set to `idempotency_unavailable` means the
    call did not run. Retry later with the same `idempotency_key`. Any other 503 means the provider
-   has no import source. Tell the user and do not retry.
+   has no import source. Tell the user and do not retry. To check first, send `dry_run` true: the
+   job reads the CRM and writes nothing. While it runs, `dry_run_summary.processed_rows` of
+   `total_rows` shows how far it has read. When it is `completed`, show the user `dry_run_summary`.
+   Ask the user, then call `crm_imports_load` with the job's `updated_at` as `expected_updated_at`.
+   The load reads the CRM again, so records changed since the check come in as they are now.
 4. Call `crm_imports_get` until `status` is `completed` or `failed`. For external-provider jobs
    (`provider` other than `"file"`), call `crm_imports_pause` to stop a run. To continue an
    external-provider job, ask the user, then call `crm_imports_resume` with the job's `updated_at`
@@ -1851,8 +1866,13 @@ the owner.
    which column means opted out. Make each new contact field with `fields_create` first.
 3. Call `crm_imports_send_list` once with `location_id`, every row in `rows`, and an
    `idempotency_key`. It writes no contact. Over MCP the whole call must fit in 2 MB. Send a
-   larger list over REST, to `POST /api/v1/crm-imports/lists`, which takes up to 50 MB.
-4. Call `crm_imports_get_list` until `status` is `completed`. Read `dry_run`.
+   larger list over REST, to `POST /api/v1/crm-imports/lists`, which takes up to 50 MB. When the
+   file comes from another system, send each row's ID there as `external_id`, with
+   `external_source` naming the system, such as `hubspot`. A row matches on it first, so a
+   changed email does not make a second contact.
+4. Call `crm_imports_get_list` until `status` is `completed`. Read `dry_run`. A `will_skip` row
+   whose ID names one person and whose email or phone names another goes to the review list
+   when the list loads: an owner or admin resolves it with `crm_imports_resolve_review_item`.
 5. Call `crm_imports_list_rows` with `outcome: match` and show the owner the people the rows
    matched. Ask the owner, then call `crm_imports_answer_matches`.
 6. Ask the owner whether new contacts count as new leads. Then call `crm_imports_load_list` with
@@ -2087,7 +2107,12 @@ Use this for a bulk load or an ETL of people who are already customers.
    load succeeded. `ignored_keys` were not stored. `loose_fields` were stored as extra data that
    `contacts_update` refuses: ask the user whether to add them as custom fields with `crm_fields_set`. `kept_fields` kept
    their stored value. `phone_issue` says why the phone is not the contact's main phone.
-6. Tell the user that later broadcasts and sequences can still reach these contacts.
+6. When the customers come from another system, send each one's ID there as `external_id`, with
+   `external_source` naming the system, such as `hubspot`. A re-run then finds the same contact by
+   that ID first, also after its email changed or for a customer with no email. Find one with
+   `contacts_search` and `external_id`. A 409 `match_conflict` means the ID names one contact and
+   the email or phone another: nothing was written. Show the user both and ask which one is right.
+7. Tell the user that later broadcasts and sequences can still reach these contacts.
 
 With the flag, an existing contact sends no `crm.contact.updated` or `crm.contact.stage_changed` event and starts no `stage_changed` automation.
 Stage values in `fields` must still be pipeline stage ids, or null to clear the stage.
