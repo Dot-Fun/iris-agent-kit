@@ -98175,7 +98175,7 @@
               "mcp",
               "ghl"
             ],
-            "description": "The CRM to import from. Only `hubspot` imports today."
+            "description": "The CRM to import from. `hubspot` and `ghl` (GoHighLevel, contacts only) import today."
           },
           "connection_id": {
             "type": "string",

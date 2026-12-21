@@ -22,7 +22,8 @@ load the list and Iris writes the contacts.
 5. Ask the owner only what the data cannot decide:
    - the date order when a date such as 03/04/2026 could be either month first or day first,
    - the country of phones written without a country code,
-   - whether a column with no Iris field becomes a new field, or stays out,
+   - whether a column with no Iris field becomes a new field, or stays out. A column the owner
+     wants that no field can hold is a gap: see "When Iris cannot do it",
    - which column, if any, means the person asked not to be contacted.
 6. Make each new contact field the owner wants with `fields_create`, then use its key.
 7. Drop a column the owner does not want. Do not send it.
@@ -78,6 +79,55 @@ Tell the owner about the `need_a_look` and `will_skip` rows and their reasons to
 An import from a CRM can leave records that match more than one contact. List them with
 `crm_imports_list_review_items`: each has the contacts it could be in `candidates`. Suggest an
 answer to the owner. After the owner confirms, send it with `crm_imports_resolve_review_item`.
+
+## When Iris cannot do it
+
+A gap is something the owner wants in Iris that no call can put there, and that the owner cannot
+fix by changing the file or by answering a question. Three kinds:
+
+- `no-home`: a column or a record with no place in Iris. No built-in key fits, no field type of
+  `fields_create` can hold it, or it is not a contact, such as a company account.
+- `refused`: Iris refuses a value for a reason the owner cannot fix. A 400 on
+  `crm_imports_send_list`, or a row whose `reason` stays after every edit and answer. A 400
+  `unknown_contact_field` does not name the key: find the `field_values` key that
+  `crm_fields_list` does not list, such as a field someone archived.
+- `not-landed`: Iris answered success, but "Check that it landed" shows the value is not there.
+
+A bad cell the owner corrects, a question the owner answers, or a column the owner drops is not
+a gap. Leave a gap column out of the rows and load the rest. Never stop the import for a gap.
+
+Give each gap a gap key: `gap:<kind>:<what>`, where `<what>` is the error code Iris answered, or
+else a few lowercase words joined by hyphens that name the thing, such as
+`gap:no-home:company-account` or `gap:not-landed:second-address`. Keep it under 100 characters.
+Use the same words for the same thing in every run. One gap key is one gap, however many rows it
+touches.
+
+At the end of the run, after the load or after the owner stops, give the owner one gap report
+with a block for each gap, in this shape:
+
+```
+Gap key: gap:no-home:company-account
+File: contacts.csv, 350 rows
+Column or value: the header "Business Name", values are shop names
+Rows: 350
+What I tried: fields_create cannot make a company, so the column stayed out of the list
+What Iris answered: the list import takes contacts only
+List: <the list id>
+```
+
+The report goes to the Iris team, so it never holds a person's name, email, phone or any
+other cell of the file. Write the header and the shape of the values, such as "a 7-digit
+number" or "Y or N". Keep each block under 5,000 characters.
+
+Send each gap to the Iris team with `feedback_submit`: `comment` is its block,
+`page_context` is `import-gap`, and `idempotency_key` is `import-gap:<list id>:<gap key>`. A 409
+`idempotency_key_reused` means this gap of this list went to the team already: do not send it
+again. A 403 `insufficient_scope` with `required: "feedback:write"`, or a 403 `no_acting_user`,
+means the key cannot send it. Tell the owner so, and keep the gap in the report. The import is not
+affected.
+
+The Iris team reads each gap on its feedback page and turns it into a ticket. The owner needs to
+do nothing more.
 
 ## Stop, retry or discard
 

@@ -1851,6 +1851,15 @@ Every context access operation needs an owner or admin, and its own `context_acc
    `id`. It needs `contacts:read`, not the import right, and keeps the credential's reach. After an
    undo it still lists the contacts the import changed and the ones it made that the undo kept.
 
+GoHighLevel (`provider` `"ghl"`) imports contacts only. The job reads every location that syncs
+with Iris. A `ghl` load does not write contacts itself: it hands each contact to the GoHighLevel
+sync, which lands it by its own rules, so `imported` stays 0 and `skipped` counts the records read.
+The sync keeps the contacts it cannot place for review under Contact conflicts on the GoHighLevel
+page in Settings, not in `crm_imports_list_review_items`, so send the user there. `crm_imports_start`
+answers 409 `ghl_not_released` when GoHighLevel is not on for the business: tell the user and do not
+retry. It answers 409 `start_syncing_required` when no location syncs: ask the user to start
+syncing on the GoHighLevel page in Settings, then start the import again.
+
 Only an owner or admin calls these, except `crm_imports_get_settings`, which any member reads, and
 `crm_imports_list_contacts`, which follows the dashboard file import rules. A
 MEMBER or MANAGER gets 403 `insufficient_role`. An organization key gets 403 `no_acting_user` on
@@ -1880,7 +1889,11 @@ the owner.
 7. Call `crm_imports_get_list` until `status` is `completed` or `failed`. Read each row's `result`
    with `crm_imports_list_rows` and tell the owner the `counts`, with the reasons for skipped and
    failed rows.
-8. To stop a running load, ask the owner, then call `crm_imports_stop_list`. Iris takes back what
+8. Report each gap, something the owner wants that no call can put in Iris: a column left out,
+   a refusal the owner cannot fix, or a value that did not land. Give the owner the gap report
+   and send each gap with `feedback_submit`, as `references/import.md` says under "When Iris
+   cannot do it". A gap never stops the import.
+9. To stop a running load, ask the owner, then call `crm_imports_stop_list`. Iris takes back what
    the load made. To retry a failed load, ask the owner, then call `crm_imports_retry_list`. To
    discard a list that was not loaded, or a failed load the owner will not retry, ask the owner,
    then call `crm_imports_discard_list`. The contacts a failed load left stay.
