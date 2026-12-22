@@ -2740,7 +2740,9 @@ These follow the same rules. Their parameters are in `references/endpoints.md`.
 - Invitations: `invitations_list`, `invitations_create`, `invitations_resend`, `invitations_revoke`.
   Only an owner or admin invites, with their own credential. `invitations_create` emails the person
   at once, so confirm the email and the role (`ADMIN` or `MEMBER`) with the user first, and send an
-  `idempotency_key`. A 409 `EMAIL_ALREADY_EXISTS` means the person is a member already or has a
+  `idempotency_key`. To put the person in a team when they accept, read the teams with
+  `groups_list` and type `team`, confirm the team with the user, and send its id as `team_id`. A 400
+  `TEAM_NOT_ALLOWED` means that id is not a live team you reach. A 409 `EMAIL_ALREADY_EXISTS` means the person is a member already or has a
   pending invitation. To send a pending or expired invitation again, ask the user, then call
   `invitations_resend` with an `idempotency_key`: it emails a new link and the old link stops
   working. `needs_resend: true` records that the old link no longer works, in any status. `invitations_resend` sends a new link only for a pending or expired invitation whose role is `ADMIN` or `MEMBER`. No response holds the invitation link: the person gets it by email.
