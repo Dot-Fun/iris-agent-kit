@@ -6621,6 +6621,7 @@ Replace the statuses and allowed moves of a task type
   - `to` (body, string, required)
 - `replacements` (body, object): Map each dropped, held status key to a retained status key.
 - `allow_category_change` (body, boolean): Allow a replacement in a different fixed category.
+- `transition_rule` (body, string, one of `listed`, `any`): Records can move: any lets a record move to any other active status and stores no moves, whatever transitions holds. listed stores exactly the transitions sent. Omit it to keep the stored rule.
 
 ### task_types_update
 
@@ -7157,7 +7158,7 @@ Archive a work type
 
 Create a work type from a template or full workflow
 
-- `template_key` (body, string, one of `job`, `project`, `pipeline`)
+- `template_key` (body, string, one of `job`, `project`, `pipeline`, `b2b_sales`, `b2c_sales`, `orders`): Alone, job, project or pipeline copies that built-in template. Beside a full workflow (key, label, statuses and transitions), b2b_sales, b2c_sales, orders or project names the template the workflow came from: the type stores the key and the workflow sent (IRIS-9779).
 - `key` (body, string)
 - `label` (body, string)
 - `description` (body, string)
@@ -7202,6 +7203,7 @@ Replace a work type workflow
 - `transitions` (body, array of object, required)
 - `replacements` (body, object)
 - `allow_category_change` (body, boolean)
+- `transition_rule` (body, string, one of `listed`, `any`): Records can move: any lets a record move to any other active status and stores no moves, whatever transitions holds. listed stores exactly the transitions sent. Omit it to keep the stored rule.
 
 ### work_types_update
 

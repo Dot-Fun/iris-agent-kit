@@ -1327,6 +1327,8 @@ A MEMBER can transition and record minutes only for appointments whose primary s
 
 1. Call `fields_list_objects` with `record_kind`, such as `contact`, to read its business labels,
    such as Client and Clients, and its field counts. A record kind no field may describe answers 404.
+   For `work_record`, `starting_singular_label` and `starting_plural_label` are the words the
+   business started with, such as Deal and Deals. They are null when onboarding gave no word.
 2. Call `fields_list` with `subject` set to the record kind, such as `contact`, `offering` or
    `staff`.
 3. Read each field's `key`, `label`, `type` and `cardinality`. A choice field lists its options.
@@ -2516,6 +2518,9 @@ Read the type, then call `task_types_set_workflow` with its `taskTypeId`, `expec
 Statuses use keys, labels, categories and `is_initial`. Transitions name `from` and `to` status keys.
 Keep exactly one initial status. Map each dropped, held status to a retained key in `replacements`.
 Use `allow_category_change: true` only when the user intends a replacement in another category.
+To change "Records can move", send `transition_rule` in the same call: `any` lets a task move to any
+other active status and stores no transitions, `listed` stores exactly the transitions you send.
+Omit `transition_rule` to keep the stored rule.
 A 409 `revision_conflict` means the workflow changed. Read it again before preparing another update.
 
 ### 57. Archive a task type
@@ -2790,7 +2795,7 @@ Other record kinds can use these names.
 6. Call `fields_archive` to retire the field. Call `fields_restore` to restore it with its stored values.
    Both accept the last read `updated_at` as `expected_updated_at`. A stale value answers
    409 `stale_revision` and changes nothing. Read the field again before deciding.
-7. Call `fields_update_object` with `record_kind`, `singular_label`, and `plural_label` to set its business labels. Omit `owner_field_id` for `task` and `work_record`, which take no owner field. For other kinds, send `owner_field_id` to name an active, single-valued staff relationship field of that kind as its owner.
+7. Call `fields_update_object` with `record_kind`, `singular_label`, and `plural_label` to set its business labels. A rename keeps the starting words. To go back, send the starting words as the labels. Omit `owner_field_id` for `task` and `work_record`, which take no owner field. For other kinds, send `owner_field_id` to name an active, single-valued staff relationship field of that kind as its owner.
 
 A designated owner or assignment field cannot be archived. Clear its designation first.
 `fields_get_usage` lists it under `blockers`. It needs `fields:read` and an OWNER or ADMIN.
@@ -3103,9 +3108,15 @@ offering name of today, or the write fails with `offering_not_found` when the or
 ### 61. Manage work types
 
 1. Call `work_types_list` and `work_types_get` to find an active work type and read its workflow.
-2. Call `work_types_create` with one template key or a complete workflow. Do not send both.
+2. Call `work_types_create` with one template key (`job`, `project` or `pipeline`) or a complete
+   workflow. Beside a complete workflow, `template_key` may name the template it came from:
+   `b2b_sales`, `b2c_sales`, `orders` or `project`. The type keeps that key and the workflow you
+   sent. Any other key beside a workflow answers 400.
 3. Call `work_types_update` with changed labels or assignment field and `expected_revision`.
    Send `assignment_field_id: null` to clear the assignment field. Omit it to keep the current field.
 4. Call `work_types_set_workflow` with the full status and transition arrays and `expected_revision`.
+   Send `transition_rule` in the same call to change "Records can move": `any` lets a record move to
+   any other active status and stores no transitions, `listed` stores exactly the transitions you
+   send. Omit it to keep the stored rule.
 5. Call `work_types_archive` or `work_types_restore` to change the work type lifecycle.
 6. These configuration writes require the `work_types:write` scope and an owner or admin role.

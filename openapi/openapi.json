@@ -57917,7 +57917,7 @@
     },
     "/api/v1/task-types/{taskTypeId}/workflow": {
       "put": {
-        "description": "Send the complete statuses and transitions with expected_revision. A stale revision returns 409 revision_conflict. Dropping a held status requires a replacement, including for archived tasks. A replacement in another category needs allow_category_change. Status categories are immutable. Changes serialize against task transitions. OWNER, ADMIN and unrestricted organization keys only.",
+        "description": "Send the complete statuses and transitions with expected_revision. transition_rule sets Records can move in the same save: any lets a task move to any other active status and stores no moves, listed stores exactly the transitions sent. Omit it to keep the stored rule. A stale revision returns 409 revision_conflict. Dropping a held status requires a replacement, including for archived tasks. A replacement in another category needs allow_category_change. Status categories are immutable. Changes serialize against task transitions. OWNER, ADMIN and unrestricted organization keys only.",
         "operationId": "task_types_set_workflow",
         "parameters": [
           {
@@ -63228,7 +63228,7 @@
     },
     "/api/v1/work-types/{workTypeId}/workflow": {
       "put": {
-        "description": "Replaces the statuses and moves. Each status may carry win_chance (0 to 100, or null to clear it). A status that already exists (matched by key) and omits win_chance keeps its stored value.",
+        "description": "Replaces the statuses and moves. Each status may carry win_chance (0 to 100, or null to clear it). A status that already exists (matched by key) and omits win_chance keeps its stored value. transition_rule sets Records can move in the same save: any lets a record move to any other active status and stores no moves, listed stores exactly the transitions sent. Omit it to keep the stored rule. A move that names an unknown status key answers 400 workflow_transitions_invalid.",
         "operationId": "work_types_set_workflow",
         "parameters": [
           {
@@ -101457,6 +101457,18 @@
             "nullable": true,
             "description": "The single-valued staff relationship field that names a record's owner. Null when the kind names none."
           },
+          "starting_singular_label": {
+            "type": "string",
+            "nullable": true,
+            "description": "The word for one record that the business started with, such as Deal. A rename keeps it. Null when onboarding gave no word, and for every kind but work_record.",
+            "x-iris-untrusted-text": "business_fact"
+          },
+          "starting_plural_label": {
+            "type": "string",
+            "nullable": true,
+            "description": "The word for many records that the business started with, such as Deals. A rename keeps it. Null when onboarding gave no word, and for every kind but work_record.",
+            "x-iris-untrusted-text": "business_fact"
+          },
           "field_count": {
             "type": "number",
             "description": "Active fields on the kind."
@@ -101471,6 +101483,8 @@
           "singular_label",
           "plural_label",
           "owner_field_id",
+          "starting_singular_label",
+          "starting_plural_label",
           "field_count",
           "archived_field_count"
         ]
@@ -102405,6 +102419,14 @@
             "type": "boolean",
             "default": false,
             "description": "Allow a replacement in a different fixed category."
+          },
+          "transition_rule": {
+            "type": "string",
+            "enum": [
+              "listed",
+              "any"
+            ],
+            "description": "Records can move: any lets a record move to any other active status and stores no moves, whatever transitions holds. listed stores exactly the transitions sent. Omit it to keep the stored rule."
           }
         },
         "required": [
@@ -104858,8 +104880,12 @@
             "enum": [
               "job",
               "project",
-              "pipeline"
-            ]
+              "pipeline",
+              "b2b_sales",
+              "b2c_sales",
+              "orders"
+            ],
+            "description": "Alone, job, project or pipeline copies that built-in template. Beside a full workflow (key, label, statuses and transitions), b2b_sales, b2c_sales, orders or project names the template the workflow came from: the type stores the key and the workflow sent (IRIS-9779)."
           },
           "key": {
             "type": "string"
@@ -104945,6 +104971,14 @@
           "allow_category_change": {
             "type": "boolean",
             "default": false
+          },
+          "transition_rule": {
+            "type": "string",
+            "enum": [
+              "listed",
+              "any"
+            ],
+            "description": "Records can move: any lets a record move to any other active status and stores no moves, whatever transitions holds. listed stores exactly the transitions sent. Omit it to keep the stored rule."
           }
         },
         "required": [
