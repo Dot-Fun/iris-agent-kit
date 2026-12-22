@@ -5260,6 +5260,15 @@ Turn agent access off or on for admins, managers or members
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
 - `disabled_roles` (body, array of string, required, one of `ADMIN`, `MANAGER`, `MEMBER`): The roles whose agent access is off: their personal keys and agent connections answer 401, and their Assistant is off. An OWNER is never switched off.
 
+### organization_set_close_rule
+
+`PUT /api/v1/organization/close-rule`. Scope: `organization:write`. Member: `deny`. Changes: `organization`.
+
+Turn on or off the rule that only a work record’s owner or a manager closes it
+
+- `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
+- `member_close_own_only` (body, boolean, required): The switch "Only the owner or a manager closes". Off, the default: a MEMBER closes any work record they can read. On: a MEMBER closes only a work record they own. An OWNER, ADMIN or MANAGER always closes.
+
 ### organization_update
 
 `PATCH /api/v1/organization`. Scope: `organization:write`. Member: `deny`. Changes: `organization`.
@@ -6977,7 +6986,7 @@ Create a work record
 
 ### work_records_get
 
-`GET /api/v1/work-records/{workRecordId}`. Scope: `work_records:read`. Member: `action`. Action (`x-iris-action`): `work_record.view`.
+`GET /api/v1/work-records/{workRecordId}`. Scope: `work_records:read`. Member: `action`. Action (`x-iris-action`): `work_record.list`.
 
 Get one work record with readiness and links
 
@@ -7000,7 +7009,7 @@ Link a record to a work record
 
 List work records with readiness and links
 
-- `cursor` (query, string): The `next_cursor` of the page before. Leave out for the first page.
+- `cursor` (query, string): The `next_cursor` of the page before, with the same sort. Leave out for the first page.
 - `limit` (query, integer)
 - `work_type_id` (query, string uuid)
 - `status_id` (query, string uuid)
@@ -7012,8 +7021,9 @@ List work records with readiness and links
 - `ready_to_close` (query, boolean)
 - `include_archived` (query, boolean)
 - `owner` (query, string): Records whose owner is this staff member. `me` is the caller’s own staff person; a caller with none gets no records.
-- `q` (query, string): Title contains q, without regard to case. %, _ and \ match literally. Empty after trimming is ignored.
-- `sort` (query, string, one of `updated_at`, `-updated_at`, `created_at`, `-created_at`, `expected_close_date`, `-expected_close_date`, `amount`, `-amount`): The order. `-` is descending. Ties break on id in the same direction. Records with no expected_close_date come last in both directions. amount orders by amount_minor and needs access to amounts (else 403 amounts_not_visible). A next_cursor works only with the sort it came from.
+- `q` (query, string): The title, the account name the reader reaches or the contact name the reader can read contains q, without regard to case. %, _ and \ match literally. Empty after trimming is ignored.
+- `sort` (query, string, one of `updated_at`, `-updated_at`, `created_at`, `-created_at`, `expected_close_date`, `-expected_close_date`, `amount`, `-amount`, `title`, `-title`, `customer`, `-customer`, `work_type`, `-work_type`, `status`, `-status`, `owner`, `-owner`, `location`, `-location`, `closed_at`, `-closed_at`): The order. `-` is descending. Ties break on id in the same direction. Records with no expected_close_date come last in both directions. amount orders by amount_minor and needs access to amounts (else 403 amounts_not_visible). title, customer (the account name the reader reaches, else the contact name the reader can read), work_type, owner and location order by their names without regard to case; status by the stage position; closed_at by when the record closed. Records with no value (no customer the reader sees, no owner, no location, an open record for closed_at) come last in both directions. A next_cursor works only with the sort it came from.
+- `closed_since` (query, string date-time): Only records in a completed or cancelled status that closed at or after this time (Z or an offset). A record closed when it entered its current status: its newest status move into it, else created_at. An open record never comes back.
 
 ### work_records_list_attachments
 
@@ -7043,11 +7053,17 @@ List a work record’s change history
 
 ### work_records_list_lines
 
-`GET /api/v1/work-records/{workRecordId}/lines`. Scope: `work_records:read`. Member: `action`. Action (`x-iris-action`): `work_record.view`.
+`GET /api/v1/work-records/{workRecordId}/lines`. Scope: `work_records:read`. Member: `action`. Action (`x-iris-action`): `work_record.list`.
 
 List the line items of a deal and its pipeline amount
 
 - `workRecordId` (path, string uuid, required)
+
+### work_records_list_owners
+
+`GET /api/v1/work-records/owners`. Scope: `work_records:read`. Member: `action`. Action (`x-iris-action`): `work_record.list`.
+
+List the staff who can own a work record
 
 ### work_records_restore
 
@@ -7083,8 +7099,9 @@ Count the work records of one work type in each status
 - `work_type_id` (query, string uuid, required): The work type whose statuses are counted
 - `location_id` (query, string uuid)
 - `owner` (query, string): Count only records whose owner is this staff member. `me` is the caller’s own staff person.
-- `q` (query, string): Count only records whose title contains q, as the list filters.
+- `q` (query, string): Count only records whose title, reached account name or readable contact name contains q, as the list filters.
 - `include_archived` (query, boolean)
+- `closed_since` (query, string date-time): A completed or cancelled status counts and sums only the records that closed at or after this time (Z or an offset): when they entered that status, else created_at. Open statuses count as without it.
 
 ### work_records_transition
 

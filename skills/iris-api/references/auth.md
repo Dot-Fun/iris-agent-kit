@@ -102,8 +102,8 @@ Call `me_get` to see the organization, the key's scopes and the full scope catal
 | `calendar:write` | Change the calendar settings and a location's schedule, save and assign views, and mint and revoke feeds and view links |
 | `agents:read` | Read phone agents, their versions, and whether a draft differs from the live version |
 | `agents:write` | Change a phone agent's draft, turn a subagent on or off, publish a draft and roll back, publish every agent at once, and add, delete and rebuild subagents |
-| `organization:read` | Read the organization's settings and the roles whose agent access is off |
-| `organization:write` | Change the industry, website and timezone, and turn agent access off or on |
+| `organization:read` | Read the organization's settings, the roles whose agent access is off, and the close switch (`member_close_own_only`) |
+| `organization:write` | Change the industry, website and timezone, turn agent access off or on, and set the close switch: whether a member closes, and changes the owner of, any work record they can read or only one they own |
 | `members:read` | Read members |
 | `members:write` | Manage members |
 | `invitations:read` | Read invitations |

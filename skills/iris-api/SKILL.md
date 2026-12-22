@@ -762,8 +762,8 @@ A key carries scopes, one read and one write per noun:
 | `calendar:write` | change the calendar settings and a location's schedule, save and assign views, mint and revoke feeds and view links |
 | `agents:read` | read phone agents, their versions, and whether a draft differs from the live version |
 | `agents:write` | change a phone agent's draft, turn a subagent on or off, publish a draft and roll back, publish every agent at once, and add, delete and rebuild subagents |
-| `organization:read` | read the organization's settings and the roles whose agent access is off |
-| `organization:write` | change the industry, website and timezone, and turn agent access off or on |
+| `organization:read` | read the organization's settings, the roles whose agent access is off, and the close switch |
+| `organization:write` | change the industry, website and timezone, turn agent access off or on, and set the close switch (whether a member closes, and changes the owner of, any work record they can read or only one they own) |
 | `members:read` | read the organization's members |
 | `members:write` | change a member's role, status, agent access, locations, manager powers, access level and SMS setting, and remove a member |
 | `invitations:read` | read the organization's invitations |
@@ -1475,6 +1475,10 @@ user, and do not retry.
    as `disabled_roles`. Ask the user first: people in those roles lose their personal keys,
    agent connections and Assistant until the role is turned back on. Only an owner's credential
    can add or remove `ADMIN`. Any other caller gets 409: tell the user an owner must do it.
+4. To let only a work record's owner or a manager close it, call `organization_set_close_rule` with
+   `member_close_own_only: true` and `expected_updated_at`. Ask the user first: members then close
+   only the work records they own. `false`, the default, lets a member close any work record they
+   can read. `organization_get` shows the current value.
 
 ### 17. Add a location and make it the default
 
@@ -2976,6 +2980,10 @@ These reads use `work_records:read`. Creation uses `work_records:write`. Work ty
    Send `links` as an array. Omit it or send `[]` when there are no links.
 4. Call `work_records_update` with the changed fields and `expected_revision`.
 5. Call `work_records_transition` with `to_status_id`, `expected_revision` and an optional `reason`.
+   A move into a cancelled status (Lost, Cancelled) needs a `reason`. Without one the call answers
+   400 `cancel_reason_required`: ask the user why, then send it again with the reason.
+   A member closes any record they can read, unless `organization_get` shows
+   `member_close_own_only: true`; then only a record they own, else 403 `action_not_allowed`.
    A machine close needs an enabled `agent_action_rules` row for `work_record.close`. Without that
    rule, the call files `close_record` and answers 202 `approval_requested` with
    `approval_request_id` and `reason`.
@@ -2999,6 +3007,8 @@ These reads use `work_records:read`. Creation uses `work_records:write`. Work ty
 3. Call `work_types_get` for its `work_type_id`.
    Choose a legal target status whose category is `completed` or `cancelled`.
 4. Call `work_records_transition` with `workRecordId`, that status as `to_status_id`, and the revision as `expected_revision`.
+   For a `cancelled` status, also send `reason` (why the job was cancelled). Without it the call answers 400
+   `cancel_reason_required`.
 
 A machine close needs an enabled `agent_action_rules` row for the caller and `work_record.close`.
 An owner sets the rule. For an agent, they use the internal `PUT /api/agents/:id/action-rules` API with
@@ -3017,26 +3027,40 @@ If the request is rejected or expires, nothing closes. The agent may ask again.
 
 1. Call `work_types_get` for the `pipeline` type. Each status carries `win_chance`, a whole number from 0 to 100 or null.
 2. Call `work_records_summary` with `work_type_id` for the count of records in each status.
-   It accepts the same `location_id`, `owner`, `q` and `include_archived` filters as the list.
+   It accepts the same `location_id`, `owner`, `q`, `include_archived` and `closed_since` filters as the list.
+   For what closed lately, pass `closed_since` (a date and time with `Z` or an offset, such as 30 days ago): each
+   completed or cancelled status (Won, Lost) then counts and sums only the deals that closed at or after it. Open
+   statuses count as without it.
 3. Call `work_records_list` with `work_type_id` and `status_id` to page one column.
    Pass `owner=me` for the caller's own deals, or a staff id. A caller with no staff record gets an empty page.
    The page carries empty totals for an account read (`customer_group_id`) and for a contact read
    (`customer_contact_id`) with `category=open`. A customer the caller cannot read still returns 404.
-   Pass `q` to search titles (1 to 200 characters). Sort keys are `updated_at`, `created_at`,
-   `expected_close_date` and `amount`, with a leading `-` for descending order. The default is `-updated_at`.
+   Pass `q` (1 to 200 characters) to search the title, the account name and the contact name the caller can see.
+   Pass `closed_since` for only the deals that closed at or after that time. Sort keys are `updated_at`, `created_at`,
+   `expected_close_date`, `amount`, `title`, `customer`, `work_type`, `status` (the stage position), `owner`,
+   `location` and `closed_at`, with a leading `-` for descending order. The default is `-updated_at`.
    The `amount` sort needs money (recipe 60c), else 403 `amounts_not_visible`.
-   Records with no close date come last in both directions. Pass `next_cursor` unchanged with the same filters and
-   sort. A cursor from another sort returns 400.
-4. Read `expected_close_date`, `owner`, `status_entered_at` and `can_close` on each record.
-   `can_close` is true for an owner, admin or manager, and for a member who owns the record. It describes the person
+   Records with no value (no close date, no customer the caller sees, no owner, no location, an open deal for
+   `closed_at`) come last in both directions. Pass `next_cursor` unchanged with the same filters and sort. A cursor
+   from another sort returns 400.
+4. Read `expected_close_date`, `owner`, `status_entered_at` and `can_close` on each record. A won or lost deal also
+   carries `close_reason` (the lost reason) and `closed_from_status_id` (the stage it left); both are null otherwise.
+   `work_records_list_history` shows each stage move as a row with `status_change` `{from, to, reason}`.
+   `can_close` is true for an owner, admin or manager. For a member it is true for any record they can read, unless
+   `organization_get` shows `member_close_own_only: true`; then only for a record they own. It describes the person
    behind the credential. It is null for an organization key, which has no person, and write answers for such a key
    leave it out. A machine close still needs the `work_record.close` action rule or files an approval (recipe 60a).
+   `can_edit` is true when `work_records_update` would accept the credential now: the person reaches the record for
+   writes, holds `work_record.edit`, no second-person approval applies, and the credential holds `work_records:write`.
+   It is false on a record a member reads but cannot write. Show edit controls only when it is true.
 5. Call `work_records_create` or `work_records_update` with `expected_close_date` (`YYYY-MM-DD` or null) and `owner_id`
-   (a staff id, or null to clear). Omit a key to keep its value.
+   (a staff id, or null to clear). Omit a key to keep its value. `work_records_list_owners` lists every staff id that
+   `owner_id` accepts, with its name, for every role; use it for the owner picker and the `owner` filter.
    A 400 `work_type_has_no_owner_field` means the type has no assignment field. A 400 `owner_not_staff` means the owner is not active staff.
    A 403 `field_not_editable` means the caller may not edit the assignment field.
-   A member may change the owner only of a record they own, and only to someone who keeps the record in the member's
-   reach. Otherwise the write returns 403 `action_not_allowed` and changes nothing.
+   A member may change the owner of any record in their location and own-records reach, unless
+   `member_close_own_only` is true. Then only of a record they own. Either way the new owner must keep the record in the member's reach. Otherwise the write returns
+   403 `action_not_allowed` and changes nothing.
 6. A record may name both `customer_group_id` and `customer_contact_id`. When the contact is not a current member of that account, the write returns 400 `contact_not_in_account`.
 7. To set win chances, call `work_types_set_workflow` with `win_chance` on each status: a whole number from 0 to 100,
    or null to clear it. A status that omits it keeps its stored value. Task types take no `win_chance`.
@@ -3048,9 +3072,12 @@ business currency, and a cadence, `once` or `month`. The pipeline amount (`amoun
 lines plus one month of the monthly lines. Each record carries `amount_minor`, `one_time_minor`, `monthly_minor` and
 `currency`, and `work_records_summary` sums them per status.
 
-Money needs `proposals:read` and a credential that may view financial figures: the person behind it, or the role an
-organization key is bound to, is an owner, an admin, or a manager with the billing power. An organization key with no
-role never sees money. Without money, the `*_minor` fields and each line's prices are null, and `currency` stays.
+Every member reads every work record of the organization with `work_records:read`. On reads, money needs
+`proposals:read` alone, whatever the role. Without it, the `*_minor` fields and each line's prices are null, and
+`currency` stays. `work_records_set_lines` needs more: `proposals:read` and a credential that may view financial
+figures. The person behind it, or the role an organization key is bound to, must be an owner, an admin, or a manager
+with the billing power. Otherwise the write answers 403 `amounts_not_visible`. The write also needs the record in the
+caller's location and own-records reach, else 404.
 
 History keeps no line contents. Before you replace lines you may want back, save the `work_records_list_lines` answer.
 To restore it, send its writable fields (`offering_id` or `name`, `quantity`, `unit_price_minor`, `cadence`) again
