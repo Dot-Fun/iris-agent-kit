@@ -60608,7 +60608,7 @@
     },
     "/api/v1/work-records": {
       "get": {
-        "description": "Lists work records newest by updated_at, or in the order of sort (updated_at, created_at or expected_close_date, - for descending). Filter by owner (me or a staff id), q (title contains, without regard to case), customer_contact_id or customer_group_id. Each row carries expected_close_date, owner {id, name}, status_entered_at and can_close (null for an organization key with no person). customer_group_id adds totals across the matching records. include_child_groups adds the accounts below it that the reader reaches. Set category=open for work not started or in progress. For a contact, this includes totals across all matching pages: open_count, and open_minor with its currency. The value of a record is its newest eligible proposal. Money fields need proposals:read and a role that can view document figures, and are null otherwise. Use ready_to_close to find work with no open links.",
+        "description": "Lists work records newest by updated_at, or in the order of sort (updated_at, created_at, expected_close_date or amount, - for descending). Filter by owner (me or a staff id), q (title contains, without regard to case), customer_contact_id or customer_group_id. Each row carries expected_close_date, owner {id, name}, status_entered_at, can_close (null for an organization key with no person), and the pipeline amount: amount_minor, one_time_minor, monthly_minor and currency. customer_group_id adds totals across the matching records. include_child_groups adds the accounts below it that the reader reaches. Set category=open for work not started or in progress. For a contact, this includes totals across all matching pages: open_count, and open_minor with its currency. The value of a record is its pipeline amount, the sum of its line items. Money fields need proposals:read and a role that can view document figures, and are null otherwise; sort=amount without them answers 403 amounts_not_visible. Use ready_to_close to find work with no open links.",
         "operationId": "work_records_list",
         "parameters": [
           {
@@ -60653,7 +60653,7 @@
             "name": "customer_contact_id",
             "required": false,
             "in": "query",
-            "description": "Filter by customer contact. With category=open, totals.open_count counts reachable open records across all matching pages, and totals.open_minor sums their newest eligible proposals.",
+            "description": "Filter by customer contact. With category=open, totals.open_count counts reachable open records across all matching pages, and totals.open_minor sums their pipeline amounts (amount_minor).",
             "schema": {
               "format": "uuid",
               "type": "string"
@@ -60744,7 +60744,7 @@
             "name": "sort",
             "required": false,
             "in": "query",
-            "description": "The order. `-` is descending. Ties break on id in the same direction. Records with no expected_close_date come last in both directions. A next_cursor works only with the sort it came from.",
+            "description": "The order. `-` is descending. Ties break on id in the same direction. Records with no expected_close_date come last in both directions. amount orders by amount_minor and needs access to amounts (else 403 amounts_not_visible). A next_cursor works only with the sort it came from.",
             "schema": {
               "default": "-updated_at",
               "type": "string",
@@ -60754,7 +60754,9 @@
                 "created_at",
                 "-created_at",
                 "expected_close_date",
-                "-expected_close_date"
+                "-expected_close_date",
+                "amount",
+                "-amount"
               ]
             }
           }
@@ -60801,7 +60803,7 @@
             }
           },
           "403": {
-            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `work_records:read` scope; `required` names it",
+            "description": "`amounts_not_visible`: sort=amount needs proposals:read and a role that can view document figures\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `work_records:read` scope; `required` names it",
             "content": {
               "application/json": {
                 "schema": {
@@ -60944,7 +60946,7 @@
     },
     "/api/v1/work-records/summary": {
       "get": {
-        "description": "Answers every unarchived status of the work type in position order with its win_chance and the count of records the reader can read, 0 when empty. location_id, owner (me or a staff id), q and include_archived filter the counts as they filter work_records_list, and the reader’s location scope applies. Use it for pipeline board column totals.",
+        "description": "Answers every unarchived status of the work type in position order with its win_chance, the count of records the reader can read (0 when empty) and the sums of their amount_minor, one_time_minor and monthly_minor in the business currency (top-level currency). Records whose lines are in another currency are left out of the sums. The sums need proposals:read and a role that can view document figures, and are null otherwise. location_id, owner (me or a staff id), q and include_archived filter the counts as they filter work_records_list, and the reader’s location scope applies. Use it for pipeline board column totals.",
         "operationId": "work_records_summary",
         "parameters": [
           {
@@ -61898,7 +61900,7 @@
     },
     "/api/v1/work-records/{workRecordId}/history": {
       "get": {
-        "description": "Pass next_cursor back unchanged as cursor. It is opaque. A cursor this route did not give returns 400. A row whose changed_keys include expected_close_date carries expected_close_date_change {from, to}, unless forgetting the contact of the record removed the old and new values.",
+        "description": "Pass next_cursor back unchanged as cursor. It is opaque. A cursor this route did not give returns 400. A row whose changed_keys include expected_close_date carries expected_close_date_change {from, to}, and a row whose changed_keys include amount_minor carries amount_change {from_minor, to_minor, currency}, unless forgetting the contact of the record removed the old and new values. amount_change needs proposals:read and a role that can view document figures.",
         "operationId": "work_records_list_history",
         "parameters": [
           {
@@ -62005,6 +62007,224 @@
         ],
         "x-iris-action": "work_record.view",
         "x-iris-scope": "work_records:read",
+        "x-member-access": "scoped"
+      }
+    },
+    "/api/v1/work-records/{workRecordId}/lines": {
+      "get": {
+        "description": "Answers the line items of a work record in position order: each with offering_id (or null for a typed line), name, quantity, unit_price_minor, line_total_minor, currency and cadence (once or month). It also answers the record revision, the currency, and the pipeline amount: amount_minor = one_time_minor + monthly_minor (one month of the monthly lines). Prices and amounts need proposals:read and a role that can view document figures, and are null otherwise. Read it before work_records_set_lines for expected_revision.",
+        "operationId": "work_records_list_lines",
+        "parameters": [
+          {
+            "name": "workRecordId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkRecordLinesDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `work_records:read` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such work record in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "List the line items of a deal and its pipeline amount",
+        "tags": [
+          "Work records",
+          "Public API"
+        ],
+        "x-iris-action": "work_record.view",
+        "x-iris-scope": "work_records:read",
+        "x-member-access": "action"
+      },
+      "put": {
+        "description": "Replaces all line items of a work record with lines, in order; [] removes them all, at most 100. Each line has exactly one of offering_id (a catalog offering of the business) and name (1 to 200 characters), a whole quantity of 1 or more, a whole unit_price_minor of 0 or more and a cadence of once or month. currency is optional and must be the business currency. Send expected_revision from work_records_list_lines or work_records_get. Answers the lines as work_records_list_lines does, and the record revision goes up by one. Needs proposals:read and a role that can view document figures (else 403 amounts_not_visible). The nth line sent of an offering keeps the name of the nth stored line of that offering on the deal, and every other offering line is new: it takes the offering name of today, and offering_not_found means the organization has no such offering. Errors: 409 revision_conflict, 400 work_record_lines_invalid, offering_not_found, line_currency_not_business_currency, business_currency_not_set.",
+        "operationId": "work_records_set_lines",
+        "parameters": [
+          {
+            "name": "workRecordId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetWorkRecordLinesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkRecordLinesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`work_record_lines_invalid`, `offering_not_found`, `line_currency_not_business_currency` or `business_currency_not_set`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`amounts_not_visible`: line writes need proposals:read and a role that can view document figures\n\nThe key does not carry the `work_records:write` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such work record in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`revision_conflict`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Replace every line item of a deal",
+        "tags": [
+          "Work records",
+          "Public API"
+        ],
+        "x-iris-action": "work_record.edit",
+        "x-iris-changes": [
+          "work_records"
+        ],
+        "x-iris-reverse": {
+          "irreversible": "History keeps no line contents. Save the work_records_list_lines answer before a replace, then send its writable fields (offering_id or name, quantity, unit_price_minor, cadence) again with the current revision. An offering line that the deal no longer holds comes back as a new line: it takes the offering name of today, or the write fails with offering_not_found when the organization no longer has that offering."
+        },
+        "x-iris-scope": "work_records:write",
         "x-member-access": "scoped"
       }
     },
@@ -84528,7 +84748,7 @@
           "open_minor": {
             "type": "number",
             "nullable": true,
-            "description": "Deal value: the newest eligible proposal of each open work record, in the reader’s document locations (IRIS-8549)."
+            "description": "Deal value: the sum of the pipeline amounts (amount_minor) of the open work records, in the currency with the largest open total. null without access to amounts, or when no open record has line items."
           },
           "open_currency": {
             "type": "string",
@@ -102939,6 +103159,27 @@
             "nullable": true,
             "description": "Whether the person behind the credential may close the record: OWNER, ADMIN, MANAGER, or a MEMBER who owns it. null for an organization key with no person, whose close follows machine close rules and may file an approval."
           },
+          "amount_minor": {
+            "type": "number",
+            "nullable": true,
+            "description": "The pipeline amount in minor units: one_time_minor + monthly_minor, 0 with no line items. null without access to amounts."
+          },
+          "one_time_minor": {
+            "type": "number",
+            "nullable": true,
+            "description": "The sum of quantity x unit_price_minor over the one-time lines. null without access to amounts."
+          },
+          "monthly_minor": {
+            "type": "number",
+            "nullable": true,
+            "description": "The sum of quantity x unit_price_minor over the monthly lines, one month. null without access to amounts."
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true,
+            "description": "The currency of the line items, else the business currency, else null",
+            "x-iris-untrusted-text": false
+          },
           "customer_group_label": {
             "type": "string",
             "nullable": true,
@@ -102966,6 +103207,10 @@
           "owner",
           "status_entered_at",
           "can_close",
+          "amount_minor",
+          "one_time_minor",
+          "monthly_minor",
+          "currency",
           "customer_group_label"
         ]
       },
@@ -103010,7 +103255,7 @@
             "nullable": true
           },
           "totals": {
-            "description": "Totals cover all matching pages. They come with customer_group_id, or with customer_contact_id and category=open. The value of a record is its newest proposal that is not archived, declined, withdrawn or void, in the reader’s document locations. open_minor and won_minor use the currency with the largest open total. Money fields are null when the reader cannot view proposal values or no matching record has an eligible proposal. For a contact, won_minor is null.",
+            "description": "Totals cover all matching pages. They come with customer_group_id, or with customer_contact_id and category=open. The value of a record is its pipeline amount (amount_minor, the sum of its line items); a record with no line items adds nothing. open_minor and won_minor use the currency with the largest open total. Money fields are null when the reader cannot view amounts or no matching record has line items. For a contact, won_minor is null.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/WorkRecordTotalsDto"
@@ -103060,6 +103305,21 @@
           "count": {
             "type": "number",
             "description": "Records in this status that the reader can read and the filters keep"
+          },
+          "amount_minor": {
+            "type": "number",
+            "nullable": true,
+            "description": "The sum of amount_minor over the records this status counts, in the business currency. Records whose lines are in another currency are left out. null without access to amounts."
+          },
+          "one_time_minor": {
+            "type": "number",
+            "nullable": true,
+            "description": "The sum of one_time_minor over the same records. null without access to amounts."
+          },
+          "monthly_minor": {
+            "type": "number",
+            "nullable": true,
+            "description": "The sum of monthly_minor over the same records. null without access to amounts."
           }
         },
         "required": [
@@ -103069,7 +103329,10 @@
           "category",
           "position",
           "win_chance",
-          "count"
+          "count",
+          "amount_minor",
+          "one_time_minor",
+          "monthly_minor"
         ]
       },
       "WorkRecordsSummaryDto": {
@@ -103078,6 +103341,12 @@
           "work_type_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true,
+            "description": "The business currency of the amount sums, or null when the business has none",
+            "x-iris-untrusted-text": false
           },
           "statuses": {
             "description": "Every unarchived status of the work type in position order, with count 0 when empty",
@@ -103089,6 +103358,7 @@
         },
         "required": [
           "work_type_id",
+          "currency",
           "statuses"
         ]
       },
@@ -103195,6 +103465,27 @@
             "type": "boolean",
             "nullable": true,
             "description": "Whether the person behind the credential may close the record: OWNER, ADMIN, MANAGER, or a MEMBER who owns it. null for an organization key with no person, whose close follows machine close rules and may file an approval."
+          },
+          "amount_minor": {
+            "type": "number",
+            "nullable": true,
+            "description": "The pipeline amount in minor units: one_time_minor + monthly_minor, 0 with no line items. null without access to amounts."
+          },
+          "one_time_minor": {
+            "type": "number",
+            "nullable": true,
+            "description": "The sum of quantity x unit_price_minor over the one-time lines. null without access to amounts."
+          },
+          "monthly_minor": {
+            "type": "number",
+            "nullable": true,
+            "description": "The sum of quantity x unit_price_minor over the monthly lines, one month. null without access to amounts."
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true,
+            "description": "The currency of the line items, else the business currency, else null",
+            "x-iris-untrusted-text": false
           }
         },
         "required": [
@@ -103217,7 +103508,11 @@
           "expected_close_date",
           "owner",
           "status_entered_at",
-          "can_close"
+          "can_close",
+          "amount_minor",
+          "one_time_minor",
+          "monthly_minor",
+          "currency"
         ]
       },
       "WorkRecordLinkDto": {
@@ -103399,6 +103694,27 @@
             "format": "date-time",
             "description": "When the record entered its current status: the newest status move into it, else created_at"
           },
+          "amount_minor": {
+            "type": "number",
+            "nullable": true,
+            "description": "The pipeline amount in minor units: one_time_minor + monthly_minor, 0 with no line items. null without access to amounts."
+          },
+          "one_time_minor": {
+            "type": "number",
+            "nullable": true,
+            "description": "The sum of quantity x unit_price_minor over the one-time lines. null without access to amounts."
+          },
+          "monthly_minor": {
+            "type": "number",
+            "nullable": true,
+            "description": "The sum of quantity x unit_price_minor over the monthly lines, one month. null without access to amounts."
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true,
+            "description": "The currency of the line items, else the business currency, else null",
+            "x-iris-untrusted-text": false
+          },
           "can_close": {
             "type": "boolean",
             "nullable": true,
@@ -103424,7 +103740,11 @@
           "updated_at",
           "expected_close_date",
           "owner",
-          "status_entered_at"
+          "status_entered_at",
+          "amount_minor",
+          "one_time_minor",
+          "monthly_minor",
+          "currency"
         ]
       },
       "UpdateWorkRecordDto": {
@@ -103533,6 +103853,184 @@
         },
         "required": [
           "expected_revision"
+        ]
+      },
+      "WorkRecordLineDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "position": {
+            "type": "number",
+            "description": "The 0-based place of the line in the deal"
+          },
+          "offering_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The catalog offering of the line, or null for a typed line"
+          },
+          "name": {
+            "type": "string",
+            "description": "The typed name, or the offering name when the line was written",
+            "x-iris-untrusted-text": "business_fact"
+          },
+          "quantity": {
+            "type": "number",
+            "minimum": 1,
+            "description": "A whole quantity"
+          },
+          "unit_price_minor": {
+            "type": "number",
+            "nullable": true,
+            "description": "Unit price in minor units. null without access to amounts."
+          },
+          "line_total_minor": {
+            "type": "number",
+            "nullable": true,
+            "description": "quantity x unit_price_minor. null without access to amounts."
+          },
+          "currency": {
+            "type": "string",
+            "description": "The business currency",
+            "x-iris-untrusted-text": false
+          },
+          "cadence": {
+            "type": "string",
+            "enum": [
+              "once",
+              "month"
+            ],
+            "description": "once is one-time; month repeats each month"
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "offering_id",
+          "name",
+          "quantity",
+          "unit_price_minor",
+          "line_total_minor",
+          "currency",
+          "cadence"
+        ]
+      },
+      "WorkRecordLinesDto": {
+        "type": "object",
+        "properties": {
+          "work_record_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "number",
+            "description": "The record revision, for expected_revision of the next write"
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true,
+            "description": "The currency of the line items, else the business currency, else null",
+            "x-iris-untrusted-text": false
+          },
+          "amount_minor": {
+            "type": "number",
+            "nullable": true,
+            "description": "The pipeline amount: one_time_minor + monthly_minor. null without access to amounts."
+          },
+          "one_time_minor": {
+            "type": "number",
+            "nullable": true,
+            "description": "The one-time sum. null without access to amounts."
+          },
+          "monthly_minor": {
+            "type": "number",
+            "nullable": true,
+            "description": "One month of the monthly lines. null without access to amounts."
+          },
+          "lines": {
+            "description": "The lines in position order, [] when the deal has none",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkRecordLineDto"
+            }
+          }
+        },
+        "required": [
+          "work_record_id",
+          "revision",
+          "currency",
+          "amount_minor",
+          "one_time_minor",
+          "monthly_minor",
+          "lines"
+        ]
+      },
+      "WorkRecordLineWriteDto": {
+        "type": "object",
+        "properties": {
+          "offering_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A catalog offering of the business. Send exactly one of offering_id and name."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "A typed name, trimmed. Send exactly one of offering_id and name."
+          },
+          "quantity": {
+            "type": "number",
+            "minimum": 1,
+            "description": "A whole quantity of 1 or more"
+          },
+          "unit_price_minor": {
+            "type": "number",
+            "minimum": 0,
+            "description": "The unit price in minor units, a whole number of 0 or more"
+          },
+          "cadence": {
+            "type": "string",
+            "enum": [
+              "once",
+              "month"
+            ],
+            "description": "once is one-time; month repeats each month"
+          },
+          "currency": {
+            "type": "string",
+            "description": "Optional. When sent it must be the business currency (else 400 line_currency_not_business_currency)."
+          }
+        },
+        "required": [
+          "quantity",
+          "unit_price_minor",
+          "cadence"
+        ]
+      },
+      "SetWorkRecordLinesDto": {
+        "type": "object",
+        "properties": {
+          "expected_revision": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "lines": {
+            "maxItems": 100,
+            "description": "Every line of the deal, in order. [] removes them all. At most 100.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkRecordLineWriteDto"
+            }
+          }
+        },
+        "required": [
+          "expected_revision",
+          "lines"
         ]
       },
       "AddWorkRecordCommentDto": {

@@ -7004,7 +7004,7 @@ List work records with readiness and links
 - `limit` (query, integer)
 - `work_type_id` (query, string uuid)
 - `status_id` (query, string uuid)
-- `customer_contact_id` (query, string uuid): Filter by customer contact. With category=open, totals.open_count counts reachable open records across all matching pages, and totals.open_minor sums their newest eligible proposals.
+- `customer_contact_id` (query, string uuid): Filter by customer contact. With category=open, totals.open_count counts reachable open records across all matching pages, and totals.open_minor sums their pipeline amounts (amount_minor).
 - `customer_group_id` (query, string uuid): Filter to work for this customer account and include totals
 - `include_child_groups` (query, boolean): Also include the accounts below customer_group_id that the reader reaches. Requires customer_group_id.
 - `category` (query, string, one of `not_started`, `in_progress`, `completed`, `cancelled`, `open`): Open includes not started and in progress
@@ -7013,7 +7013,7 @@ List work records with readiness and links
 - `include_archived` (query, boolean)
 - `owner` (query, string): Records whose owner is this staff member. `me` is the caller’s own staff person; a caller with none gets no records.
 - `q` (query, string): Title contains q, without regard to case. %, _ and \ match literally. Empty after trimming is ignored.
-- `sort` (query, string, one of `updated_at`, `-updated_at`, `created_at`, `-created_at`, `expected_close_date`, `-expected_close_date`): The order. `-` is descending. Ties break on id in the same direction. Records with no expected_close_date come last in both directions. A next_cursor works only with the sort it came from.
+- `sort` (query, string, one of `updated_at`, `-updated_at`, `created_at`, `-created_at`, `expected_close_date`, `-expected_close_date`, `amount`, `-amount`): The order. `-` is descending. Ties break on id in the same direction. Records with no expected_close_date come last in both directions. amount orders by amount_minor and needs access to amounts (else 403 amounts_not_visible). A next_cursor works only with the sort it came from.
 
 ### work_records_list_attachments
 
@@ -7041,6 +7041,14 @@ List a work record’s change history
 - `cursor` (query, string): The `next_cursor` of the page before. Leave out for the first page.
 - `limit` (query, integer)
 
+### work_records_list_lines
+
+`GET /api/v1/work-records/{workRecordId}/lines`. Scope: `work_records:read`. Member: `action`. Action (`x-iris-action`): `work_record.view`.
+
+List the line items of a deal and its pipeline amount
+
+- `workRecordId` (path, string uuid, required)
+
 ### work_records_restore
 
 `POST /api/v1/work-records/{workRecordId}/restore`. Scope: `work_records:write`. Member: `scoped`. Action (`x-iris-action`): `work_record.archive`. Changes: `work_records`.
@@ -7049,6 +7057,22 @@ Restore an archived work record
 
 - `workRecordId` (path, string uuid, required)
 - `expected_revision` (body, number, required)
+
+### work_records_set_lines
+
+`PUT /api/v1/work-records/{workRecordId}/lines`. Scope: `work_records:write`. Member: `scoped`. Action (`x-iris-action`): `work_record.edit`. Changes: `work_records`.
+
+Replace every line item of a deal
+
+- `workRecordId` (path, string uuid, required)
+- `expected_revision` (body, number, required)
+- `lines` (body, array of WorkRecordLineWriteDto, required): Every line of the deal, in order. [] removes them all. At most 100.
+  - `offering_id` (body, string uuid): A catalog offering of the business. Send exactly one of offering_id and name.
+  - `name` (body, string): A typed name, trimmed. Send exactly one of offering_id and name.
+  - `quantity` (body, number, required): A whole quantity of 1 or more
+  - `unit_price_minor` (body, number, required): The unit price in minor units, a whole number of 0 or more
+  - `cadence` (body, string, required, one of `once`, `month`): once is one-time; month repeats each month
+  - `currency` (body, string): Optional. When sent it must be the business currency (else 400 line_currency_not_business_currency).
 
 ### work_records_summary
 

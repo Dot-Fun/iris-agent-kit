@@ -2959,8 +2959,8 @@ Acknowledging a dispute is an owner and admin action on the payments page in the
 
 To read an account pipeline, pass `customer_group_id` to `work_records_list`. Set
 `include_child_groups=true` to include descendant accounts the reader reaches. A page includes totals for
-matching work records in those accounts. Open deals without proposals count toward `open_count`.
-Financial readers with `proposals:read` can see values from the newest eligible proposal in their document locations.
+matching work records in those accounts. Open deals without line items count toward `open_count`.
+Financial readers with `proposals:read` see the sums of the records' pipeline amounts (recipe 60c).
 
 These reads use `work_records:read`. Creation uses `work_records:write`. Work type reads use `work_types:read`.
 
@@ -2968,8 +2968,8 @@ These reads use `work_records:read`. Creation uses `work_records:write`. Work ty
 
 1. Call `work_records_list` with `customer_contact_id` to see one customer's work.
    Use `category=open` for work not started or in progress. Read `totals.open_count` for the count across all matching pages.
-   Read `totals.open_minor` and `totals.currency` for the value of that work, from the newest eligible proposal of each record.
-   Money fields need `proposals:read` and a financial role, and are null without an eligible proposal.
+   Read `totals.open_minor` and `totals.currency` for the value of that work, the sum of each record's pipeline amount.
+   Money fields need `proposals:read` and a financial role, and are null when no record has line items.
    Other filters include `work_type_id`, `status_id` and `ready_to_close`.
 2. Call `work_records_get` with `workRecordId` before any write. Keep its `revision`.
 3. Call `work_records_create` with `title` and optional type, status, customer, location and `links`.
@@ -3022,8 +3022,9 @@ If the request is rejected or expires, nothing closes. The agent may ask again.
    Pass `owner=me` for the caller's own deals, or a staff id. A caller with no staff record gets an empty page.
    The page carries empty totals for an account read (`customer_group_id`) and for a contact read
    (`customer_contact_id`) with `category=open`. A customer the caller cannot read still returns 404.
-   Pass `q` to search titles (1 to 200 characters). Sort keys are `updated_at`, `created_at` and
-   `expected_close_date`, with a leading `-` for descending order. The default is `-updated_at`.
+   Pass `q` to search titles (1 to 200 characters). Sort keys are `updated_at`, `created_at`,
+   `expected_close_date` and `amount`, with a leading `-` for descending order. The default is `-updated_at`.
+   The `amount` sort needs money (recipe 60c), else 403 `amounts_not_visible`.
    Records with no close date come last in both directions. Pass `next_cursor` unchanged with the same filters and
    sort. A cursor from another sort returns 400.
 4. Read `expected_close_date`, `owner`, `status_entered_at` and `can_close` on each record.
@@ -3039,6 +3040,38 @@ If the request is rejected or expires, nothing closes. The agent may ask again.
 6. A record may name both `customer_group_id` and `customer_contact_id`. When the contact is not a current member of that account, the write returns 400 `contact_not_in_account`.
 7. To set win chances, call `work_types_set_workflow` with `win_chance` on each status: a whole number from 0 to 100,
    or null to clear it. A status that omits it keeps its stored value. Task types take no `win_chance`.
+
+### 60c. Price a deal with line items
+
+A line item is one row of what a deal sells: an offering or a typed name, a whole quantity, a unit price in the
+business currency, and a cadence, `once` or `month`. The pipeline amount (`amount_minor`) is the sum of the one-time
+lines plus one month of the monthly lines. Each record carries `amount_minor`, `one_time_minor`, `monthly_minor` and
+`currency`, and `work_records_summary` sums them per status.
+
+Money needs `proposals:read` and a credential that may view financial figures: the person behind it, or the role an
+organization key is bound to, is an owner, an admin, or a manager with the billing power. An organization key with no
+role never sees money. Without money, the `*_minor` fields and each line's prices are null, and `currency` stays.
+
+History keeps no line contents. Before you replace lines you may want back, save the `work_records_list_lines` answer.
+To restore it, send its writable fields (`offering_id` or `name`, `quantity`, `unit_price_minor`, `cadence`) again
+with the current `revision`. An offering line that the deal no longer holds comes back as a new line: it takes the
+offering name of today, or the write fails with `offering_not_found` when the organization no longer has that offering.
+
+1. Call `work_records_list_lines` with `workRecordId`. Keep its `revision` and the lines in their order.
+2. To find an offering, call `offerings_list`. A line names exactly one of `offering_id` and `name`.
+3. Call `work_records_set_lines` with `expected_revision` and the full list of lines. The call replaces every line.
+   Send `lines: []` to remove them all. Send at most 100 lines.
+   Each line takes `quantity` (a whole number from 1), `unit_price_minor` (a whole number from 0) and `cadence`.
+   Leave out `currency`, or send the business currency.
+4. Read the answer: the lines after the write, the new amounts and the record's new `revision`.
+5. On 409 `revision_conflict`, call `work_records_list_lines` again and rebuild the list before retrying.
+   A 400 `work_record_lines_invalid` names a bad line or list. A 400 `offering_not_found` means a line that is new to
+   the deal names an offering the organization does not have: the nth line you send of an offering keeps the name of
+   the nth stored line of that offering on the deal, and only the other offering lines are new and take today's name.
+   A 400 `line_currency_not_business_currency` or `business_currency_not_set` names a currency
+   problem. A 403 `amounts_not_visible` means the credential may not see money, and nothing changed.
+6. Call `work_records_list_history` to see the change. A row whose amount changed carries `amount_change`
+   `{from_minor, to_minor, currency}` for a reader with money.
 
 ### 61. Manage work types
 
