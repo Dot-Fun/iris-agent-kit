@@ -2275,7 +2275,7 @@ its own statuses, and each status is in one of four categories: `not_started`, `
    organization.
 5. Call `task_types_list_templates` to see the templates a new type copies: `general`,
    `field_visit`, `reviewed_work` and `follow_up`. In `reviewed_work` a task reaches `done` only
-   from `needs_manager_review`.
+   from `needs_manager_review`, and that move is an approval: see recipe 50.
 
 Archived types are excluded unless you send `include_archived=true`. A status with `archived_at`
 takes no new task. Every member may read the types. No key can change a type yet, and the list is
@@ -2377,12 +2377,23 @@ A scoped credential gets 404 when it cannot read the work record.
    `approval_requested` with `approval_request_id` and `reason`. A disallowed move gets 422
    `transition_not_allowed`; a board drop with no legal status in the target category gets 422
    `no_status_in_category`.
-4. Call `tasks_set_assignees` with `staff_ids` and `expected_revision`. Members can assign only
-   themselves; a staff member whose login cannot reach the task gets 422 `assignee_cannot_access`.
+   Finishing a task from `needs_manager_review` is an approval. An owner, an admin or a manager
+   gives it, and `me_get_permissions` lists `task.approve` for them. Another caller gets 403
+   `action_not_allowed`. An admin or a manager who is assigned to the task gets 403
+   `task_approval_own_work`: ask another manager or an owner. Do not retry either one, and do not
+   change the task's type or assignees to get past it.
+4. Call `tasks_set_assignees` with `staff_ids` and `expected_revision`. A member adds or removes
+   only themselves: to join a visit that others hold, send everybody who is on it, in the same
+   order, plus the member's own staff id. To leave it, send the list without that id. Any other
+   change gets 422 `assignee_cannot_access`, and so does a staff member whose login cannot reach
+   the task. A type that takes one assignee answers 422 `assignee_limit` to a second one.
 5. Call `tasks_reclassify` with the new `task_type_id`, `status_id`, optional `staff_ids` and the
    revision. The type must be active and the status must belong to it. A machine actor needs a
    `task.close` rule to reclassify into a closed status, or the call answers 403
-   `action_not_allowed`.
+   `action_not_allowed`. A change into a completed status is an approval, with the two refusals of
+   step 3, when the task leaves `needs_manager_review` or the new type has that status. Only an
+   owner, an admin or a manager changes the type of a task whose type has that status, in any
+   status: a member who puts a task in such a type cannot take it out again.
    Reclassification checks archived, location and MEMBER assignee rules, including assignments carried from the previous type.
    For 422 `assignee_cannot_access`, remove or replace the ineligible assignee with `tasks_set_assignees`, then retry with the returned revision.
 

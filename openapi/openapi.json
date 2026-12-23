@@ -58868,7 +58868,7 @@
             }
           },
           "403": {
-            "description": "`action_not_allowed`: a machine actor has no rule to create a task in a closed status\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `tasks:write` scope; `required` names it",
+            "description": "`action_not_allowed`: a machine actor has no rule to create a task in a closed status, or the caller may not approve reviewed work and creates it in a completed status\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `tasks:write` scope; `required` names it",
             "content": {
               "application/json": {
                 "schema": {
@@ -59169,7 +59169,7 @@
     },
     "/api/v1/tasks/{taskId}/transition": {
       "post": {
-        "description": "Moves a task through its type workflow. A machine close with no enabled rule files an approval request and answers 202 approval_requested. A board drop with no legal status in the target category answers 422 no_status_in_category.",
+        "description": "Moves a task through its type workflow. A machine close with no enabled rule files an approval request and answers 202 approval_requested. Finishing a task from needs_manager_review is an approval: an owner, an admin or a manager gives it, and only an owner approves a task they are assigned to. A board drop with no legal status in the target category answers 422 no_status_in_category.",
         "operationId": "tasks_transition",
         "parameters": [
           {
@@ -59244,7 +59244,7 @@
             }
           },
           "403": {
-            "description": "`action_not_allowed`: the machine actor cannot close this task\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `tasks:write` scope; `required` names it",
+            "description": "`action_not_allowed`: the machine actor cannot close this task, or the caller may not approve reviewed work. `task_approval_own_work`: the caller is assigned to this task, so another manager or an owner approves it\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `tasks:write` scope; `required` names it",
             "content": {
               "application/json": {
                 "schema": {
@@ -59317,7 +59317,7 @@
     },
     "/api/v1/tasks/{taskId}/assignees": {
       "post": {
-        "description": "Replaces the staff assigned to a task. A task type without an assignment field refuses non-empty staff_ids with 422 task_assignment_field_required.",
+        "description": "Replaces the staff assigned to a task. A MEMBER adds or removes only their own staff id, on a task that other people hold too: send everybody who is on the task, in the same order, with or without yourself. A task type without an assignment field refuses non-empty staff_ids with 422 task_assignment_field_required.",
         "operationId": "tasks_set_assignees",
         "parameters": [
           {
@@ -59412,7 +59412,7 @@
             }
           },
           "422": {
-            "description": "`task_assignment_field_required`: staff ids were supplied for a type without an assignment field",
+            "description": "`task_assignment_field_required`: staff ids were supplied for a type without an assignment field. `assignee_cannot_access`: a new assignee is archived or cannot access the task, or a MEMBER would add, remove or reorder someone else. `assignee_limit`: the task type takes one assignee",
             "content": {
               "application/json": {
                 "schema": {
@@ -59455,7 +59455,7 @@
     },
     "/api/v1/tasks/{taskId}/reclassify": {
       "post": {
-        "description": "Reclassifies a task into an active type and status. A target type without an assignment field refuses non-empty staff_ids with 422 task_assignment_field_required.",
+        "description": "Reclassifies a task into an active type and status. A target type without an assignment field refuses non-empty staff_ids with 422 task_assignment_field_required. A change into a completed status is an approval when the task leaves needs_manager_review or the target type has that status. Only an owner, an admin or a manager changes the type of a task whose type has that status, in any status.",
         "operationId": "tasks_reclassify",
         "parameters": [
           {
@@ -59520,7 +59520,7 @@
             }
           },
           "403": {
-            "description": "`action_not_allowed`: a machine actor has no rule to reclassify into a closed status\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `tasks:write` scope; `required` names it",
+            "description": "`action_not_allowed`: a machine actor has no rule to reclassify into a closed status, or the caller may not approve reviewed work or take a task out of a type that needs review. `task_approval_own_work`: the caller is assigned to this task, so another manager or an owner approves it\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `tasks:write` scope; `required` names it",
             "content": {
               "application/json": {
                 "schema": {
