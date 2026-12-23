@@ -1204,6 +1204,22 @@ List record changes with optional visible values
 - `cursor` (query, string): The `next_cursor` of the page before. Leave out for the first page.
 - `limit` (query, number)
 
+### changes_list_all
+
+`GET /api/v1/changes/all`. Scope: `changes:read`. Member: `deny`.
+
+List the changes of every record in the organization
+
+- `record_kind` (query, string, one of `contact`, `contact_endpoint`, `contact_address`, `contact_merge_suggestion`, `contact_restriction`, `channel_consent`, `channel_stop`, `communication_rule`, `logged_activity`, `group`, `group_address`, `group_follower`, `group_tag`, `resource_downtime`, `record_comment`, `record_fact`, `record_attachment`, `appointment`, `hold`, `recurrence_series`, `location`, `offering`, `offering_add_on`, `offering_price_option`, `terms_version`, `booking_policy`, `staff`, `task`, `work_record`, `document`, `document_version`, `document_recipient`, `document_delivery`, `proposal_acceptance`, `payment`, `payment_allocation`, `payment_attempt`, `payment_claim`, `payment_return`, `payment_link`, `payment_dispute`, `subscription`, `subscription_change`, `subscription_period`, `allowance_grant`, `allowance_reservation`, `subscription_plan`, `allowance_plan`, `tax_rate`, `tax_rate_default`): Only this kind of record. Leave out for every kind the credential may read.
+- `actor_user_id` (query, string uuid): Only changes this person made, or that a credential made on their behalf.
+- `actor_kind` (query, string, one of `user`, `api_key`, `oauth_grant`, `agent`, `sequence`, `integration`, `system`, `seed`): Only changes made by this kind of actor.
+- `credential_id` (query, string): Only changes made with this credential: an `actor.credential_id` of an earlier answer.
+- `action` (query, string): Only this action, a bare verb such as `created`, `updated` or `archived`. `status_changed` finds every move to another status, stored as `transition` or `transitioned`. A cancelled, completed or missed appointment is one. An appointment that the customer cancels through a link is stored as `updated`.
+- `since` (query, string date-time): Only changes at or after this time (`Z` or an offset).
+- `until` (query, string date-time): Only changes at or before this time (`Z` or an offset).
+- `cursor` (query, string): The `next_cursor` of the page before, sent with the same filters. Leave out for the first page.
+- `limit` (query, number)
+
 ## Chat widget
 
 ### chat_widget_get

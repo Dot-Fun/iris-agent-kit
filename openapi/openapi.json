@@ -73347,6 +73347,238 @@
         "x-member-access": "action"
       }
     },
+    "/api/v1/changes/all": {
+      "get": {
+        "description": "Who changed what, and when, across the whole organization, newest first: each change with its record,\nits action, its actor and the fields that changed. It names no values. For the values and the reasons of\none contact’s changes, call `changes_list`.\n\nFilter by `record_kind`, by actor (`actor_user_id`, `actor_kind`, `credential_id`), by `action` and by time\n(`since`, `until`). An answer holds only the kinds whose own read scope the credential holds, and\n`record_kinds` names them. For example, a contact’s changes need `contacts:read`. Asking for a kind\nwithout its scope answers 403 `insufficient_scope`.\n\nFor a change made with an API key or a connected app, `credential_id` names it and\n`credential_owner_user_id` names its owner. The names of people, keys and apps need `members:read`.\nChanges to members, roles, field permissions, API keys, invitations and the organization are on the audit log page only.\nBackfills that Iris ran are left out.\n\nPages by cursor: pass `next_cursor` back as `cursor`, with the same filters, until it is null.",
+        "operationId": "changes_list_all",
+        "parameters": [
+          {
+            "name": "record_kind",
+            "required": false,
+            "in": "query",
+            "description": "Only this kind of record. Leave out for every kind the credential may read.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "contact",
+                "contact_endpoint",
+                "contact_address",
+                "contact_merge_suggestion",
+                "contact_restriction",
+                "channel_consent",
+                "channel_stop",
+                "communication_rule",
+                "logged_activity",
+                "group",
+                "group_address",
+                "group_follower",
+                "group_tag",
+                "resource_downtime",
+                "record_comment",
+                "record_fact",
+                "record_attachment",
+                "appointment",
+                "hold",
+                "recurrence_series",
+                "location",
+                "offering",
+                "offering_add_on",
+                "offering_price_option",
+                "terms_version",
+                "booking_policy",
+                "staff",
+                "task",
+                "work_record",
+                "document",
+                "document_version",
+                "document_recipient",
+                "document_delivery",
+                "proposal_acceptance",
+                "payment",
+                "payment_allocation",
+                "payment_attempt",
+                "payment_claim",
+                "payment_return",
+                "payment_link",
+                "payment_dispute",
+                "subscription",
+                "subscription_change",
+                "subscription_period",
+                "allowance_grant",
+                "allowance_reservation",
+                "subscription_plan",
+                "allowance_plan",
+                "tax_rate",
+                "tax_rate_default"
+              ]
+            }
+          },
+          {
+            "name": "actor_user_id",
+            "required": false,
+            "in": "query",
+            "description": "Only changes this person made, or that a credential made on their behalf.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "actor_kind",
+            "required": false,
+            "in": "query",
+            "description": "Only changes made by this kind of actor.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "user",
+                "api_key",
+                "oauth_grant",
+                "agent",
+                "sequence",
+                "integration",
+                "system",
+                "seed"
+              ]
+            }
+          },
+          {
+            "name": "credential_id",
+            "required": false,
+            "in": "query",
+            "description": "Only changes made with this credential: an `actor.credential_id` of an earlier answer.",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "action",
+            "required": false,
+            "in": "query",
+            "description": "Only this action, a bare verb such as `created`, `updated` or `archived`. `status_changed` finds every move to another status, stored as `transition` or `transitioned`. A cancelled, completed or missed appointment is one. An appointment that the customer cancels through a link is stored as `updated`.",
+            "schema": {
+              "pattern": "^[a-z][a-z_]{1,40}$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "since",
+            "required": false,
+            "in": "query",
+            "description": "Only changes at or after this time (`Z` or an offset).",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "until",
+            "required": false,
+            "in": "query",
+            "description": "Only changes at or before this time (`Z` or an offset).",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "The `next_cursor` of the page before, sent with the same filters. Leave out for the first page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationChangesPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A query field is malformed or unknown, or the cursor is not one this list made",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: the credential lacks `changes:read`, or a read scope of `record_kind`; `required` names it. `insufficient_role`: only an owner, an admin or a key that acts for the whole organization may call it. `plan_feature_locked`: the audit log is on the Pro plan. `feature` is `audit_log` and `required_plan` is `pro`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "List the changes of every record in the organization",
+        "tags": [
+          "Changes",
+          "Public API"
+        ],
+        "x-iris-scope": "changes:read",
+        "x-member-access": "deny"
+      }
+    },
     "/api/v1/mcp": {
       "post": {
         "description": "The Iris MCP server, over stateless Streamable HTTP. Point an MCP client at this URL with\nthe key as a bearer token. Every other operation in this document is a tool named by its\noperationId, and `tools/list` shows only the tools the key’s scopes allow (and, for a\nmember’s credential, only the tools a member may call). A tool call runs\nthe REST operation, so it answers what the REST call answers. A failing call has\n`isError: true` and the REST error body as its text. Send\n`Accept: application/json, text/event-stream`. Answers 404 while the organization does\nnot have the MCP server turned on.",
@@ -110202,6 +110434,256 @@
           }
         },
         "required": [
+          "data",
+          "next_cursor"
+        ]
+      },
+      "OrganizationChangeActorDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "user",
+              "api_key",
+              "oauth_grant",
+              "agent",
+              "sequence",
+              "integration",
+              "system",
+              "seed"
+            ],
+            "description": "The kind of actor."
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The person who made the change."
+          },
+          "user_name": {
+            "type": "string",
+            "nullable": true,
+            "description": "The person’s name. Null without the `members:read` scope, or when there is none.",
+            "x-iris-untrusted-text": false
+          },
+          "on_behalf_of": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The person a machine actor acted for. For a personal API key, its owner."
+          },
+          "credential_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "The API key, OAuth grant or other credential used.",
+            "x-iris-untrusted-text": false
+          },
+          "credential_name": {
+            "type": "string",
+            "nullable": true,
+            "description": "The name of the API key, or of the app behind an OAuth grant. Null without the `members:read` scope, or when there is none.",
+            "x-iris-untrusted-text": "activity_text"
+          },
+          "credential_owner_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Who owns the credential: the owner of a personal key, the person who made an organization key, or the person who connected the app."
+          },
+          "credential_owner_name": {
+            "type": "string",
+            "nullable": true,
+            "description": "The name of that person. Null without the `members:read` scope, or when there is none.",
+            "x-iris-untrusted-text": false
+          }
+        },
+        "required": [
+          "kind",
+          "user_id",
+          "user_name",
+          "on_behalf_of",
+          "credential_id",
+          "credential_name",
+          "credential_owner_user_id",
+          "credential_owner_name"
+        ]
+      },
+      "OrganizationChangeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "record_kind": {
+            "type": "string",
+            "enum": [
+              "contact",
+              "contact_endpoint",
+              "contact_address",
+              "contact_merge_suggestion",
+              "contact_restriction",
+              "channel_consent",
+              "channel_stop",
+              "communication_rule",
+              "logged_activity",
+              "group",
+              "group_address",
+              "group_follower",
+              "group_tag",
+              "resource_downtime",
+              "record_comment",
+              "record_fact",
+              "record_attachment",
+              "appointment",
+              "hold",
+              "recurrence_series",
+              "location",
+              "offering",
+              "offering_add_on",
+              "offering_price_option",
+              "terms_version",
+              "booking_policy",
+              "staff",
+              "task",
+              "work_record",
+              "document",
+              "document_version",
+              "document_recipient",
+              "document_delivery",
+              "proposal_acceptance",
+              "payment",
+              "payment_allocation",
+              "payment_attempt",
+              "payment_claim",
+              "payment_return",
+              "payment_link",
+              "payment_dispute",
+              "subscription",
+              "subscription_change",
+              "subscription_period",
+              "allowance_grant",
+              "allowance_reservation",
+              "subscription_plan",
+              "allowance_plan",
+              "tax_rate",
+              "tax_rate_default"
+            ]
+          },
+          "record_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "action": {
+            "type": "string",
+            "description": "What happened, a bare verb such as `created` or `updated`.",
+            "x-iris-untrusted-text": false
+          },
+          "actor": {
+            "$ref": "#/components/schemas/OrganizationChangeActorDto"
+          },
+          "changed_keys": {
+            "description": "The stored keys that changed, such as `email`.",
+            "x-iris-untrusted-text": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "committed_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "record_kind",
+          "record_id",
+          "action",
+          "actor",
+          "changed_keys",
+          "committed_at"
+        ]
+      },
+      "OrganizationChangesPageDto": {
+        "type": "object",
+        "properties": {
+          "record_kinds": {
+            "type": "array",
+            "description": "The kinds this answer covers: `record_kind`, or every kind whose read scope the credential holds. A kind that is not named here was not read.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "contact",
+                "contact_endpoint",
+                "contact_address",
+                "contact_merge_suggestion",
+                "contact_restriction",
+                "channel_consent",
+                "channel_stop",
+                "communication_rule",
+                "logged_activity",
+                "group",
+                "group_address",
+                "group_follower",
+                "group_tag",
+                "resource_downtime",
+                "record_comment",
+                "record_fact",
+                "record_attachment",
+                "appointment",
+                "hold",
+                "recurrence_series",
+                "location",
+                "offering",
+                "offering_add_on",
+                "offering_price_option",
+                "terms_version",
+                "booking_policy",
+                "staff",
+                "task",
+                "work_record",
+                "document",
+                "document_version",
+                "document_recipient",
+                "document_delivery",
+                "proposal_acceptance",
+                "payment",
+                "payment_allocation",
+                "payment_attempt",
+                "payment_claim",
+                "payment_return",
+                "payment_link",
+                "payment_dispute",
+                "subscription",
+                "subscription_change",
+                "subscription_period",
+                "allowance_grant",
+                "allowance_reservation",
+                "subscription_plan",
+                "allowance_plan",
+                "tax_rate",
+                "tax_rate_default"
+              ]
+            }
+          },
+          "data": {
+            "description": "Newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrganizationChangeDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Send it as `cursor` for the next, older page. It is opaque: send it back unchanged. Null on the last page.",
+            "x-iris-untrusted-text": false
+          }
+        },
+        "required": [
+          "record_kinds",
           "data",
           "next_cursor"
         ]

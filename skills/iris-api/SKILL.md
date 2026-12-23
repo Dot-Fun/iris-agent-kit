@@ -818,7 +818,7 @@ A key carries scopes, one read and one write per noun:
 | `tax_rates:write` | create, change and archive tax rates, and set a subject's default (an owner, an admin or an organization key with no role only) |
 | `tasks:read` | read tasks with their type, status, assignees, due date, subtasks and links |
 | `tasks:write` | create, update, transition, assign, reclassify, link, unlink, archive and restore tasks (a member's or manager's credential at its own locations or with no location) |
-| `changes:read` | read who changed a record, when and why, together with the record's own read scope (`contacts:read` for a contact) |
+| `changes:read` | read who changed a record, when and why, together with the record's own read scope (`contacts:read` for a contact), and list the changes of the whole organization (owner, admin or organization key, Pro plan) |
 | `staff:read` | read the staff members, with or without a login, archived ones included, and where each works |
 | `staff:write`         | add staff, read and change their notification settings and login, activate, deactivate, and set services, hours, time off                                                                                   |
 | `payments:read`       | read recorded payments, their allocations and their refunds and returns. Without `payment.details`, payments show null for every amount, `reference`, `staff_note`, `dedupe_key` and `void_reason`. Returns show null for every amount, `reason`, `failure_reason`, `dedupe_key` and `execution_dedupe_key`. |
@@ -2494,6 +2494,25 @@ account. A contact created or archived during the read can come or go, so the co
 from `total` by those contacts. Without `order=id`, the list is most recently seen first, and a
 save moves a contact between pages. A save through `contacts_upsert` that sends the values the
 contact already holds changes nothing, not even `updated_at`.
+
+### 52c. See what changed in the business, and who did it
+
+1. Check with `me_get` that the key holds `changes:read` and the read scope of each kind you need,
+   such as `contacts:read` or `payments:read`. `members:read` adds the names of people, keys and apps.
+2. Call `changes_list_all`. Narrow it with `record_kind`, `action`, `actor_user_id`, `actor_kind`,
+   `credential_id`, `since` and `until`. To find what was cancelled, completed or moved, use
+   `action=status_changed`. An appointment that a customer cancels through a link reads `updated`.
+3. Read `record_kinds` first. It names the kinds this answer covers. A kind that is not there was
+   not read, so do not say that nothing changed in it.
+4. For what one API key or connected app did, pass its `actor.credential_id` back as `credential_id`.
+   `actor.credential_owner_user_id` names its owner.
+5. To read older changes, pass `next_cursor` back unchanged as `cursor`, with the same filters, until
+   it is null.
+
+Each item gives the record, the action, the actor, `changed_keys` and `committed_at`. It holds no
+values and no reason. For those on a contact, call `changes_list`. A MEMBER or MANAGER gets 403
+`insufficient_role`. A plan without the audit log answers 403 `plan_feature_locked`. Changes to
+members, roles, field permissions, API keys and invitations are on the audit log page only.
 
 ### 53. Read the staff
 
