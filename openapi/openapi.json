@@ -76361,6 +76361,22 @@
             "description": "Absent when the credential reads identity only: a MEMBER, or a MANAGER without the contacts power. Null when contact notes are not viewable by field grant.",
             "nullable": true
           },
+          "last_call_sentiment": {
+            "type": "string",
+            "enum": [
+              "negative",
+              "neutral",
+              "positive"
+            ],
+            "nullable": true,
+            "description": "How the contact felt on their latest call that has a sentiment, as on `calls_list`. Null when no call has one, and without `calls:read`. Absent when the credential reads identity only: a MEMBER, or a MANAGER without the contacts power."
+          },
+          "last_call_sentiment_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the call behind `last_call_sentiment` started. Null when that is null. Absent when the credential reads identity only: a MEMBER, or a MANAGER without the contacts power."
+          },
           "location_ids": {
             "description": "The locations the contact is linked to. Set them with `contacts_set_locations`. Absent when the credential reads identity only: a MEMBER, or a MANAGER without the contacts power.",
             "type": "array",
@@ -83074,6 +83090,16 @@
             ],
             "description": "Whether the call reached its goal"
           },
+          "sentiment": {
+            "type": "string",
+            "enum": [
+              "negative",
+              "neutral",
+              "positive"
+            ],
+            "nullable": true,
+            "description": "How the caller felt, judged by the voice provider at the end of the call. Null when it gave no answer, and on calls from before Iris asked for it."
+          },
           "started_at": {
             "type": "string",
             "format": "date-time"
@@ -83093,6 +83119,7 @@
           "agent_number",
           "agent_name",
           "outcome",
+          "sentiment",
           "started_at",
           "duration_secs",
           "summary"
@@ -83182,6 +83209,16 @@
             ],
             "description": "Whether the call reached its goal"
           },
+          "sentiment": {
+            "type": "string",
+            "enum": [
+              "negative",
+              "neutral",
+              "positive"
+            ],
+            "nullable": true,
+            "description": "How the caller felt, judged by the voice provider at the end of the call. Null when it gave no answer, and on calls from before Iris asked for it."
+          },
           "started_at": {
             "type": "string",
             "format": "date-time"
@@ -83210,6 +83247,7 @@
           "agent_number",
           "agent_name",
           "outcome",
+          "sentiment",
           "started_at",
           "duration_secs",
           "summary",

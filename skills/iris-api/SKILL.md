@@ -922,6 +922,10 @@ It may book a new client: any contact at its locations whose id it has.
    MEMBER, and a MANAGER without the contacts power, get only `id`, `name`, `email`, `phone` and `no_way_to_contact`,
    from both `contacts_search` and `contacts_get`. Contact responses may also include `external_sync`
    entries with each provider's status and last sync time; they never include provider ids.
+   To tell how the contact felt last time, read `last_call_sentiment` and `last_call_sentiment_at` in
+   `contacts_get` (needs `calls:read` too). For one call, read `sentiment` in `calls_list` or `calls_get`.
+   Null means nobody judged it, or that the credential lacks `calls:read`: say that you do not know, and do
+   not guess from the transcript.
 5. To see what happened with the contact, call `contacts_list_interactions` with the `contactId`.
    It lists calls, chats and SMS threads, newest first. Email is in `conversations_list`. Filter with `channel` or `status`. A `page` past the last interaction answers 400.
    To read the contact's notes, call `contacts_list_notes` with the `contactId`. It pages newest first, with `limit` at most 100. A `page` past the last note answers 400. If the `contact.notes` view grant is denied, it returns an empty page and `restricted_fields: ["contact.notes"]`. A denied page always reports `page: 1`.
