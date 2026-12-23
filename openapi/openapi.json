@@ -74318,7 +74318,7 @@
           "stripe_dispute_id": {
             "type": "string",
             "nullable": true,
-            "description": "Stripe's dispute id (dp_...), to find the dispute in the Stripe Dashboard."
+            "description": "Stripe's dispute id (du_... or dp_...), to find the dispute in the Stripe Dashboard."
           },
           "stripe_status": {
             "type": "string",
@@ -74467,7 +74467,7 @@
           "stripe_dispute_id": {
             "type": "string",
             "nullable": true,
-            "description": "Stripe's dispute id (dp_...), to find the dispute in the Stripe Dashboard."
+            "description": "Stripe's dispute id (du_... or dp_...), to find the dispute in the Stripe Dashboard."
           },
           "stripe_status": {
             "type": "string",
