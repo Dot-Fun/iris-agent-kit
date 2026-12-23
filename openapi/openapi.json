@@ -18549,7 +18549,7 @@
     },
     "/api/v1/groups": {
       "post": {
-        "description": "Iris returns 403 `group_creator_out_of_reach` if a person’s credential fails the D1-17 create rule, also when the parent leaves its reach before the write takes the group lock. An organization key gets `group_out_of_reach` if the parent leaves its reach before the write takes the group lock.",
+        "description": "Iris returns 403 `group_creator_out_of_reach` if a person’s credential fails the D1-17 create rule, also when the parent leaves its reach before the write takes the group lock. An organization key gets `group_out_of_reach` if the parent leaves its reach before the write takes the group lock. A MEMBER credential, or a MANAGER credential without the groups power, creates only a top-level `contact_group` at a home location it reaches: another type answers 403 `insufficient_role`, and a parent or no home location 403 `group_creator_out_of_reach`. While the business keeps Add account off for the role, it answers 403 `account_create_off`.",
         "operationId": "groups_create",
         "parameters": [],
         "requestBody": {
@@ -18594,7 +18594,7 @@
             }
           },
           "403": {
-            "description": "Iris returns 403 `group_creator_out_of_reach` if a person’s credential fails the D1-17 create rule, also when the parent leaves its reach before the write takes the group lock. An organization key gets `group_out_of_reach` if the parent leaves its reach before the write takes the group lock.\n\nThe key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `groups` power, at their locations",
+            "description": "Iris returns 403 `group_creator_out_of_reach` if a person’s credential fails the D1-17 create rule, also when the parent leaves its reach before the write takes the group lock. An organization key gets `group_out_of_reach` if the parent leaves its reach before the write takes the group lock. A MEMBER credential, or a MANAGER credential without the groups power, creates only a top-level `contact_group` at a home location it reaches: another type answers 403 `insufficient_role`, and a parent or no home location 403 `group_creator_out_of_reach`. While the business keeps Add account off for the role, it answers 403 `account_create_off`.\n\nThe key does not carry the `groups:write` scope; `required` names it",
             "content": {
               "application/json": {
                 "schema": {
@@ -18640,11 +18640,10 @@
           }
         },
         "x-iris-scope": "groups:write",
-        "x-manager-power": "groups",
-        "x-member-access": "deny"
+        "x-member-access": "scoped"
       },
       "get": {
-        "description": "Every group of the organization, by type, then home location, then priority. A group has a type,\na label, an optional parent and an optional home location. Filter with `type`, for example\n`contact_group` for households and client companies, or `team` for crews.\n\nFilter by a name substring with `search`, a staff owner with `owner`, or archived state with `archived=only` and `include_archived=true`. List rows include parent label, member count, first member, owner ID and lifecycle stage.\nFor contact_group lists only, request columns owed, pipeline, plan and last_activity. The pipeline column requires work_records:read and the work_record.list action. The plan column and plan=yes filter require customer_subscriptions:read and show only subscriptions the credential may read. last_activity is null unless the credential may open the account timeline.\n\nA member’s or manager’s credential reads the groups whose home location it reaches and the groups granted to it. An own-records member reads only the granted ones, and a location-limited key only those at a home location in the key. Territory groups follow `territories_list`: none of these credentials reads one. Any other group answers 404.",
+        "description": "Every group of the organization, by type, then home location, then priority. A group has a type,\na label, an optional parent and an optional home location. Filter with `type`, for example\n`contact_group` for households and client companies, or `team` for crews.\n\nFilter by a name substring with `search`, a staff owner with `owner`, or archived state with `archived=only` and `include_archived=true`. List rows include parent label, member count, first member, owner ID and lifecycle stage.\nFor contact_group lists only, request columns owed, pipeline, plan and last_activity. The owed column requires invoices:read and is null when the business hides account money from the role of the credential. The pipeline column requires work_records:read and the work_record.list action, and its amounts proposals:read. The plan column and plan=yes filter require customer_subscriptions:read and show only subscriptions the credential may read. last_activity is null unless the credential may open the account timeline.\n\nA member’s or manager’s credential reads the groups whose home location it reaches and the groups granted to it. An own-records member reads only the granted ones, and a location-limited key only those at a home location in the key. Territory groups follow `territories_list`: none of these credentials reads one. Any other group answers 404.",
         "operationId": "groups_list",
         "parameters": [
           {
@@ -21060,7 +21059,7 @@
     },
     "/api/v1/groups/{groupId}/money": {
       "get": {
-        "description": "Amounts are in minor units. The top level uses the currency with the largest owed amount, then lifetime paid. Lifetime paid is null unless the caller has `payments:read`, can reach payments and can view `payment.details`. Balances follow invoice financial access. Owed sums positive open balances on issued invoices. Overdue sums the past-due portion. Both exclude closed-unpaid invoices.",
+        "description": "Amounts are in minor units. The top level uses the currency with the largest owed amount, then lifetime paid. A MEMBER or MANAGER credential reads the amounts at its own locations while the business shows account money to that role: lifetime paid needs `payments:read`. When the business turned it off for the role, every amount is null, except for a MANAGER with the billing power. For every other credential, lifetime paid needs `payments:read` and a view of `payment.details`, and balances need financial access. Owed sums positive open balances on issued invoices. Overdue sums the past-due portion. Both exclude closed-unpaid invoices.",
         "operationId": "groups_get_money",
         "parameters": [
           {
@@ -22774,7 +22773,7 @@
     },
     "/api/v1/groups/{groupId}/tags": {
       "post": {
-        "description": "Creates the tag if the catalog has no tag with that name. An existing application is returned as is. Only OWNER, ADMIN or an organization key can apply tags. At the shared catalog limit of 500 tags, a new name answers 422 with errorCode tag_limit_reached. Existing tags can still be applied.",
+        "description": "Applies the tag with that name. An existing application is returned as is. A name the catalog does not have creates the tag. While the business has new account tags off for the role of a MANAGER or MEMBER credential, a new name answers 403 `tag_create_forbidden`. At the shared catalog limit of 500 tags, a new name answers 422 with errorCode tag_limit_reached. Existing tags can still be applied.",
         "operationId": "groups_add_tag",
         "parameters": [
           {
@@ -22829,7 +22828,7 @@
             }
           },
           "403": {
-            "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.\n\nThe key does not carry the `groups:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.\n\nThe key does not carry the `groups:write` scope; `required` names it",
             "content": {
               "application/json": {
                 "schema": {
@@ -22900,7 +22899,7 @@
           "irreversible": "The account can already have the tag. Use groups_get to check and groups_remove_tag to remove it."
         },
         "x-iris-scope": "groups:write",
-        "x-member-access": "deny"
+        "x-member-access": "scoped"
       }
     },
     "/api/v1/groups/{groupId}/tags/{tagId}": {
@@ -23005,7 +23004,7 @@
     },
     "/api/v1/groups/export": {
       "get": {
-        "description": "OWNER, ADMIN and organization keys can export reached accounts. Supply ids to select up to 100 accounts, or filter by name with search and the other account list filters. The first column is id. owed_minor and owed_currency are always present, and owed_minor is empty unless the credential holds invoices:read and may see financials, as in groups_list. Pipeline columns need work_records:read and the work_record.list action, plan columns need customer_subscriptions:read, and a column whose condition fails is left out. last_activity_at is empty unless the credential may open account timelines.",
+        "description": "Exports reached accounts. A MANAGER or MEMBER credential, a role-bound organization key included, exports only while the business has account export on for the role: otherwise the call answers 403 `account_export_off`. The file of such a credential leaves the territory and the values of link fields empty, the owner name without the groups power, and a home location outside its own. Supply ids to select up to 100 accounts, or filter by name with search and the other account list filters. The first column is id. owed_minor and owed_currency are always present, and owed_minor is empty unless the credential reads it in groups_list. Pipeline columns need work_records:read and the work_record.list action, and their amounts follow groups_list, plan columns need customer_subscriptions:read, and a column whose condition fails is left out. last_activity_at is empty unless the credential may open account timelines.",
         "operationId": "groups_export",
         "parameters": [
           {
@@ -23114,7 +23113,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `groups:read` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "Account export is off for the role of the credential (account_export_off), or a scope is missing.\n\nThe key does not carry the `groups:read` scope; `required` names it",
             "content": {
               "text/csv": {
                 "schema": {
@@ -23155,7 +23154,7 @@
           "Public API"
         ],
         "x-iris-scope": "groups:read",
-        "x-member-access": "deny"
+        "x-member-access": "scoped"
       }
     },
     "/api/v1/contacts/{contactId}/facts": {

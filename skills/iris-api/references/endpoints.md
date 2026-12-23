@@ -3666,7 +3666,7 @@ Add a staff note to an account
 
 ### groups_add_tag
 
-`POST /api/v1/groups/{groupId}/tags`. Scope: `groups:write`. Member: `deny`. Changes: `groups`. Idempotent: send `idempotency_key`.
+`POST /api/v1/groups/{groupId}/tags`. Scope: `groups:write`. Member: `scoped`. Changes: `groups`. Idempotent: send `idempotency_key`.
 
 Apply a tag from the organization’s shared catalog to an account
 
@@ -3685,7 +3685,7 @@ Archive a group
 
 ### groups_create
 
-`POST /api/v1/groups`. Scope: `groups:write`. Member: `deny`. Manager power: `groups`. Changes: `groups`.
+`POST /api/v1/groups`. Scope: `groups:write`. Member: `scoped`. Changes: `groups`.
 
 Create a container, team, territory, asset or contact group
 
@@ -3728,7 +3728,7 @@ End the earliest current staff or contact membership
 
 ### groups_export
 
-`GET /api/v1/groups/export`. Scope: `groups:read`. Member: `deny`.
+`GET /api/v1/groups/export`. Scope: `groups:read`. Member: `scoped`.
 
 Export up to 100 picked accounts, or the filtered list, as CSV
 

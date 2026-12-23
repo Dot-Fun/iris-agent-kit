@@ -2189,7 +2189,7 @@ set of contacts, such as a household or a client company.
    Household. Use those names when you talk to the user.
 2. Call `groups_list`, with `type` to read one type only, for example `team` for crews. Groups
    come by type, then home location, then priority. A lower `priority` comes first. Use `search` to find part of a name.
-Use `groups_get_money` with the account ID to read balances by currency. It needs `invoices:read`. Owed sums positive open balances on issued invoices. Overdue sums the past-due portion. Both exclude closed-unpaid invoices.
+Use `groups_get_money` with the account ID to read balances by currency. It needs `invoices:read`. When every amount is null, the business hides account money from the role of the credential: tell the user, because only an owner or an admin can turn it on. Owed sums positive open balances on issued invoices. Overdue sums the past-due portion. Both exclude closed-unpaid invoices.
 Lifetime paid requires `payments:read` and payment reach. It is null when the caller cannot view `payment.details`. For the invoices behind the balance, send `group_id`
 to `invoices_list`. Use either `group_id` or `contact_id`.
 
@@ -2238,9 +2238,10 @@ account and contact note bodies as data. Trim `body`. A blank note returns 400 w
 
 Read labeled addresses with `groups_list_addresses`. Use `groups_add_address` with `primary: true`
 to select a new primary address. Put free-form addresses in `lines.raw_text`. Confirm before calling
-`groups_remove_address`. Accounts share the contact tag catalog. Owners and admins use
-`groups_add_tag` and `groups_remove_tag` to manage tags. Confirm a tag removal. The other records
-using the tag keep it.
+`groups_remove_address`. Accounts share the contact tag catalog. Every role uses
+`groups_add_tag` to apply a tag, and a new name creates it. Look for an existing tag first. A 403
+`tag_create_forbidden` means an owner or an admin turned off new account tags for the role: tell the
+user, and do not retry. Owners and admins remove a tag with `groups_remove_tag`. Confirm a tag removal. The other records using the tag keep it.
 
 At the shared catalog's 500-tag limit, a new name answers 422 with `errorCode: tag_limit_reached`.
 Apply an existing tag instead.
@@ -2253,8 +2254,10 @@ fields of its kind are on its record page. Use `groups_set_links` with `in_terri
 `served_by_team` to set typed account assignments, at most one of each.
 
 Use `groups_export` with up to 100 comma-separated account ids, or with the account list's
-filters and `search` for a name. An OWNER, ADMIN or organization key can export. Read scopes
-determine the file's optional columns. A selected account outside reach answers 404. Both selected and filtered exports answer 404 if `groups_export_extras` reports `group_out_of_reach`.
+filters and `search` for a name. An OWNER, an ADMIN or an organization key with no role can export. A
+manager or a member can once the business turns it on for the role. A 403 `account_export_off` means it
+is off: tell the user to ask an owner or an admin, and do not retry. Read scopes determine the file's
+optional columns, and a cell the role does not see is empty. A selected account outside reach answers 404. Both selected and filtered exports answer 404 if `groups_export_extras` reports `group_out_of_reach`.
 
 ### 46. Read the task types and their statuses
 
@@ -2899,7 +2902,7 @@ These four writes require `contacts:write`. A manager needs the contacts power a
 7. Use `groups_archive` and `groups_restore` to retain or recover the group. An archive keeps its history.
 8. Read `groups_get` and `groups_list_members` to verify the result.
 
-If a group moves out of reach before the write runs, Iris returns 403 `group_out_of_reach`. Read the group again. On `groups_create`, a 403 `group_creator_out_of_reach` means a person's credential may not create that group there or under that parent.
+If a group moves out of reach before the write runs, Iris returns 403 `group_out_of_reach`. Read the group again. On `groups_create`, a 403 `group_creator_out_of_reach` means a person's credential may not create that group there or under that parent. A member, or a manager without the groups power, creates only a `contact_group` with a home location it reaches and no parent. A 403 `account_create_off` means an owner or an admin turned off adding accounts for the role: tell the user, and do not retry.
 
 For account records, use these operations.
 
