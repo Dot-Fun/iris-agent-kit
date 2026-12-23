@@ -1615,7 +1615,7 @@ Search viewable contact fields
 - `email` (query, string email): Exact email, without regard to case
 - `external_id` (query, string): The exact ID another system gave the contact, case kept, as `contacts_upsert` stored it. Returns at most one contact.
 - `external_source` (query, string): The system that gave `external_id`. Default `default`. Send it only with `external_id`.
-- `phone` (query, string): Exact phone number with its country code. Spaces, dashes and brackets are ignored, so `+1 (415) 555-0100` works. Matches the contact's phone number, not a phone held in `custom_fields`.
+- `phone` (query, string): Exact phone number with its country code. Spaces, dashes and brackets are ignored, so `+1 (415) 555-0100` works. Matches the contact's phone number, not a phone held in `custom_fields`. When more than one contact has the number, archived ones included, the default search returns none of them: use `contacts_find_by_endpoint` to get every active one.
 - `no_way_to_contact` (query, boolean): true lists only contacts where `identity_unknown` is true and no email is on file, such as a name-only import row. false lists only the others. Combines with `q`, `email` and `phone`. A credential that cannot see `contact.endpoints` gets 422 `field_not_searchable`.
 - `order` (query, string, one of `id`): id lists contacts in id order, which no write changes, so each contact comes once while others edit. Page it with `after`, not `page`.
 - `after` (query, string uuid): With `order=id`: the `next_after` of the page before. Lists the contacts after it. Not with `email` or `phone`: 400.
@@ -2278,6 +2278,16 @@ List the contacts one file import created or changed
 - `cursor` (query, string): The `next_cursor` of the page before. Leave out for the first page.
 - `limit` (query, integer)
 
+### crm_imports_list_errors
+
+`GET /api/v1/crm-imports/jobs/{jobId}/errors`. Scope: `crm_imports:read`. Member: `deny`.
+
+List the records an external CRM import could not import, and why
+
+- `jobId` (path, string uuid, required)
+- `limit` (query, integer)
+- `offset` (query, integer)
+
 ### crm_imports_list_review_items
 
 `GET /api/v1/crm-imports/review-items`. Scope: `crm_imports:read`. Member: `deny`.
@@ -2316,6 +2326,7 @@ Import a checked contact list into Iris
 - `jobId` (path, string uuid, required)
 - `idempotency_key` (body, string): Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`.
 - `treat_as_new_leads` (body, boolean, required): True: each new contact Iris can reach counts as a new lead, and Lead created sequences start. Ask the owner. There is no default.
+- `value_answers` (body, object): Answers to the list’s `value_questions`, keyed by their `field`. Ask the owner. An unanswered question keeps Iris’s reading.
 
 ### crm_imports_pause
 
@@ -2359,6 +2370,23 @@ Retry the records a failed external CRM import could not import
 Retry a contact list whose load failed
 
 - `jobId` (path, string uuid, required)
+
+### crm_imports_send_file
+
+`POST /api/v1/crm-imports/files`. Scope: `crm_imports:write`. Member: `deny`. Manager power: `contacts`. Confirm: required. Changes: `crm_imports`. Idempotent: send `idempotency_key`.
+
+Send a contact file (CSV or Excel) to check before it is imported
+
+- `idempotency_key` (body, string): Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`.
+- `location_id` (body, string uuid, required): The location the contacts belong to (`locations_list`)
+- `file_name` (body, string, required): The file’s name. Its ending says what it is: .csv, .tsv, .txt, .xlsx, .xlsm or .xls
+- `content_base64` (body, string byte, required): The whole file, base64
+- `columns` (body, array of PublicCrmImportFileColumnDto): Where columns go, by header. A column left out goes where Iris guesses, as `columns` in the answer shows. Iris makes no new field: make one first with `fields_create`.
+  - `header` (body, string, required): The column’s name, as `columns` in the answer shows it: the header in the file, or `Column 3` for a column with no header
+  - `field` (body, string, required): The Iris field key the column fills (`crm_fields_list`, or a built-in such as `display_name`, `email`, `phone`), or null to leave the column out
+- `first_row_is_person` (body, boolean): Only when the file has no header row and its first row holds a phone or an email: false drops that row, true (the default) imports it as a person
+- `split_two_people` (body, boolean): The answer to "Split name cells with two people?": true sends "Alex & Pat Smith" as Alex Smith and Pat Smith, as the dashboard does. The default false keeps every name cell whole. `two_people_cells` in the answer says how many cells it applies to.
+- `name_order` (body, string, one of `as_typed`, `last_first`): `last_first` saves "SMITH, JOHN" as John Smith. The default `as_typed` keeps names as written.
 
 ### crm_imports_send_list
 
@@ -5489,7 +5517,7 @@ List payment receipts with the figures the caller may view
 Send a payment receipt to chosen recipients, or request staff approval
 
 - `id` (path, string uuid, required)
-- `idempotency_key` (body, string, required): Your own key for this send. The stored answer replays for 24 hours without sending again. For those 24 hours, while the stored answer exists (24 hours), a changed request answers 409 `idempotency_key_reused`, including while approval is pending and after it. After that, a same-key retry of a completed send replays while resolved recipients stay the same. Changed recipients or select_all mode answer 409 `idempotency_conflict`. While staff approval is pending, an unchanged retry answers 202. After approval, changed approval material can answer 403 `approval_denied`. A replay answers 409 `contact_forgotten` when Iris has since forgotten a contact the send named. Do not retry. On 409 `idempotency_outcome_unknown`, Iris cannot replay the first answer, and the first send may have completed. This happens when the first call ended without a stored answer, when Iris could not identify or record every contact in the result, or when the send named more than 100 contacts. Do not send again with a new key unless staff confirm. Receipt send answers stored before IRIS-8687 can lack contact IDs and replay until their 24 hours end.
+- `idempotency_key` (body, string, required): Your own key for this send. The stored answer replays for 24 hours without sending again. For those 24 hours, while the stored answer exists (24 hours), a changed request answers 409 `idempotency_key_reused`, including while approval is pending and after it. After that, a same-key retry of a completed send replays while resolved recipients stay the same. Changed recipients or select_all mode answer 409 `idempotency_conflict`. While staff approval is pending, an unchanged retry answers 202. After approval, changed approval material can answer 403 `approval_denied`. A replay answers 409 `contact_forgotten` when Iris has since forgotten a contact the send named. Do not retry. On 409 `idempotency_outcome_unknown`, Iris cannot replay the first answer, and the first send may have completed. This happens when the first call ended without a stored answer, when Iris could not identify or record every contact in the result, or when the send named more than 100 contacts. Do not send again with a new key unless staff confirm. Receipt send answers stored by an older release can lack contact IDs and replay until their 24 hours end.
 - `recipients` (body, array of DocumentRecipientInputDto)
   - `contact_id` (body, string uuid)
   - `endpoint_id` (body, string uuid)
@@ -5872,7 +5900,7 @@ Enroll a contact, or an issued invoice for payment reminders, in a sequence
 - `idempotency_key` (body, string): Your own key for this enrollment request, or send the `Idempotency-Key` header. A repeat from the same credential with the same key, sequence and contact or invoice answers the first answer again and changes nothing. The same key with another sequence, contact or invoice is a 409 `idempotency_conflict`. A key that enrolled or found an enrollment stays used and does not expire; a refused request frees its key.
 - `contact_id` (body, string uuid): The contact to enroll
 - `email` (body, string): Or the email of the contact to enroll, matched without regard to case
-- `document_id` (body, string uuid): Or an issued invoice to send payment reminders about (IRIS-4488). The reminders go to the invoice’s own recipients, through the billing gate, and stop when the invoice is paid, voided, closed unpaid, held or paused.
+- `document_id` (body, string uuid): Or an issued invoice to send payment reminders about. The reminders go to the invoice’s own recipients, through the billing gate, and stop when the invoice is paid, voided, closed unpaid, held or paused.
 - `start_step_key` (body, string): Start at this `step_key` instead of the first step
 
 ### sequences_get

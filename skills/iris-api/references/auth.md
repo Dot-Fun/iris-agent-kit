@@ -3,27 +3,29 @@
 ## Get a key
 
 1. Sign in to the Iris dashboard at https://iris.dotfun.co.
-2. Open Settings > My agent access.
+2. Open Settings > AI apps and keys. The page that opens has the title My agent access.
 3. Create a key. Pick only the scopes the agent needs.
 4. Copy the key. Iris shows it once and stores only a hash.
 5. Put it in the `IRIS_API_KEY` environment variable of the agent.
+
+The page shows a label for each scope, not its name. `me_get` returns both.
 
 A key looks like `iris_sk_` followed by 32 characters and belongs to one organization. There are
 two kinds:
 
 - A **personal key** acts for the member who created it, with that member's role and locations
   now. Any active member creates one under My agent access, and there is no limit on how many.
-  An owner or admin sees every personal key under Organization > API keys and can revoke it
+  An owner or admin sees every personal key under Settings > API keys and webhooks and can revoke it
   there.
 - An **organization key** acts on the whole organization. Only an owner or admin creates one,
-  under Organization > API keys.
+  under Settings > API keys and webhooks.
 - An organization key may have a **role**, Manager or Member. It then acts as a person in that
   role with no person behind it. A Manager key holds manager powers: every power from an owner or
   admin, the creator's own from a manager. A Member key holds none, so it reads a contact's name,
   email and phone only, sends no SMS and cannot book or change an appointment for a team member.
 - A **location-limited key** is an organization key limited to some locations. It always has a
   role, Manager unless its creator picked Member. An owner or admin creates one for any
-  locations, and a manager with the staff power for their own, under Organization > API keys.
+  locations, and a manager with the staff power for their own, under Settings > API keys and webhooks.
   Its role, locations and powers never change. It is revoked when its creator loses the powers it
   carries.
   `me_get` shows them as `api_key.role`, `api_key.location_ids` and `api_key.powers`.
@@ -55,14 +57,14 @@ parameter, no cookie, no body field.
 
 - **401** `Invalid API key`: the header is missing, uses another scheme, or the key is malformed,
   unknown, revoked or expired. All six cases give the same answer on purpose. Every key expires
-  (IRIS-7240): 365 days after creation unless its creator chose 1 to 730 days. A personal key or OAuth
+  365 days after creation unless its creator chose 1 to 730 days. A personal key or OAuth
   token also gets it while the person's agent access is off. Ask the user to check My agent
   access, and for a new key only if the page does not say access is off.
 - **402** `trial_ended`: the key is live, but the free trial of the business ended and it has no plan.
   Every call but `me_get` gets it, reads too. Nothing ran. Do not retry. Tell the user an owner must
   pick a plan in Iris. The same key works again once the business has a plan.
 - **403** `insufficient_scope`: the key is live but lacks the scope named in `required`. The
-  user creates a new key with the scope under My agent access, or under Organization > API keys.
+  user creates a new key with the scope under My agent access, or under Settings > API keys and webhooks.
 - **403** `insufficient_role`: the person behind the credential is a MEMBER, and members cannot
   call this operation or act for another team member. A key with a role gets it on the operations
   a person in that role, with the key's powers, cannot call. A new scope does not help. An owner or
@@ -173,6 +175,11 @@ Call `me_get` to see the organization, the key's scopes and the full scope catal
 The MCP server is `https://api.iris.dotfun.co/api/v1/mcp` (Streamable HTTP, stateless). Every
 organization can use it. Tool names are the operationIds, and read tools carry `readOnlyHint: true`.
 
+The addresses in this skill are those of `iris.dotfun.co`. A key works only in the Iris that made
+it. If the user signs in to Iris at another address, use the API address the user gave you, with
+`/api/v1/mcp` for MCP. If the key page shows a different server address, ask the user which one to
+use. An address with `localhost` works only on the computer that runs that Iris.
+
 Clients that can send a header use the key today:
 
 - Claude Code: the `iris` plugin's `.mcp.json` sends `Authorization: Bearer ${IRIS_API_KEY}`.
@@ -198,7 +205,7 @@ Clients that can send a header use the key today:
   then set the `Authorization` header in the Settings config editor.
 
 claude.ai, Claude Desktop, Claude Cowork and ChatGPT cannot send a custom header. They connect
-with OAuth instead (IRIS-3783):
+with OAuth instead:
 
 1. Add `https://api.iris.dotfun.co/api/v1/mcp` as a custom connector. In Claude, open
    Customize > Connectors. In ChatGPT, turn on Developer mode, then add a connector. Leave the
@@ -210,10 +217,10 @@ with OAuth instead (IRIS-3783):
    variable.
 
 Each person sees the clients they connected under My agent access, and an owner or admin sees
-every connected client under Organization > API keys, with who granted it. Revoke in either place
+every connected client under Settings > API keys and webhooks, with who granted it. Revoke in either place
 ends its access at once. Each person who approves a client gets their own connection. It keeps
 working after a demotion, with the new role's access, and stops when that person is deactivated
-or leaves the organization (IRIS-4138). Claude Code and Codex can use OAuth too: add the server with no header
+or leaves the organization. Claude Code and Codex can use OAuth too: add the server with no header
 and they start the same flow. An OAuth token answers `me_get` with `api_key: null` and an
 `oauth_client` that names the client and its scopes.
 
@@ -246,4 +253,4 @@ A `needs_approval` decision does not execute. Keep that reason and count for app
 SMS settings, own-client limits and identity-only contact responses still apply.
 
 Other operations still use the older `deny`, `scoped`, `open` and `sms_setting` rules.
-IRIS-6866's follow-up converts these rules to action access after launch.
+A later release converts these rules to action access.

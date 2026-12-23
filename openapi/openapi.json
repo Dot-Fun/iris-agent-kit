@@ -1078,7 +1078,7 @@
     },
     "/api/v1/contacts": {
       "post": {
-        "description": "Upserts a contact in the organization the API key belongs to. Send an email, a phone, or both, or an `external_id` alone that names a contact.\n\nWith an `external_id`, the ID is the first key: Iris writes to the contact it names, and `external_source`\n(default `default`) names the system that gave it. When the email, or the phone when no email is sent, names\nanother contact, the call answers 409 `match_conflict` (in `error` and `code`) and writes nothing. It names each contact the credential\ncan reach in `external_id_contact_id` and `email_or_phone_contact_id`. A new email becomes the contact email,\nunless `fill_blanks_only` keeps a stored one. That change needs edit access to `contact.endpoints`, as\n`contacts_update` does, or the call answers 403 `field_not_editable`. `external_source` without `external_id` answers 400.\nAn ID that names no contact is linked to the contact the email or phone names, or to the contact the call\ncreates. With an ID and neither email nor phone, an ID that names no contact answers 400 `external_id_not_found`, in `error` and `code`.\nAn ID that names a contact outside the key reach answers 404, as an email does.\n\nWith an email, the email is the key, matched without regard to case.\nA valid phone sent with + and a country code becomes the contact's main phone when it has none and no other contact holds it as its main phone.\nOtherwise it is an extra phone, unless it already is the main phone, and `phone_issue` says why.\n\nWith no email, the phone alone is the key. It must start with + and a country code. Iris\nupdates the one active contact that holds the number, or creates a contact when none does when the credential can reach it.\nWhen more than one contact holds it, the call writes nothing. For a 409, find them with\n`contacts_find_by_endpoint` and update one with `contacts_update`. When no active contact holds\nit and an archived contact has it as its main phone, the call answers 409 and writes nothing:\nrestore that contact with `contacts_restore`. An archived contact never matches otherwise.\n\nA credential that reaches no location gets 403 `insufficient_role` before any lookup, even when the email or phone exists.\nA match outside the key's reach (its location scope or own-records limit) answers 404, as a missing contact does, before any write.\nWith no email, a reach-limited key gets 404 if any phone holder is outside its reach. It gets 409 for several holders only when all are reachable.\nThe holder reach check covers every holder in one database call.\nA contact outside the key's reach answers 404 even when this key created it.\nFor a location key, a concurrent create of the same contact at the caller's location merges into that contact.\nAn own-records key gets 404 until an existing contact is the member's client.\nAn unknown email or phone creates a contact only when the credential can reach it. An unknown email still answers differently from a known one outside reach. This is the same existence signal Zapier upsert gives (IRIS-7115).\n\nOnly contacts this call creates get a location link. Matched contacts keep their links.\nSend optional `location_id` within the key scope and organization, or receive 403 `insufficient_role`.\nA key with one location implies it. Several locations require `location_id` on creation, or 400 `location_id_required`.\nAn explicit inactive location answers 400 `location_inactive` on creation. A sole implied location that is inactive or deleted answers 400 `location_inactive` on creation.\nOrganization-wide keys without `location_id` create unlinked.\nA create and its location link are one write. A failed link leaves no contact and answers the error 400 `location_inactive`. A retry gets the same answer until the location is active again.\n\nA new contact must be one the credential can reach, or the call writes nothing.\nAn own-records credential gets 403 `insufficient_role` for a new email or phone. An existing client still merges.\nBoth 403 refusals say `This credential cannot reach the contact it would create`. With no location, ask an owner or admin to give the holder a location. With own records, ask someone with wider access to create the contact.\nThe 400 `location_inactive` for a credential with one location names that location, not a `location_id` the caller sent. Another `location_id` answers 403. Ask for the location to be made active.\nThe same credential gets the same answer until the holder's locations, the location's status or the contact changes. `me_get` shows the holder's current role and locations.\nThe no-location 403 comes first. The own-records 403 comes after the lookup and before field and stage checks. The sole-location 400 comes after field, stage and location checks.\nA matched contact that is gone at write time answers 404 and creates nothing. An active phone holder archived during the call answers 404, and a retry gets the 409.\n\nA stage value in `fields` must be a pipeline stage string. Null clears it.\n\nAn empty or whitespace-only string in `fields` keeps the stored value, so a re-run of a file with an\nempty cell never wipes data. `null` clears a value. With `fill_blanks_only: true`, a matched contact\nkeeps every value it already has and its name: only empty fields are written.\nThe answer names what did not land as sent. `kept_fields`: `fields` keys whose stored value was kept.\n`ignored_keys`: top-level keys Iris does not know, not stored. `loose_fields`: `fields` keys that are\nnot custom fields of the organization, stored as extra data that `contacts_update` refuses.\n`phone_issue`: why `phone` did not become the contact's main phone. Each is present only when it has a key.\nChanging the stage on an existing contact fires `stage_changed` automations and the\n`crm.contact.stage_changed` event. A new contact fires only lead-created automations.\n\n`cancel_events` are processed first, then `events` are fired, so one request can replace\nthe journey a contact is on. Cancellations and other events are best effort.\n`assessment_abandoned` requires transactional acceptance: failures fail the request even if\nthe contact was already upserted. Only a matching `assessmentAbandonment` receipt with\n`status: accepted` confirms durable enrollment acceptance; delivery is not guaranteed.\nAn event whose name no active sequence subscribes to leaves its `key` unspent, so a later\nretry still enrolls.\n\n`skip_automations: true` makes the upsert itself start nothing: no \"New lead\" sequence, no\n`crm.lead.created`, `crm.contact.updated` or `crm.contact.stage_changed` event, or stage-change automation.\nNamed `events` and `cancel_events` still run.\n\nWith an API key, an upsert that creates the contact confirms its email: the AI agents may then email it model-written text. An upsert that matches an existing contact confirms nothing. Use `contacts_update` to confirm its email. A call with an OAuth token, or one made through `/api/v1/mcp`, confirms nothing.\nexternal_sync keeps token-loss outages as disconnected with their last sync time. Retired bindings are omitted.",
+        "description": "Upserts a contact in the organization the API key belongs to. Send an email, a phone, or both, or an `external_id` alone that names a contact.\n\nWith an `external_id`, the ID is the first key: Iris writes to the contact it names, and `external_source`\n(default `default`) names the system that gave it. When the email, or the phone when no email is sent, names\nanother contact, the call answers 409 `match_conflict` (in `error` and `code`) and writes nothing. It names each contact the credential\ncan reach in `external_id_contact_id` and `email_or_phone_contact_id`. A new email becomes the contact email,\nunless `fill_blanks_only` keeps a stored one. That change needs edit access to `contact.endpoints`, as\n`contacts_update` does, or the call answers 403 `field_not_editable`. `external_source` without `external_id` answers 400.\nAn ID that names no contact is linked to the contact the email or phone names, or to the contact the call\ncreates. With an ID and neither email nor phone, an ID that names no contact answers 400 `external_id_not_found`, in `error` and `code`.\nAn ID that names a contact outside the key reach answers 404, as an email does.\n\nWith an email, the email is the key, matched without regard to case.\nA valid phone sent with + and a country code becomes the contact's main phone when it has none and no other contact holds it as its main phone.\nOtherwise it is an extra phone, unless it already is the main phone, and `phone_issue` says why.\n\nWith no email, the phone alone is the key. It must start with + and a country code. Iris\nupdates the one active contact that holds the number, or creates a contact when none does when the credential can reach it.\nWhen more than one contact holds it, the call writes nothing. For a 409, find them with\n`contacts_find_by_endpoint` and update one with `contacts_update`. When no active contact holds\nit and an archived contact has it as its main phone, the call answers 409 and writes nothing:\nrestore that contact with `contacts_restore`. An archived contact never matches otherwise.\n\nA credential that reaches no location gets 403 `insufficient_role` before any lookup, even when the email or phone exists.\nA match outside the key's reach (its location scope or own-records limit) answers 404, as a missing contact does, before any write.\nWith no email, a reach-limited key gets 404 if any phone holder is outside its reach. It gets 409 for several holders only when all are reachable.\nThe holder reach check covers every holder in one database call.\nA contact outside the key's reach answers 404 even when this key created it.\nFor a location key, a concurrent create of the same contact at the caller's location merges into that contact.\nAn own-records key gets 404 until an existing contact is the member's client.\nAn unknown email or phone creates a contact only when the credential can reach it. An unknown email still answers differently from a known one outside reach. This is the same existence signal Zapier upsert gives.\n\nOnly contacts this call creates get a location link. Matched contacts keep their links.\nSend optional `location_id` within the key scope and organization, or receive 403 `insufficient_role`.\nA key with one location implies it. Several locations require `location_id` on creation, or 400 `location_id_required`.\nAn explicit inactive location answers 400 `location_inactive` on creation. A sole implied location that is inactive or deleted answers 400 `location_inactive` on creation.\nOrganization-wide keys without `location_id` create unlinked.\nA create and its location link are one write. A failed link leaves no contact and answers the error 400 `location_inactive`. A retry gets the same answer until the location is active again.\n\nA new contact must be one the credential can reach, or the call writes nothing.\nAn own-records credential gets 403 `insufficient_role` for a new email or phone. An existing client still merges.\nBoth 403 refusals say `This credential cannot reach the contact it would create`. With no location, ask an owner or admin to give the holder a location. With own records, ask someone with wider access to create the contact.\nThe 400 `location_inactive` for a credential with one location names that location, not a `location_id` the caller sent. Another `location_id` answers 403. Ask for the location to be made active.\nThe same credential gets the same answer until the holder's locations, the location's status or the contact changes. `me_get` shows the holder's current role and locations.\nThe no-location 403 comes first. The own-records 403 comes after the lookup and before field and stage checks. The sole-location 400 comes after field, stage and location checks.\nA matched contact that is gone at write time answers 404 and creates nothing. An active phone holder archived during the call answers 404, and a retry gets the 409.\n\nA stage value in `fields` must be a pipeline stage string. Null clears it.\n\nAn empty or whitespace-only string in `fields` keeps the stored value, so a re-run of a file with an\nempty cell never wipes data. `null` clears a value. With `fill_blanks_only: true`, a matched contact\nkeeps every value it already has and its name: only empty fields are written.\nThe answer names what did not land as sent. `kept_fields`: `fields` keys whose stored value was kept.\n`ignored_keys`: top-level keys Iris does not know, not stored. `loose_fields`: `fields` keys that are\nnot custom fields of the organization, stored as extra data that `contacts_update` refuses.\n`phone_issue`: why `phone` did not become the contact's main phone. Each is present only when it has a key.\nChanging the stage on an existing contact fires `stage_changed` automations and the\n`crm.contact.stage_changed` event. A new contact fires only lead-created automations.\n\n`cancel_events` are processed first, then `events` are fired, so one request can replace\nthe journey a contact is on. Cancellations and other events are best effort.\n`assessment_abandoned` requires transactional acceptance: failures fail the request even if\nthe contact was already upserted. Only a matching `assessmentAbandonment` receipt with\n`status: accepted` confirms durable enrollment acceptance; delivery is not guaranteed.\nAn event whose name no active sequence subscribes to leaves its `key` unspent, so a later\nretry still enrolls.\n\n`skip_automations: true` makes the upsert itself start nothing: no \"New lead\" sequence, no\n`crm.lead.created`, `crm.contact.updated` or `crm.contact.stage_changed` event, or stage-change automation.\nNamed `events` and `cancel_events` still run.\n\nWith an API key, an upsert that creates the contact confirms its email: the AI agents may then email it model-written text. An upsert that matches an existing contact confirms nothing. Use `contacts_update` to confirm its email. A call with an OAuth token, or one made through `/api/v1/mcp`, confirms nothing.\nexternal_sync keeps token-loss outages as disconnected with their last sync time. Retired bindings are omitted.",
         "operationId": "contacts_upsert",
         "parameters": [],
         "requestBody": {
@@ -1299,7 +1299,7 @@
             "name": "phone",
             "required": false,
             "in": "query",
-            "description": "Exact phone number with its country code. Spaces, dashes and brackets are ignored, so `+1 (415) 555-0100` works. Matches the contact's phone number, not a phone held in `custom_fields`.",
+            "description": "Exact phone number with its country code. Spaces, dashes and brackets are ignored, so `+1 (415) 555-0100` works. Matches the contact's phone number, not a phone held in `custom_fields`. When more than one contact has the number, archived ones included, the default search returns none of them: use `contacts_find_by_endpoint` to get every active one.",
             "schema": {
               "example": "+14155550100",
               "type": "string"
@@ -50580,6 +50580,128 @@
         "x-member-access": "deny"
       }
     },
+    "/api/v1/crm-imports/jobs/{jobId}/errors": {
+      "get": {
+        "description": "The records of one external-provider import that did not import, each with its CRM record id and the\nreason in plain words. `pending` records are what `crm_imports_retry_failed` tries again. Fix a `permanent`\none in the CRM. Records a retry imported are not listed. Page with `limit` and `offset`. An `offset` past\nthe last record answers 200 with no items and the real `total`.",
+        "operationId": "crm_imports_list_errors",
+        "parameters": [
+          {
+            "name": "jobId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 0,
+              "default": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicCrmImportFailedRowListDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid paging",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not carry the `crm_imports:read` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such CRM import job in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "List the records an external CRM import could not import, and why",
+        "tags": [
+          "CRM imports",
+          "Public API"
+        ],
+        "x-iris-scope": "crm_imports:read",
+        "x-member-access": "deny"
+      }
+    },
     "/api/v1/crm-imports/jobs/{jobId}/contacts": {
       "get": {
         "description": "The contact ids one file import wrote, by contact id, with `created` true when the import made the contact\nand false when it changed a contact Iris held. File imports (`provider: \"file\"`) only. Contacts merged away\nare not listed, nor contacts outside the credential’s reach. To clean up after an import, use the normal\ncontact operations on these ids. Send `next_cursor` as `cursor` for the next page. A person needs the import\nright, and a member reads only imports they started.",
@@ -51119,7 +51241,7 @@
             }
           },
           "409": {
-            "description": "The import is not `failed`, has no failed records, or changed state."
+            "description": "The import is not `failed`, has no failed records, or changed state. `code` is `failed_rows_exhausted` when every failed record used its tries: `crm_imports_list_errors` says why, and the records need a fix in the CRM."
           },
           "429": {
             "description": "More than 600 requests in 60 seconds from this client address",
@@ -51350,7 +51472,7 @@
     },
     "/api/v1/crm-imports/review-items/{itemId}/resolve": {
       "post": {
-        "description": "`merge` writes the record into `contact_id`, `create` makes a new contact, and `dismiss` drops it. Read\n`crm_imports_get_review_item` first for the record and its `candidates`. A decision is final.",
+        "description": "`merge` writes the record into `contact_id`, `create` makes a new contact, and `dismiss` drops it. Read\n`crm_imports_get_review_item` first for the record and its `candidates`. A decision is final. For an\n`external_id_conflict` item, `merge` and `create` also move its ID to that contact, and `dismiss` leaves it.\nAfter a `merge` into the contact that holds the row’s email or phone, the next send of the same list matches\nthe row there. After a `create`, or a `merge` into another contact, the next send raises the same conflict.",
         "operationId": "crm_imports_resolve_review_item",
         "parameters": [
           {
@@ -51829,7 +51951,7 @@
             }
           },
           "404": {
-            "description": "No such AI list in this organization",
+            "description": "No such list in this organization",
             "content": {
               "application/json": {
                 "schema": {
@@ -51967,7 +52089,7 @@
             }
           },
           "404": {
-            "description": "No such AI list in this organization",
+            "description": "No such list in this organization",
             "content": {
               "application/json": {
                 "schema": {
@@ -52079,7 +52201,7 @@
             }
           },
           "404": {
-            "description": "No such AI list in this organization",
+            "description": "No such list in this organization",
             "content": {
               "application/json": {
                 "schema": {
@@ -52219,7 +52341,7 @@
             }
           },
           "404": {
-            "description": "No such AI list in this organization",
+            "description": "No such list in this organization",
             "content": {
               "application/json": {
                 "schema": {
@@ -52350,7 +52472,7 @@
             }
           },
           "404": {
-            "description": "No such AI list in this organization",
+            "description": "No such list in this organization",
             "content": {
               "application/json": {
                 "schema": {
@@ -52470,7 +52592,7 @@
             }
           },
           "404": {
-            "description": "No such AI list in this organization",
+            "description": "No such list in this organization",
             "content": {
               "application/json": {
                 "schema": {
@@ -52590,7 +52712,7 @@
             }
           },
           "404": {
-            "description": "No such AI list in this organization",
+            "description": "No such list in this organization",
             "content": {
               "application/json": {
                 "schema": {
@@ -52637,6 +52759,154 @@
         "x-iris-reverse": {
           "irreversible": "Discard deletes the stored file of the list and clears the names, emails and phones from its rows. Send the list again to check it anew."
         },
+        "x-iris-scope": "crm_imports:write",
+        "x-manager-power": "contacts",
+        "x-member-access": "deny"
+      }
+    },
+    "/api/v1/crm-imports/files": {
+      "post": {
+        "description": "Sends the owner’s file, base64, and starts the dry run the dashboard runs on an upload, which writes no\ncontact. Iris reads the first visible sheet, at most 5,000 rows and 300 columns, and guesses where each\ncolumn goes. `columns` in the answer shows each guess; send the file again with `columns` to change one.\nThe API takes smaller files than the dashboard: a CSV of at most 5 MB (about 5,000 rows of 50 short\ncolumns), an .xlsx or .xlsm that unzips to at most 8 MB (about 5,000 rows of 24 short columns), or an old\n.xls of at most 1.5 MB (about 1,000 rows of 30 columns). Split a larger file, or send its rows with\n`crm_imports_send_list`.\nThen use the list operations: poll `crm_imports_get_list`, read `crm_imports_list_rows`, answer with\n`crm_imports_answer_matches`, and load with `crm_imports_load_list`. The import shows in Import history\nunder the file’s name and the person who sent it. Over MCP the whole call must fit in 2 MB: send a larger\nfile over REST, `POST /api/v1/crm-imports/files`, which takes a request of up to 10 MB.",
+        "operationId": "crm_imports_send_file",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicCrmImportFileSendDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicCrmImportFileDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An unknown key at any depth of the body, a value that is not valid, unknown_column (`columns` names a header the file does not have), or a `field` Iris does not have.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not carry the `crm_imports:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `contacts` power, at their locations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "file_too_large: a request over 10 MB, a CSV over 5 MB, a workbook that unzips past 8 MB, an old .xls over 1.5 MB, or a file that takes more memory or time than one read gets.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "unsupported_file_type: the file name does not end in .csv, .tsv, .txt, .xlsx, .xlsm or .xls",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "file_not_imported: Iris cannot read the file, it is empty, it has more than 5,000 rows, or a workbook is broken or has a password. too_many_columns: more than 300 columns. no_contact_column: no column fills a name, an email or a phone. The message says which, in the dashboard’s words.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "reader_busy: Iris is reading another file on this server. Send the file again after the seconds in the Retry-After header.\n\nMore than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Send a contact file (CSV or Excel) to check before it is imported",
+        "tags": [
+          "CRM imports",
+          "Public API"
+        ],
+        "x-iris-changes": [
+          "crm_imports"
+        ],
+        "x-iris-confirm": true,
+        "x-iris-idempotent": true,
+        "x-iris-reverse": "nothing",
         "x-iris-scope": "crm_imports:write",
         "x-manager-power": "contacts",
         "x-member-access": "deny"
@@ -73553,7 +73823,7 @@
   },
   "info": {
     "title": "Iris Public API",
-    "description": "The public, versioned API of Iris. Authenticate with an API key:\n`Authorization: Bearer iris_sk_…`. An owner or admin mints organization keys under\nOrganization → API keys, and any member mints personal keys under My agent access. Keys carry\nscopes; a key without a route’s scope gets a 403 with `{ \"error\": \"insufficient_scope\" }`.\nEach operation’s `x-iris-scope` names the scope it needs, or is null when any live key may call it.\n\nAgent clients that cannot hold a key (Claude Desktop, claude.ai, ChatGPT) use OAuth 2.1 with\nPKCE instead. They discover the authorization server from `/.well-known/oauth-protected-resource`,\nand send the access token the same way. Its scopes are the scopes above.\n\nAn OAuth token acts for the person who granted it, and a personal key for its owner. That\nperson’s current role and locations cap it. An owner or admin can turn a person’s agent access\noff, alone or by role: their personal keys and OAuth tokens then get the 401 until it is back on.\nEach operation’s `x-member-access` states its access mode. Resource operations use `action`:\n`x-iris-action` names the SQL permission checked in request mode for the current principal.\nDenied actions return 403 with the SQL reason and approval count. Required approval does not execute,\nexcept where `x-iris-approval` says so: `file` files the approval request (202) and `execute` runs an approved one.\n`x-iris-sms-setting` adds the existing SMS eligibility check. Open introspection remains `open`.\n`me_get` shows the person, role and locations behind the credential. Record and tenant bounds still apply.\n\nA body key or query key an operation does not declare is not used and not refused. The answer\nnames it: in the header `Iris-Ignored-Keys` (each name URI-encoded, joined by commas, at most 4,096\nbytes, a cut list ending with `;more`) and, when the answer is a JSON object, in `ignored_keys`, which\nholds the whole list. An MCP tool result names such arguments too.\n\nEvery path is versioned. `v1` only ever grows: a breaking change ships as `v2`, and the\nold version keeps serving with `Deprecation` and `Sunset` headers until it is retired.",
+    "description": "The public, versioned API of Iris. Authenticate with an API key:\n`Authorization: Bearer iris_sk_…`. An owner or admin mints organization keys under\nSettings > API keys and webhooks, and any member mints personal keys under\nSettings > AI apps and keys. Keys carry scopes; a key without a route’s scope gets a 403 with `{ \"error\": \"insufficient_scope\" }`.\nEach operation’s `x-iris-scope` names the scope it needs, or is null when any live key may call it.\n\nAgent clients that cannot hold a key (Claude Desktop, claude.ai, ChatGPT) use OAuth 2.1 with\nPKCE instead. They discover the authorization server from `/.well-known/oauth-protected-resource`,\nand send the access token the same way. Its scopes are the scopes above.\n\nAn OAuth token acts for the person who granted it, and a personal key for its owner. That\nperson’s current role and locations cap it. An owner or admin can turn a person’s agent access\noff, alone or by role: their personal keys and OAuth tokens then get the 401 until it is back on.\nEach operation’s `x-member-access` states its access mode. Resource operations use `action`:\n`x-iris-action` names the SQL permission checked in request mode for the current principal.\nDenied actions return 403 with the SQL reason and approval count. Required approval does not execute,\nexcept where `x-iris-approval` says so: `file` files the approval request (202) and `execute` runs an approved one.\n`x-iris-sms-setting` adds the existing SMS eligibility check. Open introspection remains `open`.\n`me_get` shows the person, role and locations behind the credential. Record and tenant bounds still apply.\n\nA body key or query key an operation does not declare is not used and not refused. The answer\nnames it: in the header `Iris-Ignored-Keys` (each name URI-encoded, joined by commas, at most 4,096\nbytes, a cut list ending with `;more`) and, when the answer is a JSON object, in `ignored_keys`, which\nholds the whole list. An MCP tool result names such arguments too.\n\nEvery path is versioned. `v1` only ever grows: a breaking change ships as `v2`, and the\nold version keeps serving with `Deprecation` and `Sunset` headers until it is retired.",
     "version": "1.0.0",
     "contact": {}
   },
@@ -77682,7 +77952,7 @@
             "type": "string",
             "nullable": true,
             "format": "uuid",
-            "description": "The location the sequence runs for; null is organization-wide (IRIS-4185)"
+            "description": "The location the sequence runs for; null is organization-wide"
           },
           "created_at": {
             "type": "string",
@@ -77712,7 +77982,7 @@
               "contact",
               "document"
             ],
-            "description": "`contact` messages `contact_id`. `document` reminds the recipients of the invoice `document_id` (IRIS-4488)."
+            "description": "`contact` messages `contact_id`. `document` reminds the recipients of the invoice `document_id`."
           },
           "contact_id": {
             "type": "string",
@@ -88434,7 +88704,7 @@
           "document_id": {
             "type": "string",
             "format": "uuid",
-            "description": "Or an issued invoice to send payment reminders about (IRIS-4488). The reminders go to the invoice’s own recipients, through the billing gate, and stop when the invoice is paid, voided, closed unpaid, held or paused."
+            "description": "Or an issued invoice to send payment reminders about. The reminders go to the invoice’s own recipients, through the billing gate, and stop when the invoice is paid, voided, closed unpaid, held or paused."
           },
           "start_step_key": {
             "type": "string",
@@ -90364,7 +90634,7 @@
           },
           "needs_resend": {
             "type": "boolean",
-            "description": "True when the old link of this invitation no longer works, in any status: an OWNER or ADMIN could read it before IRIS-7233. `invitations_resend` sends a new link only for a PENDING or EXPIRED invitation whose role is ADMIN or MEMBER."
+            "description": "True when the old link of this invitation no longer works, in any status: an OWNER or ADMIN could read it in an older release. `invitations_resend` sends a new link only for a PENDING or EXPIRED invitation whose role is ADMIN or MEMBER."
           }
         },
         "required": [
@@ -98712,6 +98982,85 @@
           "provider"
         ]
       },
+      "PublicCrmImportFailedRowDto": {
+        "type": "object",
+        "properties": {
+          "object_type": {
+            "type": "string",
+            "enum": [
+              "contacts",
+              "companies",
+              "deals"
+            ]
+          },
+          "external_id": {
+            "type": "string",
+            "description": "The provider’s record id, to find the record in the CRM",
+            "x-iris-untrusted-text": false
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "permanent"
+            ],
+            "description": "`pending`: `crm_imports_retry_failed` tries it again. `permanent`: fix it in the CRM and import again."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why it did not import, in plain words",
+            "x-iris-untrusted-text": false
+          },
+          "error_code": {
+            "type": "string",
+            "nullable": true,
+            "description": "The failure code behind `reason`",
+            "x-iris-untrusted-text": false
+          },
+          "attempt_count": {
+            "type": "number",
+            "description": "Tries so far"
+          },
+          "first_seen_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "object_type",
+          "external_id",
+          "status",
+          "reason",
+          "error_code",
+          "attempt_count",
+          "first_seen_at",
+          "last_seen_at"
+        ]
+      },
+      "PublicCrmImportFailedRowListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "By record kind, then by record id",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicCrmImportFailedRowDto"
+            }
+          },
+          "total": {
+            "type": "number",
+            "description": "Every failed record of the job, on all pages"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ]
+      },
       "PublicCrmImportContactDto": {
         "type": "object",
         "properties": {
@@ -99163,6 +99512,60 @@
           "unchanged"
         ]
       },
+      "PublicCrmImportListValueQuestionDto": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "description": "The field key the answer goes under in `value_answers`",
+            "x-iris-untrusted-text": false
+          },
+          "field_label": {
+            "type": "string",
+            "description": "The field’s name",
+            "x-iris-untrusted-text": "activity_text"
+          },
+          "column": {
+            "type": "string",
+            "description": "The column’s name in the file",
+            "x-iris-untrusted-text": "activity_text"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "date_order",
+              "number_format",
+              "unreadable_values"
+            ]
+          },
+          "prompt": {
+            "type": "string",
+            "description": "The question to ask the owner",
+            "x-iris-untrusted-text": "activity_text"
+          },
+          "options": {
+            "description": "The answers Iris takes",
+            "x-iris-untrusted-text": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "affected_rows": {
+            "type": "number",
+            "description": "Rows the answer changes"
+          }
+        },
+        "required": [
+          "field",
+          "field_label",
+          "column",
+          "kind",
+          "prompt",
+          "options",
+          "affected_rows"
+        ]
+      },
       "PublicCrmImportListCountsDto": {
         "type": "object",
         "properties": {
@@ -99205,8 +99608,10 @@
           "source": {
             "type": "string",
             "enum": [
-              "ai"
-            ]
+              "ai",
+              "file"
+            ],
+            "description": "`ai` for a list sent as rows, `file` for a file"
           },
           "status": {
             "type": "string",
@@ -99239,6 +99644,13 @@
           },
           "dry_run": {
             "$ref": "#/components/schemas/PublicCrmImportListDryRunDto"
+          },
+          "value_questions": {
+            "description": "What the dry run asks about values it can read two ways. Answer with `value_answers` on the load.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicCrmImportListValueQuestionDto"
+            }
           },
           "counts": {
             "description": "Zeros until the load",
@@ -99282,6 +99694,7 @@
           "location_id",
           "total_rows",
           "dry_run",
+          "value_questions",
           "counts",
           "last_error",
           "stop_requested_at",
@@ -99573,10 +99986,263 @@
           "treat_as_new_leads": {
             "type": "boolean",
             "description": "True: each new contact Iris can reach counts as a new lead, and Lead created sequences start. Ask the owner. There is no default."
+          },
+          "value_answers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "date_order": {
+                  "type": "string",
+                  "enum": [
+                    "MM/DD/YYYY",
+                    "DD/MM/YYYY"
+                  ]
+                },
+                "number_format": {
+                  "type": "string",
+                  "enum": [
+                    "1,234.56 (US/UK)",
+                    "1.234,56 (European)"
+                  ]
+                },
+                "unreadable_values": {
+                  "type": "string",
+                  "enum": [
+                    "Skip invalid values",
+                    "Keep as text"
+                  ]
+                }
+              }
+            },
+            "description": "Answers to the list’s `value_questions`, keyed by their `field`. Ask the owner. An unanswered question keeps Iris’s reading."
           }
         },
         "required": [
           "treat_as_new_leads"
+        ]
+      },
+      "PublicCrmImportFileColumnDto": {
+        "type": "object",
+        "properties": {
+          "header": {
+            "type": "string",
+            "description": "The column’s name, as `columns` in the answer shows it: the header in the file, or `Column 3` for a column with no header",
+            "x-iris-untrusted-text": "activity_text"
+          },
+          "field": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 255,
+            "description": "The Iris field key the column fills (`crm_fields_list`, or a built-in such as `display_name`, `email`, `phone`), or null to leave the column out",
+            "x-iris-untrusted-text": false
+          }
+        },
+        "required": [
+          "header",
+          "field"
+        ]
+      },
+      "PublicCrmImportFileSendDto": {
+        "type": "object",
+        "properties": {
+          "idempotency_key": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`."
+          },
+          "location_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The location the contacts belong to (`locations_list`)"
+          },
+          "file_name": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "The file’s name. Its ending says what it is: .csv, .tsv, .txt, .xlsx, .xlsm or .xls"
+          },
+          "content_base64": {
+            "type": "string",
+            "format": "byte",
+            "description": "The whole file, base64"
+          },
+          "columns": {
+            "maxItems": 300,
+            "description": "Where columns go, by header. A column left out goes where Iris guesses, as `columns` in the answer shows. Iris makes no new field: make one first with `fields_create`.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicCrmImportFileColumnDto"
+            }
+          },
+          "first_row_is_person": {
+            "type": "boolean",
+            "description": "Only when the file has no header row and its first row holds a phone or an email: false drops that row, true (the default) imports it as a person"
+          },
+          "split_two_people": {
+            "type": "boolean",
+            "description": "The answer to \"Split name cells with two people?\": true sends \"Alex & Pat Smith\" as Alex Smith and Pat Smith, as the dashboard does. The default false keeps every name cell whole. `two_people_cells` in the answer says how many cells it applies to."
+          },
+          "name_order": {
+            "type": "string",
+            "enum": [
+              "as_typed",
+              "last_first"
+            ],
+            "description": "`last_first` saves \"SMITH, JOHN\" as John Smith. The default `as_typed` keeps names as written."
+          }
+        },
+        "required": [
+          "location_id",
+          "file_name",
+          "content_base64"
+        ]
+      },
+      "PublicCrmImportFileTwoPeopleDto": {
+        "type": "object",
+        "properties": {
+          "split": {
+            "type": "number",
+            "description": "Cells Iris splits into two people on a yes, such as \"Alex & Pat Smith\""
+          },
+          "unsure": {
+            "type": "number",
+            "description": "Cells that may hold two people in a shape Iris never splits, such as \"Mr & Mrs Nelson\""
+          }
+        },
+        "required": [
+          "split",
+          "unsure"
+        ]
+      },
+      "PublicCrmImportFileDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "ai",
+              "file"
+            ],
+            "description": "`ai` for a list sent as rows, `file` for a file"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "paused",
+              "failed",
+              "completed"
+            ],
+            "description": "`queued` or `running` while Iris works, then `completed` or `failed`"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "full",
+              "retry_failed",
+              "dry_run"
+            ],
+            "description": "`dry_run` until `crm_imports_load_list`, then `full`. Nothing is written in a dry run."
+          },
+          "location_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "total_rows": {
+            "type": "number",
+            "nullable": true
+          },
+          "dry_run": {
+            "$ref": "#/components/schemas/PublicCrmImportListDryRunDto"
+          },
+          "value_questions": {
+            "description": "What the dry run asks about values it can read two ways. Answer with `value_answers` on the load.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicCrmImportListValueQuestionDto"
+            }
+          },
+          "counts": {
+            "description": "Zeros until the load",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicCrmImportListCountsDto"
+              }
+            ]
+          },
+          "last_error": {
+            "type": "string",
+            "nullable": true,
+            "x-iris-untrusted-text": "activity_text"
+          },
+          "stop_requested_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When `crm_imports_stop_list` asked the load to stop, or null"
+          },
+          "discarded_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When `crm_imports_discard_list` discarded the list, or null"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "columns": {
+            "description": "Each column of the file and the field it fills",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicCrmImportFileColumnDto"
+            }
+          },
+          "notes": {
+            "description": "What Iris changed while it read the file, in plain words. A note can quote the file.",
+            "x-iris-untrusted-text": "activity_text",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "two_people_cells": {
+            "description": "Name cells that hold two people. Ask the owner \"Split name cells with two people?\" when `split` is above 0, and send the answer as `split_two_people`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicCrmImportFileTwoPeopleDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "status",
+          "mode",
+          "location_id",
+          "total_rows",
+          "dry_run",
+          "value_questions",
+          "counts",
+          "last_error",
+          "stop_requested_at",
+          "discarded_at",
+          "created_at",
+          "updated_at",
+          "columns",
+          "notes",
+          "two_people_cells"
         ]
       },
       "DiscoveryProgressV1Dto": {
@@ -107299,7 +107965,7 @@
           "idempotency_key": {
             "type": "string",
             "maxLength": 255,
-            "description": "Your own key for this send. The stored answer replays for 24 hours without sending again. For those 24 hours, while the stored answer exists (24 hours), a changed request answers 409 `idempotency_key_reused`, including while approval is pending and after it. After that, a same-key retry of a completed send replays while resolved recipients stay the same. Changed recipients or select_all mode answer 409 `idempotency_conflict`. While staff approval is pending, an unchanged retry answers 202. After approval, changed approval material can answer 403 `approval_denied`. A replay answers 409 `contact_forgotten` when Iris has since forgotten a contact the send named. Do not retry. On 409 `idempotency_outcome_unknown`, Iris cannot replay the first answer, and the first send may have completed. This happens when the first call ended without a stored answer, when Iris could not identify or record every contact in the result, or when the send named more than 100 contacts. Do not send again with a new key unless staff confirm. Receipt send answers stored before IRIS-8687 can lack contact IDs and replay until their 24 hours end."
+            "description": "Your own key for this send. The stored answer replays for 24 hours without sending again. For those 24 hours, while the stored answer exists (24 hours), a changed request answers 409 `idempotency_key_reused`, including while approval is pending and after it. After that, a same-key retry of a completed send replays while resolved recipients stay the same. Changed recipients or select_all mode answer 409 `idempotency_conflict`. While staff approval is pending, an unchanged retry answers 202. After approval, changed approval material can answer 403 `approval_denied`. A replay answers 409 `contact_forgotten` when Iris has since forgotten a contact the send named. Do not retry. On 409 `idempotency_outcome_unknown`, Iris cannot replay the first answer, and the first send may have completed. This happens when the first call ended without a stored answer, when Iris could not identify or record every contact in the result, or when the send named more than 100 contacts. Do not send again with a new key unless staff confirm. Receipt send answers stored by an older release can lack contact IDs and replay until their 24 hours end."
           },
           "recipients": {
             "type": "array",

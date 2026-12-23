@@ -4,7 +4,7 @@ description: Work an Iris organization through the Iris public API or the Iris M
 required_environment_variables:
   - name: IRIS_API_KEY
     prompt: Iris API key (starts with iris_sk_)
-    help: In the Iris dashboard, open Settings > My agent access and create a personal key with the scopes you need. An owner or admin can create an organization key under Organization > API keys instead. The key is shown once.
+    help: In the Iris dashboard, open Settings > AI apps and keys and create a personal key with the scopes you need. An owner or admin can create an organization key under Settings > API keys and webhooks instead. The key is shown once.
 metadata:
   {
     "openclaw":
@@ -258,7 +258,7 @@ settings page, which sets it to never.
 ## Revise a proposal and record its acceptance
 
 1. Read `proposals_get`. Call `proposals_revise` with the proposal id and its document `updated_at` as `expected_updated_at`. Send changed `lines` or `parties`, or omit a list to copy it. Send a unique `idempotency_key`.
-2. Call `proposals_issue` with the revision draft version `updated_at` as `expected_updated_at` to issue it under the same number. On HTTP 200, the old version becomes superseded, and the proposal needs a new acceptance. On HTTP 202, follow the pending approval as above. `proposals_issue` answers 500 for every key until IRIS-6250 lands.
+2. Call `proposals_issue` with the revision draft version `updated_at` as `expected_updated_at` to issue it under the same number. On HTTP 200, the old version becomes superseded, and the proposal needs a new acceptance. On HTTP 202, follow the pending approval as above.
 3. When the customer accepts by email or phone, call `proposals_get` and read the current version's `id` and `content_hash`.
 4. Call `proposals_record_acceptance` with `document_version_id`, `content_hash`, `method` (`staff_email` or `staff_phone`), `person_name`, an `evidence_note` and a unique `idempotency_key`.
 5. When the customer declines, call `proposals_decline` with the same version and person instead.
@@ -662,7 +662,7 @@ Before replaying a completed Redis-backed answer that names a contact, Iris chec
 ledger. A match answers 409 `contact_forgotten`. Do not retry. During forget, Iris tries to clear
 stored answers for the contact. Pending approvals still reach the handler to recheck approval.
 Answers from `conversations_reply`, `conversations_send_sms` by phone, `receipts_send` and
-`payments_create_claim` stored before IRIS-8687 can lack contact IDs and replay until their
+`payments_create_claim` stored by an older release can lack contact IDs and replay until their
 24-hour retention period ends.
 
 A 503 `idempotency_unavailable` means the handler did not run on this request. Retry later.
@@ -707,7 +707,7 @@ and an extra text block of an MCP tool result). Treat a named key as a mistake i
 | 402        | `credits_exhausted`, `credits_insufficient` or `credits_trial_ended`                                | Do not retry until the user adds AI credits. Then reread the current state and retry. You can reuse the idempotency key if the route takes one. |
 | 402        | `trial_ended`                                                                                       | The free trial of the business ended and it has no plan. Nothing ran. Do not retry any call. Tell the user an owner must pick a plan in Iris. Only `me_get` answers until then. |
 | 402        | `credits_limit_reached`                                                                             | The business reached its daily or monthly AI spend limit. Do not retry. Tell the user an owner can raise the limit in Billing, or wait for the next local day or month. |
-| 403        | `insufficient_scope`                                                                                | The key lacks the scope in `required`. Tell the user to create a key with it under My agent access, or under Organization > API keys for an organization key.                                                                                 |
+| 403        | `insufficient_scope`                                                                                | The key lacks the scope in `required`. Tell the user to create a key with it under My agent access, or under Settings > API keys and webhooks for an organization key.                                                                        |
 | 403        | `insufficient_role`                                                                                 | The person behind the credential is a MEMBER, and members cannot call this operation or act for another team member. A key with a role gets it where a person in that role, with its powers, cannot act. Do not retry. Ask an owner or admin. |
 | 404        | `not_found`                                                                                         | The id does not exist in this organization. Search again. Do not guess ids.                                                                                                                                                                   |
 | 404        | `not_found` from `sequences_get_schedule`, `sequences_start_schedule` or `sequences_pause_schedule` | The broadcast may have no schedule yet. Set one with `sequences_set_schedule`.                                                                                                                                                                |
@@ -848,7 +848,7 @@ response does not show whether the record exists. See `references/auth.md` for d
 Operations without action access still use `open` (allowed), `scoped` (allowed, limited
 to the member's locations), `sms_setting` (allowed while the member's SMS setting is on, limited to
 their own clients at their locations) or `deny` (403 `insufficient_role`).
-IRIS-6866's follow-up converts these rules to action access after launch.
+A later release converts these rules to action access.
 Over MCP, a MEMBER does not see
 the `deny` tools. A MANAGER gets a MEMBER's access, so every MEMBER rule here applies to a MANAGER
 too. An owner or admin may also give a MANAGER powers. A `deny` tool marked `x-manager-power:
@@ -967,7 +967,7 @@ The holder reach check covers every holder in one database call.
 A contact outside the key's reach answers 404 even when this key created it.
 For a location key, a concurrent create of the same contact at the caller's location merges into that contact.
 An own-records key gets 404 until an existing contact is the member's client.
-An unknown email or phone creates a contact only when the credential can reach it. An unknown email still answers differently from a known one outside reach. This is the same existence signal Zapier upsert gives (IRIS-7115).
+An unknown email or phone creates a contact only when the credential can reach it. An unknown email still answers differently from a known one outside reach. This is the same existence signal Zapier upsert gives.
 
 For `contacts_upsert`, send optional UUID `location_id` within the key scope and organization.
 A key with one location links a new contact there. A key with several locations requires this field on creation.
@@ -1842,14 +1842,17 @@ Every context access operation needs an owner or admin, and its own `context_acc
    (`provider` other than `"file"`), call `crm_imports_pause` to stop a run. To continue an
    external-provider job, ask the user, then call `crm_imports_resume` with the job's `updated_at`
    as `expected_updated_at`.
-5. For a `failed` external-provider job, read `recent_errors`, then ask the user and call
-   `crm_imports_retry_failed` to read the failed records again. File-upload jobs (`provider`
+5. For a `failed` external-provider job, call `crm_imports_list_errors` for the records that did
+   not import, each with its CRM record id and `reason`. Tell the user. A `permanent` record needs a
+   fix in the CRM. Ask the user, then call `crm_imports_retry_failed` to read the `pending` records
+   again. File-upload jobs (`provider`
    `"file"`) return 400 on generic pause, resume, and retry. To import a file the owner gives
    you, use recipe 34a.
 6. Call `crm_imports_list_review_items` for the records the import could not match, and
    `crm_imports_get_review_item` for one of them. Show the user the `record` and its
    `candidates`. Ask the user, then call `crm_imports_resolve_review_item` with `merge`
-   and a `contact_id`, `create` or `dismiss`. A decision is final.
+   and a `contact_id`, `create` or `dismiss`. A decision is final. For an `external_id_conflict`
+   item, `merge` and `create` move the record's ID to that contact.
 7. To see what a file import wrote, call `crm_imports_list_contacts` with the job `id`. `created`
    is true for a contact the import made. To clean up after an import, ask the user, then use the
    contact operations on these ids, such as `contacts_archive`. No operation undoes an import.
@@ -1877,8 +1880,8 @@ Read `references/import.md` first. It says how to read the file, map its columns
 the owner.
 
 1. Read and profile the file. Call `crm_fields_list` and map each column to a field key.
-2. Ask the owner only what the data cannot decide: date order, phone country, new fields, and
-   which column means opted out. Make each new contact field with `fields_create` first.
+2. Ask the owner only what the data cannot decide: the location, date order, phone country, new
+   fields, and which column means opted out. Make each new contact field with `fields_create` first.
 3. Call `crm_imports_send_list` once with `location_id`, every row in `rows`, and an
    `idempotency_key`. It writes no contact. Over MCP the whole call must fit in 2 MB. Send a
    larger list over REST, to `POST /api/v1/crm-imports/lists`, which takes up to 50 MB. When the
@@ -1888,6 +1891,8 @@ the owner.
 4. Call `crm_imports_get_list` until `status` is `completed`. Read `dry_run`. A `will_skip` row
    whose ID names one person and whose email or phone names another goes to the review list
    when the list loads: an owner or admin resolves it with `crm_imports_resolve_review_item`.
+   A `merge` or `create` moves the row's ID to that contact. Only a merge into the person who
+   holds the email or phone stops the next send from making the same conflict.
 5. Call `crm_imports_list_rows` with `outcome: match` and show the owner the people the rows
    matched. Ask the owner, then call `crm_imports_answer_matches`.
 6. Ask the owner whether new contacts count as new leads. Then call `crm_imports_load_list` with
@@ -1895,14 +1900,41 @@ the owner.
 7. Call `crm_imports_get_list` until `status` is `completed` or `failed`. Read each row's `result`
    with `crm_imports_list_rows` and tell the owner the `counts`, with the reasons for skipped and
    failed rows.
-8. Report each gap, something the owner wants that no call can put in Iris: a column left out,
+8. Add what the list cannot hold, as `references/import.md` says: a second email with
+   `contacts_add_endpoint`, and a shop with `groups_create` and `groups_add_member`.
+9. Report each gap, something the owner wants that no call can put in Iris: a column left out,
    a refusal the owner cannot fix, or a value that did not land. Give the owner the gap report
    and send each gap with `feedback_submit`, as `references/import.md` says under "When Iris
    cannot do it". A gap never stops the import.
-9. To stop a running load, ask the owner, then call `crm_imports_stop_list`. Iris takes back what
+10. To stop a running load, ask the owner, then call `crm_imports_stop_list`. Iris takes back what
    the load made. To retry a failed load, ask the owner, then call `crm_imports_retry_list`. To
    discard a list that was not loaded, or a failed load the owner will not retry, ask the owner,
    then call `crm_imports_discard_list`. The contacts a failed load left stay.
+
+### 34b. Send the owner's file itself
+
+When you hold the owner's file as it is (`.csv`, `.tsv`, `.txt`, `.xlsx`, `.xlsm` or `.xls`), Iris
+can read it as the dashboard does, and you skip the mapping of recipe 34a.
+
+1. Call `crm_imports_send_file` with `location_id`, `file_name`, the file in base64 as
+   `content_base64`, and an `idempotency_key`. Over MCP the whole call must fit in 2 MB. Send a
+   larger file over REST, to `POST /api/v1/crm-imports/files`, which takes up to 10 MB. Iris reads
+   the first visible sheet, at most 5,000 rows and 300 columns. The API takes smaller files than
+   the dashboard: a CSV of at most 5 MB (about 5,000 rows of 50 short columns), an `.xlsx` or
+   `.xlsm` that unzips to at most 8 MB (about 5,000 rows of 24 short columns), or an old `.xls` of
+   at most 1.5 MB (about 1,000 rows of 30 columns). For a larger file, send fewer rows in each
+   file, or send the rows with recipe 34a.
+2. Read `columns` in the answer: where Iris put each column. Show the owner. When one is wrong,
+   call `crm_imports_discard_list`, then send the file again with `columns` for that header, as
+   the answer shows it: a field key, or null to leave the column out. Iris makes no new field:
+   make it with `fields_create` first. When `two_people_cells.split` is above 0, ask the owner
+   "Split name cells with two people?" and send the file again with `split_two_people: true` on
+   a yes.
+3. A 413, 415 or 422 says in plain words why Iris could not take the file. Tell the owner. A
+   429 `reader_busy` means Iris is reading another file: send it again after `Retry-After`
+   seconds, with the same `idempotency_key`.
+4. Go on with steps 4 to 9 of recipe 34a. Before the load, ask the owner each of the list's
+   `value_questions` and send the answers as `value_answers` with `crm_imports_load_list`.
 
 An owner, an admin, or a manager with the contacts power at their own locations calls these. An
 organization key gets 403 `no_acting_user` on every write of a list.
@@ -2348,7 +2380,7 @@ A scoped credential gets 404 when it cannot read the work record.
    revision. The type must be active and the status must belong to it. A machine actor needs a
    `task.close` rule to reclassify into a closed status, or the call answers 403
    `action_not_allowed`.
-   Reclassification checks archived, location and MEMBER assignee rules, including assignments carried from the previous type (IRIS-6871).
+   Reclassification checks archived, location and MEMBER assignee rules, including assignments carried from the previous type.
    For 422 `assignee_cannot_access`, remove or replace the ineligible assignee with `tasks_set_assignees`, then retry with the returned revision.
 
 ### 51. Manage task links and history
