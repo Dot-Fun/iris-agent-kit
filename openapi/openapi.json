@@ -79803,7 +79803,7 @@
           },
           "state_label": {
             "type": "string",
-            "description": "The organization label for the lifecycle state."
+            "description": "The fixed name of the lifecycle state, for example \"No-show\". Nobody renames it."
           },
           "started_at": {
             "type": "string",
