@@ -2961,7 +2961,7 @@
     },
     "/api/v1/contacts/{contactId}": {
       "get": {
-        "description": "The contact with its pipeline stage, tags, custom fields, relationships, number of notes and location ids.\nThe relationships map holds target ids by catalog field key. Contact targets resolve through merges.\nA contact never lists itself: a target merged into this contact is left out.\nA MEMBER, and a MANAGER without the contacts power, get its identity, `no_way_to_contact`, archive date and owner.\nA MEMBER at the own-records level gets only the clients of their own appointments (404 otherwise).\nexternal_sync keeps token-loss outages as disconnected with their last sync time. Retired bindings are omitted.",
+        "description": "The contact with its pipeline stage, tags, custom fields, relationships, number of notes and location ids.\nThe relationships map holds target ids by catalog field key. Contact targets resolve through merges.\nA contact never lists itself: a target merged into this contact is left out.\nA MEMBER, and a MANAGER without the contacts power, get its identity, `no_way_to_contact`, archive date and owner.\n`first_source` says how the contact was first created: by a call, a text, a chat or an import.\nA MEMBER at the own-records level gets only the clients of their own appointments (404 otherwise).\nexternal_sync keeps token-loss outages as disconnected with their last sync time. Retired bindings are omitted.",
         "operationId": "contacts_get",
         "parameters": [
           {
@@ -19100,7 +19100,7 @@
         "x-member-access": "deny"
       },
       "get": {
-        "description": "One group by id, archived or not. A group of another organization answers 404.\nIt includes every postal code, served location id, owner contact id and outgoing link of the group,\neach list in full and in a stable order. These grant no access.\nContact groups also include account fields with their sources, the staff owner ID, lifecycle stage key, tags,\nterritory, team and readable custom field values, the keys of the fields hidden from the credential, and the\nnames of the records each readable relationship field points to.\nFor a contact group, this operation returns 404 if the second scoped account read finds nothing or groups_read_territory_team reports group_out_of_reach.\n\nA member’s or manager’s credential reads the groups whose home location it reaches and the groups granted to it. An own-records member reads only the granted ones, and a location-limited key only those at a home location in the key. Territory groups follow `territories_list`: none of these credentials reads one. Any other group answers 404.",
+        "description": "One group by id, archived or not. A group of another organization answers 404.\nIt includes every postal code, served location id, owner contact id and outgoing link of the group,\neach list in full and in a stable order. These grant no access.\nContact groups also include account fields with their sources, the staff owner ID, lifecycle stage key, tags,\nterritory, team and readable custom field values, how the first of its people came in,\nthe keys of the fields hidden from the credential, and the\nnames of the records each readable relationship field points to.\nFor a contact group, this operation returns 404 if the second scoped account read finds nothing or groups_read_territory_team reports group_out_of_reach.\n\nA member’s or manager’s credential reads the groups whose home location it reaches and the groups granted to it. An own-records member reads only the granted ones, and a location-limited key only those at a home location in the key. Territory groups follow `territories_list`: none of these credentials reads one. Any other group answers 404.",
         "operationId": "groups_get",
         "parameters": [
           {
@@ -76578,6 +76578,37 @@
           "pinned"
         ]
       },
+      "FirstSourceDto": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "paid_search",
+              "paid_social",
+              "organic_search",
+              "organic_social",
+              "email",
+              "sequence",
+              "referral",
+              "direct",
+              "import",
+              "inbound_call",
+              "web_chat",
+              "text"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When that was."
+          }
+        },
+        "required": [
+          "source",
+          "at"
+        ]
+      },
       "ContactEndpointDto": {
         "type": "object",
         "properties": {
@@ -76845,6 +76876,16 @@
             "items": {
               "type": "string"
             }
+          },
+          "first_source": {
+            "nullable": true,
+            "description": "How the contact was first created: by a call, a text, a chat or an import. A later call does not change it. Contacts merged into this one count, and among them a call, a text or a chat comes before an import. Null when no source is known, as for a web form, a manual entry or an API call.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FirstSourceDto"
+              }
+            ]
           },
           "endpoints": {
             "description": "All active endpoints. Empty when not viewable by field grant. Absent when the credential reads identity only: a MEMBER, or a MANAGER without the contacts power.",
@@ -86604,6 +86645,66 @@
           "source"
         ]
       },
+      "AccountFirstSourceContactDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "x-iris-untrusted-text": "business_fact"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "AccountFirstSourceDto": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "paid_search",
+              "paid_social",
+              "organic_search",
+              "organic_social",
+              "email",
+              "sequence",
+              "referral",
+              "direct",
+              "import",
+              "inbound_call",
+              "web_chat",
+              "text"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When that was."
+          },
+          "contact": {
+            "nullable": true,
+            "description": "The contact behind it. Null when the credential may not see that contact.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountFirstSourceContactDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "source",
+          "at",
+          "contact"
+        ]
+      },
       "GroupPostalCodeDto": {
         "type": "object",
         "properties": {
@@ -86747,6 +86848,16 @@
             "items": {
               "type": "string"
             }
+          },
+          "first_source": {
+            "nullable": true,
+            "description": "Contact groups only: how the first of its current contacts was created: by a call, a text, a chat or an import. Among them, a call, a text or a chat comes before an import. The `source` entry of `fields` is the source a person or a file gave, and comes before this one. Null when no source is known. Absent when the credential may not view the `source` field.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountFirstSourceDto"
+              }
+            ]
           },
           "owner_id": {
             "type": "string",

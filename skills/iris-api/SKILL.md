@@ -918,7 +918,7 @@ It may book a new client: any contact at its locations whose id it has.
    To find contacts where `identity_unknown` is true and no email is on file, add `no_way_to_contact=true`. An unknown caller can be in this list. Each contact carries `no_way_to_contact`. A credential that cannot see `contact.endpoints` gets null for it, and the filter answers 422 `field_not_searchable`.
    Each contact also carries `tags`, its tag names, so an export needs no `contacts_get` call to read them. To read every contact, page with `page` and `limit` (at most 100) until a page comes back with no items. A `page` past the last one answers an empty page with the real `total`.
 3. If more than one contact matches, show the user the candidates (name, email, phone) and ask.
-4. Call `contacts_get` with the `contactId` for the full record: stage, tags, custom fields and `relationships {key: [ids]}`. Contact targets resolve through merges, and a contact never lists itself. A
+4. Call `contacts_get` with the `contactId` for the full record: stage, tags, custom fields and `relationships {key: [ids]}`. Contact targets resolve through merges, and a contact never lists itself. `first_source` says how the contact was first created (a call, a text, a chat or an import), and a later call does not change it. It is null when no source is known: a web form, a manual entry and an API call do not say what sent the person. A
    MEMBER, and a MANAGER without the contacts power, get only `id`, `name`, `email`, `phone` and `no_way_to_contact`,
    from both `contacts_search` and `contacts_get`. Contact responses may also include `external_sync`
    entries with each provider's status and last sync time; they never include provider ids.
@@ -2216,6 +2216,7 @@ active plans. The pipeline column needs `work_records:read` and the `work_record
 3. Call `groups_get` with a `groupId` for one group. `parent_group_id` names the group it sits
    under, and `type_label_id` names its label. It also returns postal codes, served location ids,
    owner contact IDs and outgoing links. Contact groups include standard fields with their sources, the staff owner ID and the lifecycle stage key.
+   For a contact group, `first_source` says how the first of its people came in, with the contact behind it. A `source` entry in `fields` comes before it.
    Read `territory`, `team`, `tags`, custom `field_values` and `file_ids` on accounts. `file_ids` holds
    the IDs that accounts files gave the account. The next accounts file matches a row by its ID first. A null label means you cannot
    reach the linked group. `restricted_fields` lists the account field keys hidden from you. Do not
