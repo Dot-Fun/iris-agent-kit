@@ -31683,7 +31683,7 @@
         "x-member-access": "deny"
       },
       "post": {
-        "description": "Creates a PENDING invitation, valid for 7 days, and emails the person a link to accept it.\nThe role is MEMBER unless you send ADMIN. After they accept, `members_list` shows them.\nWith `team_id`, the person joins that team when they accept. A team deleted or archived before the accept is skipped, and the person still joins.\nAn OWNER or ADMIN calls it. A MEMBER’s or MANAGER’s credential gets 403 `insufficient_role`, as in the dashboard.\nAn organization key gets 403 `no_acting_user`: an invitation is sent by a person.\n403 `never_paid_past_due`: the business never paid and its card was declined, so it invites no one until the card is updated. No invitation is made.\n400 `TEAM_NOT_ALLOWED`: `team_id` is not a live team of this organization that you may add people to. No invitation is made.\n409 `EMAIL_ALREADY_EXISTS`: the email is a member already, or has a PENDING invitation. Send that one again with `invitations_resend`.\n500 `UNKNOWN_ERROR`: the email could not be sent, and no invitation was kept. Try again.",
+        "description": "Creates a PENDING invitation, valid for 7 days, and emails the person a link to accept it.\nThe role is MEMBER unless you send ADMIN or MANAGER. After they accept, `members_list` shows them. A MANAGER starts with no powers: `members_set_manager_powers` turns them on.\nWith `team_id`, the person joins that team when they accept. A team deleted or archived before the accept is skipped, and the person still joins.\nAn OWNER or ADMIN calls it. A MEMBER’s or MANAGER’s credential gets 403 `insufficient_role`, as in the dashboard.\nAn organization key gets 403 `no_acting_user`: an invitation is sent by a person.\n403 `never_paid_past_due`: the business never paid and its card was declined, so it invites no one until the card is updated. No invitation is made.\n400 `TEAM_NOT_ALLOWED`: `team_id` is not a live team of this organization that you may add people to. No invitation is made.\n409 `EMAIL_ALREADY_EXISTS`: the email is a member already, or has a PENDING invitation. Send that one again with `invitations_resend`.\n500 `UNKNOWN_ERROR`: the email could not be sent, and no invitation was kept. Try again.",
         "operationId": "invitations_create",
         "parameters": [],
         "requestBody": {
@@ -31802,7 +31802,7 @@
     },
     "/api/v1/invitations/{invitationId}/resend": {
       "post": {
-        "description": "Cancels a PENDING or EXPIRED invitation and invites the same email again, in the same role.\nThe person gets a new email with a new link, valid for 7 days, and the old link stops working.\nAnswers the new invitation, which has a new `id`. Use it when the person lost the email, the\ninvitation expired, or `invitations_create` answered 409 for a PENDING invitation.\nAn OWNER or ADMIN calls it. A MEMBER’s or MANAGER’s credential gets 403 `insufficient_role`, as in the dashboard.\nAn organization key gets 403 `no_acting_user`. 404 `not_found`: no PENDING or EXPIRED invitation with that id.\n403 `never_paid_past_due`: the business never paid and its card was declined, so it invites no one until the card is updated. The old invitation stays as it was.\n409 `ROLE_NOT_RESENDABLE`: the invitation holds a role other than ADMIN or MEMBER. Revoke it and create a new one.\n429 `RESEND_TOO_SOON`: the invitation was sent or changed less than a minute ago. Wait a minute and call again. The same `idempotency_key` works on the retry.\n500 `UNKNOWN_ERROR`: the email could not be sent. Iris then tries to restore the old invitation, as best effort only. The old one can stay cancelled, with the unsent new one PENDING or with no pending invitation for the email. Call `invitations_list` after a failed resend to see what is pending.",
+        "description": "Cancels a PENDING or EXPIRED invitation and invites the same email again, in the same role.\nThe person gets a new email with a new link, valid for 7 days, and the old link stops working.\nAnswers the new invitation, which has a new `id`. Use it when the person lost the email, the\ninvitation expired, or `invitations_create` answered 409 for a PENDING invitation.\nAn OWNER or ADMIN calls it. A MEMBER’s or MANAGER’s credential gets 403 `insufficient_role`, as in the dashboard.\nAn organization key gets 403 `no_acting_user`. 404 `not_found`: no PENDING or EXPIRED invitation with that id.\n403 `never_paid_past_due`: the business never paid and its card was declined, so it invites no one until the card is updated. The old invitation stays as it was.\n409 `ROLE_NOT_RESENDABLE`: the invitation holds a role other than ADMIN, MANAGER or MEMBER. Revoke it and create a new one.\n429 `RESEND_TOO_SOON`: the invitation was sent or changed less than a minute ago. Wait a minute and call again. The same `idempotency_key` works on the retry.\n500 `UNKNOWN_ERROR`: the email could not be sent. Iris then tries to restore the old invitation, as best effort only. The old one can stay cancelled, with the unsent new one PENDING or with no pending invitation for the email. Call `invitations_list` after a failed resend to see what is pending.",
         "operationId": "invitations_resend",
         "parameters": [
           {
@@ -91399,6 +91399,7 @@
             "type": "string",
             "enum": [
               "ADMIN",
+              "MANAGER",
               "MEMBER"
             ]
           },
@@ -91426,7 +91427,7 @@
           },
           "needs_resend": {
             "type": "boolean",
-            "description": "True when the old link of this invitation no longer works, in any status: an OWNER or ADMIN could read it in an older release. `invitations_resend` sends a new link only for a PENDING or EXPIRED invitation whose role is ADMIN or MEMBER."
+            "description": "True when the old link of this invitation no longer works, in any status: an OWNER or ADMIN could read it in an older release. `invitations_resend` sends a new link only for a PENDING or EXPIRED invitation whose role is ADMIN, MANAGER or MEMBER."
           }
         },
         "required": [
@@ -91456,10 +91457,11 @@
             "type": "string",
             "enum": [
               "ADMIN",
+              "MANAGER",
               "MEMBER"
             ],
             "default": "MEMBER",
-            "description": "Nobody is invited above ADMIN."
+            "description": "Nobody is invited above ADMIN. A MANAGER starts with no powers: turn them on with `members_set_manager_powers` after they accept."
           },
           "team_id": {
             "type": "string",

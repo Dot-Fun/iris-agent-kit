@@ -4830,7 +4830,7 @@ Invite a person to the organization by email
 
 - `idempotency_key` (body, string): Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`.
 - `email` (body, string, required): The email to invite. Stored in lower case.
-- `role` (body, string, one of `ADMIN`, `MEMBER`): Nobody is invited above ADMIN.
+- `role` (body, string, one of `ADMIN`, `MANAGER`, `MEMBER`): Nobody is invited above ADMIN. A MANAGER starts with no powers: turn them on with `members_set_manager_powers` after they accept.
 - `team_id` (body, string uuid): A team (`groups_list` with type `team`) the person joins when they accept. Leave it out for no team.
 
 ### invitations_list
