@@ -46345,7 +46345,7 @@
     },
     "/api/v1/integrations/google-calendar/locations/{locationId}/sync": {
       "post": {
-        "description": "Copies the calendar changes since the last sync, at once rather than on the schedule. Answers how many events changed.\n`success` is false when the location has no Google calendar: read `google_calendar_get_status` first.",
+        "description": "Copies the calendar changes since the last sync, at once rather than on the schedule. Answers how many events changed.\n`success` is false when the location has no Google calendar: read `google_calendar_get_status` first.\nAnswers 409 `google_calendar_sync_running` when Iris is already syncing the calendar: retry in a minute.",
         "operationId": "google_calendar_sync",
         "parameters": [
           {
@@ -46421,7 +46421,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
+            "description": "`google_calendar_sync_running`: Iris is already syncing this calendar, so this call did not run. Wait a minute, then retry the same request with the same `idempotency_key`.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {

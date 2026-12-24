@@ -2773,7 +2773,8 @@ These follow the same rules. Their parameters are in `references/endpoints.md`.
   `google_calendar_list_my_calendars`, `google_calendar_choose_my_calendar` and
   `google_calendar_disconnect_team_member` for a team member's own calendar. The user connects a
   calendar in the dashboard. `google_calendar_sync` answers `success: false` when the location has
-  no calendar. Only an owner, an admin or a manager with the `location_settings` power
+  no calendar, and 409 `google_calendar_sync_running` while Iris already syncs it: nothing ran, so
+  retry in a minute with the same `idempotency_key`. Only an owner, an admin or a manager with the `location_settings` power
   disconnects a location's calendar. Only the person lists or chooses their own calendars. The
   person, or an owner or admin, disconnects one. Ask the user before a disconnect: rewind cannot
   undo it. An
