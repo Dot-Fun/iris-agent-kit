@@ -1304,6 +1304,7 @@ Add a note to a contact
 - `contactId` (path, string uuid, required)
 - `idempotency_key` (body, string): Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`.
 - `body` (body, string, required)
+- `appointment_id` (body, string uuid): The appointment the note is about
 
 ### contacts_add_tag
 
@@ -1571,7 +1572,7 @@ List suppressed email addresses and phone numbers
 List a contact's activity in time order
 
 - `contactId` (path, string uuid, required)
-- `kind` (query, string, one of `call`, `text`, `email`, `booking`, `note`, `stage_change`, `money`, `approval`, `logged`)
+- `kind` (query, string, one of `call`, `text`, `email`, `booking`, `note`, `stage_change`, `money`, `approval`, `logged`, `owner_change`)
 - `before` (query, string): Opaque cursor returned as next_cursor
 - `limit` (query, integer)
 
@@ -1766,6 +1767,17 @@ Update an endpoint label or primary flag
 - `label` (body, string)
 - `is_primary` (body, boolean): With an API key, only `is_primary: true` on an email endpoint confirms the address for the AI agents.
 - `value` (body, string): Endpoint values are immutable. Archive and add a new endpoint.
+
+### contacts_update_note
+
+`PATCH /api/v1/contacts/{contactId}/notes/{noteId}`. Scope: `contacts:write`. Member: `action`. Action (`x-iris-action`): `contact.edit`. Changes: `contacts`.
+
+Change the text or the appointment of a note on a contact
+
+- `contactId` (path, string uuid, required)
+- `noteId` (path, string uuid, required)
+- `body` (body, string): The new text. Omit it to keep the current one.
+- `appointment_id` (body, string uuid): The appointment the note is about. Null unties the note. Omit it to keep the current one.
 
 ### contacts_upsert
 
@@ -3679,6 +3691,7 @@ Add a staff note to an account
 - `groupId` (path, string uuid, required)
 - `idempotency_key` (body, string): Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`.
 - `body` (body, string, required)
+- `appointment_id` (body, string uuid): The appointment the note is about
 
 ### groups_add_tag
 
@@ -4012,6 +4025,17 @@ Change a member's role or make the group their primary
 - `member_id` (body, string uuid, required)
 - `label` (body, string)
 - `primary` (body, boolean): Make this the primary account for a contact, or clear the flag.
+
+### groups_update_note
+
+`PATCH /api/v1/groups/{groupId}/notes/{noteId}`. Scope: `groups:write`. Member: `action`. Action (`x-iris-action`): `group.view`. Changes: `groups`.
+
+Change the text or the appointment of a note on an account
+
+- `groupId` (path, string uuid, required)
+- `noteId` (path, string uuid, required)
+- `body` (body, string): The new text. Omit it to keep the current one.
+- `appointment_id` (body, string uuid): The appointment the note is about. Null unties the note. Omit it to keep the current one.
 
 ### groups_upload_file
 

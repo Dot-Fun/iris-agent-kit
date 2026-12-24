@@ -2826,7 +2826,7 @@
     },
     "/api/v1/contacts/{contactId}/timeline": {
       "get": {
-        "description": "Returns contact activity with stable cursors, per-kind counts, upcoming bookings and pending approvals. Recurring bookings expand over the next 92 days. One-off future bookings have no date window. Cancellations are omitted. History lists each stored event once, including cancelled events. Notes require the contact notes view grant and contacts.details. Calls require calls:read and calls.view. Texts and email require conversations:read and conversations.view. Bookings require appointments:read and appointment.list. Stage changes require changes:read and the stage field view grant. Payments require payments:read. When the caller cannot view `payment.details`, the payment item returns null for its amount in `detail`. Manually logged calls, meetings and emails use kind logged. Approvals require approvals:read. Kinds outside the credential’s access are omitted throughout the response.",
+        "description": "Returns contact activity with stable cursors, per-kind counts, upcoming bookings and pending approvals. Recurring bookings expand over the next 92 days. One-off future bookings have no date window. Cancellations are omitted. History lists each stored event once, including cancelled events. Notes require the contact notes view grant and contacts.details. Calls require calls:read and calls.view. Texts and email require conversations:read and conversations.view. Bookings require appointments:read and appointment.list. Stage changes require changes:read and the stage field view grant. Owner changes require changes:read and contacts.details. A booking lists its notes in `notes`. Payments require payments:read. When the caller cannot view `payment.details`, the payment item returns null for its amount in `detail`. Manually logged calls, meetings and emails use kind logged. Approvals require approvals:read. Kinds outside the credential’s access are omitted throughout the response.",
         "operationId": "contacts_list_timeline",
         "parameters": [
           {
@@ -2853,7 +2853,8 @@
                 "stage_change",
                 "money",
                 "approval",
-                "logged"
+                "logged",
+                "owner_change"
               ]
             }
           },
@@ -5939,7 +5940,7 @@
     },
     "/api/v1/contacts/{contactId}/notes": {
       "post": {
-        "description": "Stores the note with source `api`. Its author is the user the credential acts for: the user who granted an OAuth client, or a personal key’s owner. A note added with an organization key has no author. `contacts_list_notes` lists it. To reverse it, call `contacts_delete_note` with the returned note id and confirm the deletion. Adding or deleting a note leaves the contact’s `updated_at` unchanged.\nIf Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.",
+        "description": "Stores the note with source `api`. Its author is the user the credential acts for: the user who granted an OAuth client, or a personal key’s owner. A note added with an organization key has no author. `contacts_list_notes` lists it. To reverse it, call `contacts_delete_note` with the returned note id and confirm the deletion. `appointment_id` ties the note to one of the contact’s appointments and needs `appointments:read` and `appointment.list`. Adding or deleting a note leaves the contact’s `updated_at` unchanged.\nIf Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.",
         "operationId": "contacts_add_note",
         "parameters": [
           {
@@ -6004,7 +6005,7 @@
             }
           },
           "404": {
-            "description": "No such contact in this organization",
+            "description": "No such contact in this organization. `note_appointment_not_found`: the caller cannot see that appointment, or it is not one of this record’s.\n\nNo such contact in this organization",
             "content": {
               "application/json": {
                 "schema": {
@@ -6079,7 +6080,7 @@
         "x-member-access": "action"
       },
       "get": {
-        "description": "The organization-shared notes on one contact, newest first: those `contacts_add_note` and Zapier write. `contacts_get` counts every note, so its `notes_count` can exceed `total` here.\nEach note gives its `body`, its `source` (`user`, `zapier`, `system` or `api`), its author when a team member wrote it or the API acted for one, and when it was written.\nSource `api` is a note added through /api/v1 (`contacts_add_note`). Its author is the user the credential acted for: the user who granted an OAuth client, or a personal key’s owner. A note added with an organization key has no author.\nPage with `page` and `limit`. `limit` is at most 100 and defaults to 25: a larger `limit` answers 400.\nA `page` past the last note answers 400.\nA contact outside the credential’s record reach, including a missing contact, answers 404.\nWhen the contact notes view grant is denied, the answer is an empty page with `restricted_fields: [\"contact.notes\"]`.\nA denied page always reports `page: 1`.\nNotes that belong to one location are not listed: the ones a team member writes in the dashboard and the ones synced from GoHighLevel. They are private to their location and revisioned.\nA principal without `contacts.details` answers 403 `action_not_held`. A MANAGER with the contacts power reads notes within the credential’s record reach.",
+        "description": "The organization-shared notes on one contact, newest first: those `contacts_add_note` and Zapier write. `contacts_get` counts every note, so its `notes_count` can exceed `total` here.\nEach note gives its `body`, its `source` (`user`, `zapier`, `system` or `api`), its author when a team member wrote it or the API acted for one, and when it was written. `edited_at` says when the author last changed it.\n`appointment` is the appointment the note is about. It needs `appointments:read` and `appointment.list`.\nSource `api` is a note added through /api/v1 (`contacts_add_note`). Its author is the user the credential acted for: the user who granted an OAuth client, or a personal key’s owner. A note added with an organization key has no author.\nPage with `page` and `limit`. `limit` is at most 100 and defaults to 25: a larger `limit` answers 400.\nA `page` past the last note answers 400.\nA contact outside the credential’s record reach, including a missing contact, answers 404.\nWhen the contact notes view grant is denied, the answer is an empty page with `restricted_fields: [\"contact.notes\"]`.\nA denied page always reports `page: 1`.\nNotes that belong to one location are not listed: the ones a team member writes in the dashboard and the ones synced from GoHighLevel. They are private to their location and revisioned.\nA principal without `contacts.details` answers 403 `action_not_held`. A MANAGER with the contacts power reads notes within the credential’s record reach.",
         "operationId": "contacts_list_notes",
         "parameters": [
           {
@@ -6192,6 +6193,252 @@
         ],
         "x-iris-action": "contacts.details",
         "x-iris-scope": "contacts:read",
+        "x-member-access": "action"
+      }
+    },
+    "/api/v1/contacts/{contactId}/notes/{noteId}": {
+      "patch": {
+        "description": "Only the author can change a note: the user the credential acts for. A note with no author cannot change, and an organization key acts for no one. `created_at` stays, and `edited_at` names the last change. Null in `appointment_id` unties the note.",
+        "operationId": "contacts_update_note",
+        "parameters": [
+          {
+            "name": "contactId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "noteId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactNoteUpdateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactNoteDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`contact_note_not_author`: someone else wrote the note. `field_not_editable`\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `contacts:write` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such contact or note in this organization. `note_appointment_not_found`: the caller cannot see that appointment, or it is not one of this record’s.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "If the contact changed during the write, it returns `This contact changed. Try again.` If Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Change the text or the appointment of a note on a contact",
+        "tags": [
+          "Contacts",
+          "Public API"
+        ],
+        "x-iris-action": "contact.edit",
+        "x-iris-changes": [
+          "contacts"
+        ],
+        "x-iris-reverse": {
+          "irreversible": "The earlier text and appointment of a note are not kept."
+        },
+        "x-iris-scope": "contacts:write",
+        "x-member-access": "action"
+      },
+      "delete": {
+        "description": "Deletes one organization-shared note on the contact. A note at another location cannot be deleted. The optional `expected_updated_at` checks the contact’s `updated_at`. Adding or deleting a note leaves that timestamp unchanged.",
+        "operationId": "contacts_delete_note",
+        "parameters": [
+          {
+            "name": "contactId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "noteId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "expected_updated_at",
+            "required": false,
+            "in": "query",
+            "description": "The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Note deleted"
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `contacts:write` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such contact in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Delete a note on a contact",
+        "tags": [
+          "Contacts",
+          "Public API"
+        ],
+        "x-iris-action": "contact.edit",
+        "x-iris-changes": [
+          "contacts"
+        ],
+        "x-iris-confirm": true,
+        "x-iris-reverse": {
+          "irreversible": "The deleted note cannot be restored."
+        },
+        "x-iris-scope": "contacts:write",
         "x-member-access": "action"
       }
     },
@@ -6592,127 +6839,6 @@
         "x-iris-confirm": true,
         "x-iris-reverse": {
           "irreversible": "The deleted file cannot be restored."
-        },
-        "x-iris-scope": "contacts:write",
-        "x-member-access": "action"
-      }
-    },
-    "/api/v1/contacts/{contactId}/notes/{noteId}": {
-      "delete": {
-        "description": "Deletes one organization-shared note on the contact. A note at another location cannot be deleted. The optional `expected_updated_at` checks the contact’s `updated_at`. Adding or deleting a note leaves that timestamp unchanged.",
-        "operationId": "contacts_delete_note",
-        "parameters": [
-          {
-            "name": "contactId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "noteId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "expected_updated_at",
-            "required": false,
-            "in": "query",
-            "description": "The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.",
-            "schema": {
-              "format": "date-time",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Note deleted"
-          },
-          "401": {
-            "description": "Missing, malformed, unknown, revoked or expired API key",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PublicApiErrorDto"
-                }
-              }
-            }
-          },
-          "402": {
-            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PublicApiErrorDto"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `contacts:write` scope; `required` names it",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PublicApiErrorDto"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No such contact in this organization",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PublicApiErrorDto"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PublicApiErrorDto"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "More than 600 requests in 60 seconds from this client address",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PublicApiErrorDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "apiKey": []
-          }
-        ],
-        "summary": "Delete a note on a contact",
-        "tags": [
-          "Contacts",
-          "Public API"
-        ],
-        "x-iris-action": "contact.edit",
-        "x-iris-changes": [
-          "contacts"
-        ],
-        "x-iris-confirm": true,
-        "x-iris-reverse": {
-          "irreversible": "The deleted note cannot be restored."
         },
         "x-iris-scope": "contacts:write",
         "x-member-access": "action"
@@ -21150,7 +21276,7 @@
     },
     "/api/v1/groups/{groupId}/timeline": {
       "get": {
-        "description": "Lists activity across current, reachable members and their merged contacts. Contact activity names its current member in person_id. Account notes need only groups:read and group.view. Contact activity follows its own scopes and actions. Logged activity requires contacts:read and contact.view. Payments require payments:read. When the caller cannot view `payment.details`, the payment item returns null for its amount in `detail`.",
+        "description": "Lists activity across the reachable members and their merged contacts. Contact activity names its member in person_id. Activity of a member who left stops when the membership ended, and names `person_name` and `person_left_at`. A booking lists its notes in `notes`. Account notes need only groups:read and group.view. Contact activity follows its own scopes and actions. Logged activity requires contacts:read and contact.view. Payments require payments:read. When the caller cannot view `payment.details`, the payment item returns null for its amount in `detail`.",
         "operationId": "groups_list_timeline",
         "parameters": [
           {
@@ -22034,7 +22160,7 @@
     },
     "/api/v1/groups/{groupId}/notes": {
       "get": {
-        "description": "Pages start at 1 with 25 notes per page by default. The maximum page size is 100. Restricted notes are left out unless the reader can view the restricted class.",
+        "description": "Pages start at 1 with 25 notes per page by default. The maximum page size is 100. Restricted notes are left out unless the reader can view the restricted class. `appointment` needs `appointments:read` and `appointment.list`.",
         "operationId": "groups_list_notes",
         "parameters": [
           {
@@ -22147,7 +22273,7 @@
         "x-member-access": "action"
       },
       "post": {
-        "description": "The text can hold 10000 characters after trimming. A note written with an organization key has no author.",
+        "description": "The text can hold 10000 characters after trimming. A note written with an organization key has no author. `appointment_id` ties the note to an appointment of a current member, or of a former member before they left. It needs `appointments:read` and `appointment.list`.",
         "operationId": "groups_add_note",
         "parameters": [
           {
@@ -22222,7 +22348,7 @@
             }
           },
           "404": {
-            "description": "Account not found in scope\n\nNo such account in this organization",
+            "description": "Account not found in scope. `note_appointment_not_found`: the caller cannot see that appointment, or it is not one of this record’s.\n\nNo such account in this organization",
             "content": {
               "application/json": {
                 "schema": {
@@ -22298,6 +22424,121 @@
       }
     },
     "/api/v1/groups/{groupId}/notes/{noteId}": {
+      "patch": {
+        "description": "Only the author can change a note: the user the credential acts for. A note with no author cannot change, and an organization key acts for no one. `created_at` stays, and `edited_at` names the last change. Null in `appointment_id` unties the note.",
+        "operationId": "groups_update_note",
+        "parameters": [
+          {
+            "name": "groupId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "noteId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountNoteUpdateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountNoteDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`group_note_not_author`: someone else wrote the note. Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `groups:write` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Account or note not found in scope. `note_appointment_not_found`: the caller cannot see that appointment, or it is not one of this record’s.\n\nNo such account in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Change the text or the appointment of a note on an account",
+        "tags": [
+          "Groups",
+          "Public API"
+        ],
+        "x-iris-action": "group.view",
+        "x-iris-changes": [
+          "groups"
+        ],
+        "x-iris-reverse": {
+          "irreversible": "The earlier text and appointment of a note are not kept."
+        },
+        "x-iris-scope": "groups:write",
+        "x-member-access": "action"
+      },
       "delete": {
         "description": "The author, OWNER, ADMIN or an organization key can delete the note.",
         "operationId": "groups_delete_note",
@@ -56494,7 +56735,7 @@
     },
     "/api/v1/billing/credits": {
       "get": {
-        "description": "Returns the AI credit balance for the organization.\n`available` is the credits a new AI action may spend: live grants minus holds and debt.\n`plan` is the remaining credits from the current plan grant.\n`rollover` is the remaining credits carried over from the prior window.\n`bought` is the remaining credits from purchased top-ups.\n`reserved` is the credits currently held for running AI actions.\n`owed` is the credit debt from actions that settled above the remaining balance.\n`used_this_window` is the total credits spent between `window_start` and `window_end`.\n`plan_total` is the plan or trial credits of the plan grants that started at or after `window_start`, less what a plan change took back, or 0 with no plan grant.\n`trial` holds trial status when a trial applies, or null.\nOnly an owner, a manager with Billing power, or an organization key with `billing:read` and no role may read credits.\nAdmins, managers without Billing power, and members receive 403 `insufficient_role`.",
+        "description": "Returns the AI credit balance for the organization.\n`available` is the credits a new AI action may spend: live grants minus holds and debt.\n`plan` is the remaining credits from the current plan grant.\n`rollover` is the remaining credits carried over from the prior window.\n`bought` is the remaining credits from purchased top-ups.\n`reserved` is the credits currently held for running AI actions.\n`owed` is the credit debt from actions that settled above the remaining balance.\n`used_this_window` is the total credits spent between `window_start` and `window_end`.\n`plan_total` is the plan or trial credits of the plan grants that started at or after `window_start`, less what a plan change took back, or 0 with no plan grant.\n`trial` holds trial status when a trial applies, or null.\nOnly an owner, an admin, a manager with Billing power, or an organization key with `billing:read` and no role may read the balance.\nManagers without Billing power and members receive 403 `insufficient_role`.",
         "operationId": "billing_get_credits",
         "parameters": [],
         "responses": {
@@ -56529,7 +56770,7 @@
             }
           },
           "403": {
-            "description": "`insufficient_scope`: the key lacks `billing:read` (`required` names it). `insufficient_role`: organization-wide read for an owner, a manager with the `billing` power, or an organization key with `billing:read` and no role. Admins, managers without the `billing` power, and members receive 403 `insufficient_role`.",
+            "description": "`insufficient_scope`: the key lacks `billing:read` (`required` names it). `insufficient_role`: organization-wide read for an owner, an admin, a manager with the `billing` power, or an organization key with `billing:read` and no role. Managers without the `billing` power and members receive 403 `insufficient_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -76186,6 +76427,42 @@
           "id"
         ]
       },
+      "BookingNoteDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "note",
+              "account_note"
+            ]
+          },
+          "body": {
+            "type": "string",
+            "x-iris-untrusted-text": "business_note"
+          },
+          "author_name": {
+            "type": "string",
+            "nullable": true,
+            "x-iris-untrusted-text": false
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "body",
+          "author_name",
+          "created_at"
+        ]
+      },
       "ContactTimelineItemDto": {
         "type": "object",
         "properties": {
@@ -76200,7 +76477,8 @@
               "stage_change",
               "money",
               "approval",
-              "logged"
+              "logged",
+              "owner_change"
             ]
           },
           "at": {
@@ -76235,6 +76513,18 @@
                 "$ref": "#/components/schemas/ContactTimelineConversationDto"
               }
             ]
+          },
+          "actor_name": {
+            "type": "string",
+            "x-iris-untrusted-text": false,
+            "description": "Who made an owner change. Absent on other kinds, and when the change names no person."
+          },
+          "notes": {
+            "description": "The notes about a booking that the caller may read, oldest first. Absent when there are none.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookingNoteDto"
+            }
           }
         },
         "required": [
@@ -77584,15 +77874,55 @@
             "type": "string",
             "pattern": "\\S",
             "maxLength": 10000
+          },
+          "appointment_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The appointment the note is about"
           }
         },
         "required": [
           "body"
         ]
       },
+      "NoteAppointmentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "x-iris-untrusted-text": "activity_text"
+          },
+          "start_time": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "start_time"
+        ]
+      },
       "ContactNoteDto": {
         "type": "object",
         "properties": {
+          "edited_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the author last changed the note. Absent if never."
+          },
+          "appointment": {
+            "description": "The appointment the note is about. Absent when there is none, or when the caller cannot see it.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NoteAppointmentDto"
+              }
+            ]
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -77616,6 +77946,23 @@
           "body",
           "created_at"
         ]
+      },
+      "ContactNoteUpdateDto": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 10000,
+            "description": "The new text. Omit it to keep the current one."
+          },
+          "appointment_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The appointment the note is about. Null unties the note. Omit it to keep the current one."
+          }
+        }
       },
       "RecordFileWithDownloadDto": {
         "type": "object",
@@ -78088,6 +78435,19 @@
       "ContactNoteItemDto": {
         "type": "object",
         "properties": {
+          "edited_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the author last changed the note. Absent if never."
+          },
+          "appointment": {
+            "description": "The appointment the note is about. Absent when there is none, or when the caller cannot see it.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NoteAppointmentDto"
+              }
+            ]
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -85659,6 +86019,13 @@
               }
             ]
           },
+          "notes": {
+            "description": "The notes about a booking that the caller may read, oldest first. Absent when there are none.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookingNoteDto"
+            }
+          },
           "kind": {
             "type": "string",
             "enum": [
@@ -85686,7 +86053,17 @@
             "type": "string",
             "format": "uuid",
             "nullable": true,
-            "description": "Current account member for a contact activity"
+            "description": "The account member the contact activity belongs to, also one who left"
+          },
+          "person_name": {
+            "type": "string",
+            "x-iris-untrusted-text": false,
+            "description": "Name of a person who left the account"
+          },
+          "person_left_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When this person left the account. Their activity after it is not here. Absent for a current member."
           }
         },
         "required": [
@@ -85849,6 +86226,19 @@
       "AccountNoteDto": {
         "type": "object",
         "properties": {
+          "edited_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the author last changed the note. Absent if never."
+          },
+          "appointment": {
+            "description": "The appointment the note is about. Absent when there is none, or when the caller cannot see it.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NoteAppointmentDto"
+              }
+            ]
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -85923,11 +86313,33 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 10000
+          },
+          "appointment_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The appointment the note is about"
           }
         },
         "required": [
           "body"
         ]
+      },
+      "AccountNoteUpdateDto": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000,
+            "description": "The new text. Omit it to keep the current one."
+          },
+          "appointment_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The appointment the note is about. Null unties the note. Omit it to keep the current one."
+          }
+        }
       },
       "AccountAddressLinesDto": {
         "type": "object",
