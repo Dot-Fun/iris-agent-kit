@@ -104007,11 +104007,32 @@
           "at": {
             "type": "string",
             "format": "date-time"
+          },
+          "conversation_key": {
+            "type": "string",
+            "nullable": true,
+            "description": "The conversation an agent created the task in: `voice:` and the id for `calls_get`, or `sms:` and the id for `conversations_get`. Null when the credential cannot open that conversation, which needs `calls:read` or `conversations:read`, or when it is not stored.",
+            "x-iris-untrusted-text": false
+          },
+          "credential_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "The id of the credential that created the task: the agent for `agent`, the sequence for `sequence`. Null for a sequence that was deleted or that the credential cannot read.",
+            "x-iris-untrusted-text": false
+          },
+          "actor_label": {
+            "type": "string",
+            "nullable": true,
+            "description": "The current name of the agent or sequence that created the task. Null for any other `actor_kind`, and when the agent or sequence no longer exists.",
+            "x-iris-untrusted-text": "business_fact"
           }
         },
         "required": [
           "actor_kind",
-          "at"
+          "at",
+          "conversation_key",
+          "credential_id",
+          "actor_label"
         ]
       },
       "TaskDto": {

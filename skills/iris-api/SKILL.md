@@ -2361,6 +2361,9 @@ Choose staff who can access that location. The refusal writes no task or assigne
 2. Read `items`. Each task has its `status` with its `category`, its `due_at` and its `links`.
    Pass `next_cursor` back as `cursor` until it is null.
 3. Call `tasks_get` with the `taskId` for one task. A task of another organization answers 404.
+   `created.actor_label` names the agent or sequence that made the task. When
+   `created.conversation_key` is set, read `voice:<id>` with `calls_get` (scope `calls:read`) or
+   `sms:<id>` with `conversations_get` (scope `conversations:read`).
 
 A member's or manager's credential lists only the tasks it reaches: the tasks at its locations,
 and its own tasks only where the business has turned on assigned access for the role. An
