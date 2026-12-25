@@ -1859,8 +1859,18 @@ Every context access operation needs an owner or admin, and its own `context_acc
    call did not run. Retry later with the same `idempotency_key`. Any other 503 means the provider
    has no import source. Tell the user and do not retry. To check first, send `dry_run` true: the
    job reads the CRM and writes nothing. While it runs, `dry_run_summary.processed_rows` of
-   `total_rows` shows how far it has read. When it is `completed`, show the user `dry_run_summary`.
-   Ask the user, then call `crm_imports_load` with the job's `updated_at` as `expected_updated_at`.
+   `total_rows` shows how far it has read. With `dry_run` you can send `columns`: which contact
+   fields of the CRM come in, and for HubSpot which Iris field each one fills or the name of the new
+   field. Ask the user before you leave a field out, because the choice stays on for the sync. When
+   the job is `completed`, show the user `dry_run_summary`. When `matches` is above 0, call
+   `crm_imports_list_rows` with the job `id` and `outcome: match`, and show the user the people the
+   records matched and the fields in `differs`. Send the user's answers with
+   `crm_imports_answer_matches`: `merge: false` adds a record as a new contact, and `file` in a
+   `keep_` field takes the value in the CRM. With no answer each match merges and Iris keeps its own
+   value. A row already linked to its person takes no answer.
+   Ask the user, and ask whether the new contacts are new leads or people they already work with.
+   Then call `crm_imports_load` with `treat_as_new_leads` and the job's `updated_at` as
+   `expected_updated_at`. New leads start the business's new-lead sequences.
    The load reads the CRM again, so records changed since the check come in as they are now.
 4. Call `crm_imports_get` until `status` is `completed` or `failed`. For external-provider jobs
    (`provider` other than `"file"`), call `crm_imports_pause` to stop a run. To continue an

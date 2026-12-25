@@ -45070,7 +45070,7 @@
     },
     "/api/v1/integrations/hubspot/assessments/{assessmentId}/rows": {
       "get": {
-        "description": "One page of an assessment’s contacts on one side, each with what the sync would do. Show it to the user before `hubspot_start_sync`.",
+        "description": "One page of an assessment’s contacts on one side, each with what the sync would do. Show it to the user before `hubspot_start_sync`.\n`email` and `phone` are null for a credential that cannot see them, and a conflict on a contact field it cannot see is left out.",
         "operationId": "hubspot_list_assessment_rows",
         "parameters": [
           {
@@ -45530,7 +45530,7 @@
     },
     "/api/v1/integrations/hubspot/issues": {
       "get": {
-        "description": "One page of the conflicts, exclusions and failures the sync found. Resolve one with `hubspot_resolve_issue`, sending its `version`.",
+        "description": "One page of the conflicts, exclusions and failures the sync found. Resolve one with `hubspot_resolve_issue`, sending its `version`.\nWhen the credential cannot see the contact field of an issue, `details` names the field and leaves out its values.",
         "operationId": "hubspot_list_issues",
         "parameters": [
           {
@@ -45667,7 +45667,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `integrations:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "`field_not_editable`: `iris` or `hubspot` for a contact field the credential cannot edit. Nothing is written\n\nThe key does not carry the `integrations:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
             "content": {
               "application/json": {
                 "schema": {
@@ -50901,7 +50901,7 @@
         "x-member-access": "deny"
       },
       "post": {
-        "description": "Starts a background job that copies the CRM’s records into contacts under the merge policy. A HubSpot import\nwith `companies` also makes accounts and puts contacts on them, for a business that keeps accounts. It can\nwrite many contacts, so ask the user first. Read `crm_imports_get_settings` for the policy and `crm_imports_list` for an import already running.\n`crm_imports_get` shows the progress, and `crm_imports_pause` stops it.",
+        "description": "Starts a background job that copies the CRM’s records into contacts under the merge policy. A HubSpot import\nwith `companies` also makes accounts and puts contacts on them, for a business that keeps accounts. It can\nwrite many contacts, so ask the user first. Read `crm_imports_get_settings` for the policy and `crm_imports_list` for an import already running.\n`crm_imports_get` shows the progress, and `crm_imports_pause` stops it. With `dry_run`, `columns` says which\ncontact fields come in and where they go. Then read `crm_imports_list_rows` and send the owner’s answers with\n`crm_imports_answer_matches` before `crm_imports_load`.",
         "operationId": "crm_imports_start",
         "parameters": [],
         "requestBody": {
@@ -50926,7 +50926,7 @@
             }
           },
           "400": {
-            "description": "Invalid body, a provider that cannot import, or a connection not active"
+            "description": "Invalid body, `columns` with no `dry_run`, a provider that cannot import, or a connection not active"
           },
           "401": {
             "description": "Missing, malformed, unknown, revoked or expired API key",
@@ -50969,7 +50969,7 @@
             }
           },
           "409": {
-            "description": "An import of this provider is already queued, running or paused, the CRM refused the import, or the HubSpot grant cannot read companies.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
+            "description": "An import of this provider is already queued, running or paused, the CRM refused the import, the HubSpot grant cannot read companies, or `columns` names a field that the CRM or Iris does not have, or pairs two types (`invalid_columns`).\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -51584,7 +51584,7 @@
     },
     "/api/v1/crm-imports/jobs/{jobId}/load": {
       "post": {
-        "description": "Turns a `completed` dry run of an external CRM (`mode: \"dry_run\"`) into the import itself, on the same job,\nso it writes contacts and, with `companies`, accounts. It reads the CRM again, so records changed since the\ndry run come in as they are now. Ask the user first. Read `crm_imports_get` for `dry_run_summary` and send\nits `updated_at` as `expected_updated_at`. File-upload jobs (`provider: \"file\"`) answer 400.",
+        "description": "Turns a `completed` dry run of an external CRM (`mode: \"dry_run\"`) into the import itself, on the same job,\nso it writes contacts and, with `companies`, accounts. It reads the CRM again, so records changed since the\ndry run come in as they are now. Ask the user first, and ask whether new contacts count as new leads\n(`treat_as_new_leads`, required). Read `crm_imports_get` for `dry_run_summary` and send\nits `updated_at` as `expected_updated_at`. File-upload jobs (`provider: \"file\"`) answer 400.",
         "operationId": "crm_imports_load",
         "parameters": [
           {
@@ -51607,6 +51607,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicCrmImportLoadDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -51619,7 +51629,7 @@
             }
           },
           "400": {
-            "description": "External CRM imports only. File-upload jobs (provider \"file\") cannot be paused, resumed, or retried through this endpoint."
+            "description": "External CRM imports only. File-upload jobs (provider \"file\") cannot be paused, resumed, or retried through this endpoint. Also a body with no `treat_as_new_leads`."
           },
           "401": {
             "description": "Missing, malformed, unknown, revoked or expired API key",
@@ -51815,7 +51825,7 @@
     },
     "/api/v1/crm-imports/review-items": {
       "get": {
-        "description": "Records an import could not match to one contact, with the contacts they might be. Oldest first, `pending` only unless `status` says otherwise.",
+        "description": "Records an import could not match to one contact, with the contacts they might be. Oldest first, `pending` only unless `status` says otherwise. A value of a contact field the credential cannot see is null or left out.",
         "operationId": "crm_imports_list_review_items",
         "parameters": [
           {
@@ -51915,7 +51925,7 @@
     },
     "/api/v1/crm-imports/review-items/{itemId}": {
       "get": {
-        "description": "The imported record, the contacts it might be and what they share, and the decision once made.",
+        "description": "The imported record, the contacts it might be and what they share, and the decision once made. A value of a contact field the credential cannot see is null or left out.",
         "operationId": "crm_imports_get_review_item",
         "parameters": [
           {
@@ -52064,7 +52074,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `crm_imports:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "`field_not_editable`: `merge` or `create` of a record with a value in a contact field the credential cannot edit. Nothing is written\n\nThe key does not carry the `crm_imports:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
             "content": {
               "application/json": {
                 "schema": {
@@ -52522,7 +52532,7 @@
     },
     "/api/v1/crm-imports/lists/{jobId}/rows": {
       "get": {
-        "description": "Each row’s dry run `outcome` (`new`, `match`, `need_a_look`, `will_skip`) with its `reason`, the person it\nmatched and the columns that differ, and its `result` after the load (`created`, `updated`, `unchanged`,\n`skipped`, `failed`, or `pending` before). Page with `limit` and `offset`.\nAn `offset` past the last row answers 200 with no items and the real `total`.",
+        "description": "Each row’s dry run `outcome` (`new`, `match`, `need_a_look`, `will_skip`) with its `reason`, the person it\nmatched and the columns that differ, and its `result` after the load (`created`, `updated`, `unchanged`,\n`skipped`, `failed`, or `pending` before). Page with `limit` and `offset`.\nIt also takes the job of a CRM dry run (`crm_imports_start` with `dry_run`) and lists its contacts, for an owner\nor admin, until `crm_imports_load`. After that `crm_imports_list_contacts` says what landed.\nAn `offset` past the last row answers 200 with no items and the real `total`.",
         "operationId": "crm_imports_list_rows",
         "parameters": [
           {
@@ -52648,7 +52658,7 @@
             "apiKey": []
           }
         ],
-        "summary": "List the rows of a sent contact list with what happened to each",
+        "summary": "List the rows of a sent contact list or a CRM dry run with what happened to each",
         "tags": [
           "CRM imports",
           "Public API"
@@ -52660,7 +52670,7 @@
     },
     "/api/v1/crm-imports/lists/{jobId}/matches": {
       "post": {
-        "description": "A matched row merges into the person by default. Ask the owner first, then send `all` for every matched\nrow or `rows` for some. `merge: false` makes the row a new contact. `keep_phone`, `keep_email` and\n`keep_columns` say whose value wins where both hold one. Only a finished dry run takes answers.",
+        "description": "A matched row merges into the person by default. Ask the owner first, then send `all` for every matched\nrow or `rows` for some. `merge: false` makes the row a new contact. `keep_phone`, `keep_email` and\n`keep_columns` say whose value wins where both hold one. Only a finished dry run takes answers.\nIt also takes the job of a CRM dry run, for an owner or admin: `file` then means the value in the CRM, a row\nthat is already linked to its person takes no answer, and `crm_imports_load` follows the answers.",
         "operationId": "crm_imports_answer_matches",
         "parameters": [
           {
@@ -52780,7 +52790,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Answer how matched rows of a sent list join the people they matched",
+        "summary": "Answer how matched rows of a sent list or a CRM dry run join the people they matched",
         "tags": [
           "CRM imports",
           "Public API"
@@ -100237,6 +100247,45 @@
           "items"
         ]
       },
+      "PublicCrmImportColumnDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "The CRM’s own name of the contact field: a HubSpot property name such as `renewal_month`, or a GoHighLevel field such as `companyName`"
+          },
+          "use": {
+            "type": "boolean",
+            "default": true,
+            "description": "False leaves the field out of the import and of the sync after it. `email` and `phone` stay in."
+          },
+          "iris": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "HubSpot only. The Iris field it fills: `display_name`, or `field:<key>` for a field from `hubspot_get_mapping_catalog`. Left out, Iris picks the field."
+          },
+          "new_field_label": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "HubSpot only, with no `iris`. The name of the new Iris field the load makes for it."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "text",
+              "number",
+              "bool",
+              "date"
+            ],
+            "default": "text",
+            "description": "The type of the Iris field, needed when it is not text"
+          }
+        },
+        "required": [
+          "key"
+        ]
+      },
       "PublicCrmImportStartDto": {
         "type": "object",
         "properties": {
@@ -100284,6 +100333,14 @@
           "dry_run": {
             "type": "boolean",
             "description": "True starts a dry run: Iris reads the CRM and records what the import would do with each record, and writes nothing. `crm_imports_load` then runs the import on the same job."
+          },
+          "columns": {
+            "maxItems": 1000,
+            "description": "With `dry_run` only: what the owner decided for contact fields of the CRM. The dry run and the load follow it, and it stays on for the sync. A field that is not listed comes in as Iris picks.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicCrmImportColumnDto"
+            }
           }
         },
         "required": [
@@ -100406,6 +100463,18 @@
         "required": [
           "items",
           "next_cursor"
+        ]
+      },
+      "PublicCrmImportLoadDto": {
+        "type": "object",
+        "properties": {
+          "treat_as_new_leads": {
+            "type": "boolean",
+            "description": "True: each contact the import creates counts as a new lead, and Lead created sequences start. A contact opted out in the CRM starts none. Ask the owner. There is no default."
+          }
+        },
+        "required": [
+          "treat_as_new_leads"
         ]
       },
       "PublicCrmImportReviewRecordDto": {

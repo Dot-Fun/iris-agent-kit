@@ -2255,7 +2255,7 @@ Set the pipeline stage field and the stages a call outcome moves a contact to
 
 `POST /api/v1/crm-imports/lists/{jobId}/matches`. Scope: `crm_imports:write`. Member: `deny`. Manager power: `contacts`. Confirm: required. Changes: `crm_imports`. Idempotent: send `idempotency_key`.
 
-Answer how matched rows of a sent list join the people they matched
+Answer how matched rows of a sent list or a CRM dry run join the people they matched
 
 - `jobId` (path, string uuid, required)
 - `idempotency_key` (body, string): Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`.
@@ -2349,7 +2349,7 @@ List the imported records that wait for a review decision
 
 `GET /api/v1/crm-imports/lists/{jobId}/rows`. Scope: `crm_imports:read`. Member: `deny`. Manager power: `contacts`.
 
-List the rows of a sent contact list with what happened to each
+List the rows of a sent contact list or a CRM dry run with what happened to each
 
 - `jobId` (path, string uuid, required)
 - `outcome` (query, string, one of `new`, `match`, `need_a_look`, `will_skip`): Only the rows the dry run sorted so
@@ -2364,6 +2364,7 @@ Run the import of a finished CRM dry run
 
 - `jobId` (path, string uuid, required)
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
+- `treat_as_new_leads` (body, boolean, required): True: each contact the import creates counts as a new lead, and Lead created sequences start. A contact opted out in the CRM starts none. Ask the owner. There is no default.
 
 ### crm_imports_load_list
 
@@ -2476,6 +2477,12 @@ Start a CRM import
 - `object_types` (body, array of string, one of `contacts`, `companies`, `deals`): The record kinds to import, in this order: contacts, companies, deals. Defaults to contacts.
 - `merge_policy` (body, string, one of `iris_wins`, `source_wins`, `newest_wins`): The merge policy of this import only. Defaults to the organization’s, from `crm_imports_get_settings`. `iris_wins` keeps what Iris holds and only fills blanks. `source_wins` takes the provider’s value. `newest_wins` takes it only when the provider’s record is newer than the contact. Email and phone are never overwritten.
 - `dry_run` (body, boolean): True starts a dry run: Iris reads the CRM and records what the import would do with each record, and writes nothing. `crm_imports_load` then runs the import on the same job.
+- `columns` (body, array of PublicCrmImportColumnDto): With `dry_run` only: what the owner decided for contact fields of the CRM. The dry run and the load follow it, and it stays on for the sync. A field that is not listed comes in as Iris picks.
+  - `key` (body, string, required): The CRM’s own name of the contact field: a HubSpot property name such as `renewal_month`, or a GoHighLevel field such as `companyName`
+  - `use` (body, boolean): False leaves the field out of the import and of the sync after it. `email` and `phone` stay in.
+  - `iris` (body, string): HubSpot only. The Iris field it fills: `display_name`, or `field:<key>` for a field from `hubspot_get_mapping_catalog`. Left out, Iris picks the field.
+  - `new_field_label` (body, string): HubSpot only, with no `iris`. The name of the new Iris field the load makes for it.
+  - `type` (body, string, one of `text`, `number`, `bool`, `date`): The type of the Iris field, needed when it is not text
 
 ### crm_imports_stop_list
 
