@@ -2249,7 +2249,7 @@ Answer how matched rows of a sent list join the people they matched
   - `merge` (body, boolean): Merge every matched row into the person it matched (true), or not (false)
   - `keep_phone` (body, string, one of `iris`, `file`): When the phones differ: keep the phone Iris has (`iris`) or take the list’s (`file`)
   - `keep_email` (body, string, one of `iris`, `file`): When the emails differ: keep the email Iris has (`iris`) or take the list’s (`file`)
-  - `keep_columns` (body, object): For each other column that differs, keyed as in a row’s `differs` (display_name, address, phone_secondary, field_values.<key>): `iris` or `file`
+  - `keep_columns` (body, object): For each other column that differs, keyed as in a row’s `differs` (display_name, address, phone_secondary, owner, field_values.<key>): `iris` or `file`
 - `rows` (body, array of PublicCrmImportListMatchRowDto): Answers for up to 500 matched rows
   - `row_index` (body, number, required): The `row_index` of a matched row
   - `merge` (body, boolean): Merge this row into the person it matched (true), or not (false)
@@ -2306,7 +2306,7 @@ List the organization’s CRM imports
 
 `GET /api/v1/crm-imports/jobs/{jobId}/contacts`. Scope: `crm_imports:read`. Member: `scoped`.
 
-List the contacts one file import created or changed
+List the contacts one import created or changed
 
 - `jobId` (path, string uuid, required)
 - `cursor` (query, string): The `next_cursor` of the page before. Leave out for the first page.
@@ -2361,6 +2361,9 @@ Import a checked contact list into Iris
 - `idempotency_key` (body, string): Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`.
 - `treat_as_new_leads` (body, boolean, required): True: each new contact Iris can reach counts as a new lead, and Lead created sequences start. Ask the owner. There is no default.
 - `value_answers` (body, object): Answers to the list’s `value_questions`, keyed by their `field`. Ask the owner. An unanswered question keeps Iris’s reading.
+- `owner_answers` (body, array of PublicCrmImportListOwnerAnswerDto): Who gets the contacts of each name in `open_owners`. Ask the owner. Contacts of a name left out load with no owner.
+  - `name` (body, string, required): The owner name as `open_owners` has it
+  - `owner_id` (body, string uuid, required): The team member who gets the contacts, as in a contact’s `owner_id`
 
 ### crm_imports_pause
 
@@ -2417,7 +2420,7 @@ Send a contact file (CSV or Excel) to check before it is imported
 - `content_base64` (body, string byte, required): The whole file, base64
 - `columns` (body, array of PublicCrmImportFileColumnDto): Where columns go, by header. A column left out goes where Iris guesses, as `columns` in the answer shows. Iris makes no new field: make one first with `fields_create`.
   - `header` (body, string, required): The column’s name, as `columns` in the answer shows it: the header in the file, or `Column 3` for a column with no header
-  - `field` (body, string, required): The Iris field key the column fills (`crm_fields_list`, or a built-in such as `display_name`, `email`, `phone`), or null to leave the column out
+  - `field` (body, string, required): The Iris field key the column fills (`crm_fields_list`, or a built-in such as `display_name`, `email`, `phone`, `owner`), or null to leave the column out
 - `first_row_is_person` (body, boolean): Only when the file has no header row and its first row holds a phone or an email: false drops that row, true (the default) imports it as a person
 - `split_two_people` (body, boolean): The answer to "Split name cells with two people?": true sends "Alex & Pat Smith" as Alex Smith and Pat Smith, as the dashboard does. The default false keeps every name cell whole. `two_people_cells` in the answer says how many cells it applies to.
 - `name_order` (body, string, one of `as_typed`, `last_first`): `last_first` saves "SMITH, JOHN" as John Smith. The default `as_typed` keeps names as written.
@@ -2442,6 +2445,7 @@ Send a contact list to check before it is imported
   - `notes` (body, string): A note to add to the person once
   - `note_date` (body, string): The date of the note, as the list writes it
   - `opted_out` (body, boolean): True when the person asked not to be contacted on any channel
+  - `owner` (body, string): The email or full name of the team member who owns the person in Iris. A value that names nobody on the team, or more than one person, sets no owner, and the row’s `warnings` say so. A matched person keeps an owner they have.
   - `field_values` (body, object): Values keyed by the key of a field Iris already has (`crm_fields_list`). Make a missing field first with the field operations.
   - `external_id` (body, string): The ID another system gave this person, such as its record ID in your old CRM, as on `contacts_upsert`. A row matches on it first, then on the email, then on the phone. A row whose ID names one person while its email or phone names another goes to the review list. An ID that breaks a rule skips the row with a reason.
   - `external_source` (body, string): The system that gave `external_id`, such as `hubspot`, as on `contacts_upsert`. Default `default`.

@@ -1876,9 +1876,13 @@ Every context access operation needs an owner or admin, and its own `context_acc
    `candidates`. Ask the user, then call `crm_imports_resolve_review_item` with `merge`
    and a `contact_id`, `create` or `dismiss`. A decision is final. For an `external_id_conflict`
    item, `merge` and `create` move the record's ID to that contact.
-7. To see what a file import wrote, call `crm_imports_list_contacts` with the job `id`. `created`
-   is true for a contact the import made. To clean up after an import, ask the user, then use the
-   contact operations on these ids, such as `contacts_archive`. No operation undoes an import.
+7. To see what an import wrote, call `crm_imports_list_contacts` with the job `id`. `created`
+   is true for a contact the import made. An import from HubSpot or GoHighLevel lands its contacts
+   after it read them, so the list can grow for a while after `completed`. Only an
+   OWNER or ADMIN credential, or a memberless organization key, reads the contacts of such an import.
+   Any other role gets 404. A 404 for one of those means Iris kept no list for it: tell the user. To
+   clean up after an import, ask the user, then use the contact operations on these ids, such as
+   `contacts_archive`. No operation undoes an import.
    To read those contacts as whole rows, call `contacts_search` with `import_job_id` set to the job
    `id`. It needs `contacts:read`, not the import right, and keeps the credential's reach. After an
    undo it still lists the contacts the import changed and the ones it made that the undo kept.
@@ -1893,7 +1897,7 @@ retry. It answers 409 `start_syncing_required` when no location syncs: ask the u
 syncing on the GoHighLevel page in Settings, then start the import again.
 
 Only an owner or admin calls these, except `crm_imports_get_settings`, which any member reads, and
-`crm_imports_list_contacts`, which follows the dashboard file import rules. A
+`crm_imports_list_contacts`, which follows the dashboard file import rules for a file import. A
 MEMBER or MANAGER gets 403 `insufficient_role`. An organization key gets 403 `no_acting_user` on
 `crm_imports_start` and `crm_imports_resolve_review_item`.
 
@@ -1942,7 +1946,7 @@ can read it as the dashboard does, and you skip the mapping of recipe 34a.
 1. Call `crm_imports_send_file` with `location_id`, `file_name`, the file in base64 as
    `content_base64`, and an `idempotency_key`. Over MCP the whole call must fit in 2 MB. Send a
    larger file over REST, to `POST /api/v1/crm-imports/files`, which takes up to 10 MB. Iris reads
-   the first visible sheet, at most 5,000 rows and 300 columns. The API takes smaller files than
+   the first visible sheet, at most 300 columns. The API takes smaller files than
    the dashboard: a CSV of at most 5 MB (about 5,000 rows of 50 short columns), an `.xlsx` or
    `.xlsm` that unzips to at most 8 MB (about 5,000 rows of 24 short columns), or an old `.xls` of
    at most 1.5 MB (about 1,000 rows of 30 columns). For a larger file, send fewer rows in each

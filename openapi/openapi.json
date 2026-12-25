@@ -51015,7 +51015,7 @@
     },
     "/api/v1/crm-imports/jobs/{jobId}/contacts": {
       "get": {
-        "description": "The contact ids one file import wrote, by contact id, with `created` true when the import made the contact\nand false when it changed a contact Iris held. File imports (`provider: \"file\"`) only. Contacts merged away\nare not listed, nor contacts outside the credential’s reach. To clean up after an import, use the normal\ncontact operations on these ids. Send `next_cursor` as `cursor` for the next page. A person needs the import\nright, and a member reads only imports they started.",
+        "description": "The contact ids one import wrote, by contact id, with `created` true when the import made the contact and\nfalse when it changed a contact Iris held. An import from HubSpot or GoHighLevel lands its contacts after it\nread them, so the list can grow for a while after `completed`. A scheduled sync, and an app import from\nbefore Iris kept this list, answer 404. Contacts merged away are not listed, nor contacts outside the\ncredential’s reach. To clean up after an import, use the normal contact operations on these ids. Send\n`next_cursor` as `cursor` for the next page. A person needs the import right, a member reads only imports\nthey started, and only an owner or admin reads an app import.",
         "operationId": "crm_imports_list_contacts",
         "parameters": [
           {
@@ -51125,7 +51125,7 @@
             "apiKey": []
           }
         ],
-        "summary": "List the contacts one file import created or changed",
+        "summary": "List the contacts one import created or changed",
         "tags": [
           "CRM imports",
           "Public API"
@@ -52577,7 +52577,7 @@
     },
     "/api/v1/crm-imports/lists/{jobId}/load": {
       "post": {
-        "description": "Loads a finished dry run: new rows make contacts and merged rows update the people they matched. Ask the\nowner first, and ask whether new contacts count as new leads (`treat_as_new_leads`, required). Poll\n`crm_imports_get_list` until the status is `completed`, then read each row’s `result` with\n`crm_imports_list_rows`.",
+        "description": "Loads a finished dry run: new rows make contacts and merged rows update the people they matched. Ask the\nowner first, and ask whether new contacts count as new leads (`treat_as_new_leads`, required). Give the\ncontacts of a name in `open_owners` to a person with `owner_answers`. Poll\n`crm_imports_get_list` until the status is `completed`, then read each row’s `result` with\n`crm_imports_list_rows`.",
         "operationId": "crm_imports_load_list",
         "parameters": [
           {
@@ -52612,7 +52612,7 @@
             }
           },
           "400": {
-            "description": "An unknown key at any depth of the body, which the message names, or a value that is not valid. unknown_contact_field: a row names a custom field that the organization does not have or has archived.",
+            "description": "An unknown key at any depth of the body, which the message names, or a value that is not valid. unknown_contact_field: a row names a custom field that the organization does not have or has archived. import_owner_not_on_team: an `owner_id` in `owner_answers` is not an active team member who reaches the location.",
             "content": {
               "application/json": {
                 "schema": {
@@ -53077,7 +53077,7 @@
     },
     "/api/v1/crm-imports/files": {
       "post": {
-        "description": "Sends the owner’s file, base64, and starts the dry run the dashboard runs on an upload, which writes no\ncontact. Iris reads the first visible sheet, at most 5,000 rows and 300 columns, and guesses where each\ncolumn goes. `columns` in the answer shows each guess; send the file again with `columns` to change one.\nThe API takes smaller files than the dashboard: a CSV of at most 5 MB (about 5,000 rows of 50 short\ncolumns), an .xlsx or .xlsm that unzips to at most 8 MB (about 5,000 rows of 24 short columns), or an old\n.xls of at most 1.5 MB (about 1,000 rows of 30 columns). Split a larger file, or send its rows with\n`crm_imports_send_list`.\nThen use the list operations: poll `crm_imports_get_list`, read `crm_imports_list_rows`, answer with\n`crm_imports_answer_matches`, and load with `crm_imports_load_list`. The import shows in Import history\nunder the file’s name and the person who sent it. Over MCP the whole call must fit in 2 MB: send a larger\nfile over REST, `POST /api/v1/crm-imports/files`, which takes a request of up to 10 MB.",
+        "description": "Sends the owner’s file, base64, and starts the dry run the dashboard runs on an upload, which writes no\ncontact. Iris reads the first visible sheet, at most 300 columns, and guesses where each\ncolumn goes. `columns` in the answer shows each guess; send the file again with `columns` to change one.\nThe API takes smaller files than the dashboard: a CSV of at most 5 MB (about 5,000 rows of 50 short\ncolumns), an .xlsx or .xlsm that unzips to at most 8 MB (about 5,000 rows of 24 short columns), or an old\n.xls of at most 1.5 MB (about 1,000 rows of 30 columns). Split a larger file, or send its rows with\n`crm_imports_send_list`.\nThen use the list operations: poll `crm_imports_get_list`, read `crm_imports_list_rows`, answer with\n`crm_imports_answer_matches`, and load with `crm_imports_load_list`. The import shows in Import history\nunder the file’s name and the person who sent it. Over MCP the whole call must fit in 2 MB: send a larger\nfile over REST, `POST /api/v1/crm-imports/files`, which takes a request of up to 10 MB.",
         "operationId": "crm_imports_send_file",
         "parameters": [],
         "requestBody": {
@@ -53172,7 +53172,7 @@
             }
           },
           "422": {
-            "description": "file_not_imported: Iris cannot read the file, it is empty, it has more than 5,000 rows, or a workbook is broken or has a password. too_many_columns: more than 300 columns. no_contact_column: no column fills a name, an email or a phone. The message says which, in the dashboard’s words.",
+            "description": "file_not_imported: Iris cannot read the file, it is empty, or a workbook is broken or has a password. too_many_columns: more than 300 columns. no_contact_column: no column fills a name, an email or a phone. The message says which, in the dashboard’s words.",
             "content": {
               "application/json": {
                 "schema": {
@@ -100387,6 +100387,11 @@
             "type": "boolean",
             "description": "True when the person asked not to be contacted on any channel"
           },
+          "owner": {
+            "type": "string",
+            "maxLength": 10000,
+            "description": "The email or full name of the team member who owns the person in Iris. A value that names nobody on the team, or more than one person, sets no owner, and the row’s `warnings` say so. A matched person keeps an owner they have."
+          },
           "field_values": {
             "type": "object",
             "additionalProperties": true,
@@ -100519,6 +100524,53 @@
           "affected_rows"
         ]
       },
+      "PublicCrmImportListOwnerLookAlikeDto": {
+        "type": "object",
+        "properties": {
+          "owner_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The team member, as in a contact’s `owner_id`"
+          },
+          "name": {
+            "type": "string",
+            "x-iris-untrusted-text": "activity_text"
+          }
+        },
+        "required": [
+          "owner_id",
+          "name"
+        ]
+      },
+      "PublicCrmImportListOpenOwnerDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The owner name as the rows have it",
+            "x-iris-untrusted-text": "activity_text"
+          },
+          "contacts": {
+            "type": "number",
+            "description": "Rows that load with this owner name and no owner in Iris"
+          },
+          "look_alike": {
+            "nullable": true,
+            "description": "The one team member the name may mean. Ask the owner before you use it.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicCrmImportListOwnerLookAlikeDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "contacts",
+          "look_alike"
+        ]
+      },
       "PublicCrmImportListCountsDto": {
         "type": "object",
         "properties": {
@@ -100605,6 +100657,13 @@
               "$ref": "#/components/schemas/PublicCrmImportListValueQuestionDto"
             }
           },
+          "open_owners": {
+            "description": "Owner names that match nobody on the team, most contacts first. Answer with `owner_answers` on the load. The load never waits for them.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicCrmImportListOpenOwnerDto"
+            }
+          },
           "counts": {
             "description": "Zeros until the load",
             "allOf": [
@@ -100648,6 +100707,7 @@
           "total_rows",
           "dry_run",
           "value_questions",
+          "open_owners",
           "counts",
           "last_error",
           "stop_requested_at",
@@ -100800,7 +100860,7 @@
                 "file"
               ]
             },
-            "description": "For each other column that differs, keyed as in a row’s `differs` (display_name, address, phone_secondary, field_values.<key>): `iris` or `file`"
+            "description": "For each other column that differs, keyed as in a row’s `differs` (display_name, address, phone_secondary, owner, field_values.<key>): `iris` or `file`"
           }
         }
       },
@@ -100928,6 +100988,25 @@
           "email_differs"
         ]
       },
+      "PublicCrmImportListOwnerAnswerDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "The owner name as `open_owners` has it"
+          },
+          "owner_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The team member who gets the contacts, as in a contact’s `owner_id`"
+          }
+        },
+        "required": [
+          "name",
+          "owner_id"
+        ]
+      },
       "PublicCrmImportListLoadDto": {
         "type": "object",
         "properties": {
@@ -100969,6 +101048,14 @@
               }
             },
             "description": "Answers to the list’s `value_questions`, keyed by their `field`. Ask the owner. An unanswered question keeps Iris’s reading."
+          },
+          "owner_answers": {
+            "maxItems": 500,
+            "description": "Who gets the contacts of each name in `open_owners`. Ask the owner. Contacts of a name left out load with no owner.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicCrmImportListOwnerAnswerDto"
+            }
           }
         },
         "required": [
@@ -100987,7 +101074,7 @@
             "type": "string",
             "nullable": true,
             "maxLength": 255,
-            "description": "The Iris field key the column fills (`crm_fields_list`, or a built-in such as `display_name`, `email`, `phone`), or null to leave the column out",
+            "description": "The Iris field key the column fills (`crm_fields_list`, or a built-in such as `display_name`, `email`, `phone`, `owner`), or null to leave the column out",
             "x-iris-untrusted-text": false
           }
         },
@@ -101121,6 +101208,13 @@
               "$ref": "#/components/schemas/PublicCrmImportListValueQuestionDto"
             }
           },
+          "open_owners": {
+            "description": "Owner names that match nobody on the team, most contacts first. Answer with `owner_answers` on the load. The load never waits for them.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicCrmImportListOpenOwnerDto"
+            }
+          },
           "counts": {
             "description": "Zeros until the load",
             "allOf": [
@@ -101187,6 +101281,7 @@
           "total_rows",
           "dry_run",
           "value_questions",
+          "open_owners",
           "counts",
           "last_error",
           "stop_requested_at",
