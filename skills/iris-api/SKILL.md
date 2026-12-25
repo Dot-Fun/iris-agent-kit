@@ -596,6 +596,7 @@ then the same key works again once it is back on. Do not retry.
 ## Review approvals
 
 Use `approvals_list` with `approvals:read` to list requests you filed or may review, newest first.
+Use `approvals_count_reviewable` with `approvals:read` to count pending, unexpired requests your membership may decide (organization keys receive 0).
 The default limit is 25. Resume with the opaque `next_cursor` from `approvals_list` as `cursor`.
 A malformed cursor answers 400. Pass the optional `limit` to change the page size.
 Use `approvals_get` with the same scope to read one request by id.
@@ -750,7 +751,7 @@ A key carries scopes, one read and one write per noun:
 | `sequences:write` | create, change, activate, pause, resume, duplicate and revert sequences, enroll and cancel, and set, start and pause a broadcast's schedule and cancel one run, and create and change send windows |
 | `appointments:read` | read appointments, calendars, locations, booking options, open slots and territories, and list the appointments that need attention |
 | `appointments:write` | book, change, reschedule and cancel appointments, change their place, all-day flag, status and time zone, and keep a conflicted appointment |
-| `conversations:read` | read conversations and their messages |
+| `conversations:read` | read conversations and their messages, and count open conversations waiting for a reply (`conversations_count_needs_reply`) |
 | `conversations:write` | send an SMS, reply in a conversation, and hold or resume its AI (a staff member: only for their own clients, while their SMS setting is on) |
 | `calls:read` | read calls and transcripts |
 | `calls:write` | delete calls and their recordings (an owner or admin only) |
@@ -2740,7 +2741,7 @@ These follow the same rules. Their parameters are in `references/endpoints.md`.
   Call `appointments_get` with the stable source event id to obtain the current `recurrence_series_id` before editing.
   Do not retry a write against an unread replacement.
   A stale `recurrence_series_id` in a replacement body returns `409 series_edit_requires_replace`.
-- Conversations: `conversations_list`, `conversations_get` (with messages),
+- Conversations: `conversations_list` (items include `needs_reply`), `conversations_count_needs_reply`, `conversations_get` (with messages),
   `conversations_reply`, `conversations_hold`, `conversations_resume`, `conversations_send_sms`.
   The channels are `email`, `sms` and `chat` (web chat). A search (`q`) skips chat.
   `conversations_reply` answers on the conversation's own channel: read the conversation first.

@@ -15112,6 +15112,96 @@
         "x-member-access": "action"
       }
     },
+    "/api/v1/conversations/needs-reply-count": {
+      "get": {
+        "description": "Returns the exact count of open email, SMS, and web chat conversations visible to this credential whose latest relevant message is inbound or a failed outbound reply.",
+        "operationId": "conversations_count_needs_reply",
+        "parameters": [
+          {
+            "name": "channels",
+            "required": false,
+            "in": "query",
+            "description": "Comma list of channels to count (`email`, `sms`, `chat`). Defaults to all three.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "email",
+                  "sms",
+                  "chat"
+                ]
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicNeedsReplyCountDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `conversations:read` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Count the conversations that wait for a reply",
+        "tags": [
+          "Conversations",
+          "Public API"
+        ],
+        "x-iris-action": "conversations.view",
+        "x-iris-scope": "conversations:read",
+        "x-member-access": "action"
+      }
+    },
     "/api/v1/conversations/{conversationId}": {
       "get": {
         "description": "Every message of an email or chat conversation, or the latest 50 messages of an SMS conversation, oldest first.\nA chat conversation shows the visitor’s messages (inbound) and the AI’s and staff replies (outbound), not tool calls or system notes.\n`response_mode` says whether the AI or a person answers an SMS or chat conversation.\nReading an email conversation marks it as read: its unread count in the Iris inbox goes to zero.",
@@ -74164,6 +74254,77 @@
         "x-member-access": "action"
       }
     },
+    "/api/v1/approvals/reviewable-count": {
+      "get": {
+        "description": "Returns the exact count of pending, unexpired approval requests this person may decide within their location scope. An organization key has no membership, so it receives 0.",
+        "operationId": "approvals_count_reviewable",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApprovalReviewableCountDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not carry the `approvals:read` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Count the pending approvals this person may decide",
+        "tags": [
+          "Approvals",
+          "Public API"
+        ],
+        "x-iris-scope": "approvals:read",
+        "x-member-access": "scoped"
+      }
+    },
     "/api/v1/approvals/{approvalId}": {
       "get": {
         "description": "Responses list their fields and params keys by kind. Contact values require their contact or appointment field grants. Linked ids require record reach. Money requires maySeeFinancials, or a pending request the reader may review. Other requests omit amount_minor, currency, and params money. Organization keys without financial access receive the same redaction. The approvals:read scope alone grants no access to amounts.",
@@ -83218,6 +83379,10 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "needs_reply": {
+            "type": "boolean",
+            "description": "Whether the conversation currently waits for a reply"
           }
         },
         "required": [
@@ -83226,7 +83391,8 @@
           "contact_id",
           "title",
           "preview",
-          "last_message_at"
+          "last_message_at",
+          "needs_reply"
         ]
       },
       "ConversationPageDto": {
@@ -83247,6 +83413,41 @@
         "required": [
           "items",
           "next_cursor"
+        ]
+      },
+      "PublicNeedsReplyByChannelDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "number"
+          },
+          "sms": {
+            "type": "number"
+          },
+          "chat": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "email",
+          "sms",
+          "chat"
+        ]
+      },
+      "PublicNeedsReplyCountDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number",
+            "description": "Total open conversations waiting for a reply across the requested channels"
+          },
+          "by_channel": {
+            "$ref": "#/components/schemas/PublicNeedsReplyByChannelDto"
+          }
+        },
+        "required": [
+          "count",
+          "by_channel"
         ]
       },
       "ConversationMessageDto": {
@@ -111640,6 +111841,18 @@
           "approvals",
           "total",
           "next_cursor"
+        ]
+      },
+      "PublicApprovalReviewableCountDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number",
+            "description": "Number of pending, unexpired approvals this person may decide"
+          }
+        },
+        "required": [
+          "count"
         ]
       },
       "PublicApprovalCreateDto": {

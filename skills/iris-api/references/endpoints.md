@@ -482,6 +482,12 @@ Release a booking hold and free its reserved resources
 
 ## Approvals
 
+### approvals_count_reviewable
+
+`GET /api/v1/approvals/reviewable-count`. Scope: `approvals:read`. Member: `scoped`.
+
+Count the pending approvals this person may decide
+
 ### approvals_create
 
 `POST /api/v1/approvals`. Scope: `approvals:write`. Member: `action`. Action (`x-iris-action`): `approvals.file`. Changes: `approvals`. Idempotent: send `idempotency_key`.
@@ -2056,6 +2062,14 @@ Record a contact’s SMS opt-in or opt-out
 - `idempotency_key` (body, string): Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`.
 - `action` (body, string, required, one of `opt_in`, `opt_out`)
 - `source` (body, string): Where the contact gave or withdrew consent, for example "web form". Kept with an opt-in.
+
+### conversations_count_needs_reply
+
+`GET /api/v1/conversations/needs-reply-count`. Scope: `conversations:read`. Member: `action`. Action (`x-iris-action`): `conversations.view`.
+
+Count the conversations that wait for a reply
+
+- `channels` (query, array of string, one of `email`, `sms`, `chat`): Comma list of channels to count (`email`, `sms`, `chat`). Defaults to all three.
 
 ### conversations_get
 
