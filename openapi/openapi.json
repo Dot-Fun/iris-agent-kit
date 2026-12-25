@@ -73017,7 +73017,7 @@
             }
           },
           "409": {
-            "description": "`immediate_cancel_not_allowed`: the business has not allowed immediate cancel. `subscription_not_cancellable`: it is already cancelled or ended. `subscription_stripe_push_pending`: a Stripe-issued create is still before the push cursor, or its organization is parked. `subscription_units_reserved`: a pending credit-terms grant unit is reserved. The cancel succeeds once the hold that reserved the unit is released. `invoice_settled`, `invoice_credited`: the issued first invoice is part-paid or credited, so the subscription stays pending",
+            "description": "`issuer_conflict`: a running Stripe-issued subscription still has a payer, the cancel asks for immediate, or Stripe holds a schedule or no link that Iris owns. Cancel it in Stripe. `immediate_cancel_not_allowed`: the business has not allowed immediate cancel. `subscription_not_cancellable`: it is already cancelled or ended. `subscription_stripe_push_pending`: a Stripe-issued create is still before the push cursor, or its organization is parked. `subscription_units_reserved`: a pending credit-terms grant unit is reserved. The cancel succeeds once the hold that reserved the unit is released. `invoice_settled`, `invoice_credited`: the issued first invoice is part-paid or credited, so the subscription stays pending",
             "content": {
               "application/json": {
                 "schema": {
@@ -73035,6 +73035,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "`stripe_connect_unavailable`: a running Stripe-issued subscription with no payer needs an active Stripe connection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -73042,7 +73052,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Cancel a customer subscription at period end, or at once when the business allows it. A pending Stripe-issued row without a subscription binding can be cancelled after its subscription.created record is past the Stripe push cursor. Before then it answers 409 subscription_stripe_push_pending. A pending credit-terms cancel closes all unused grant units and voids an unpaid issued first invoice when no unit was used. A used unit keeps the invoice collectible and reminders active. A reserved unit answers 409 subscription_units_reserved and leaves the subscription, grant, invoice and reminders unchanged. The cancel succeeds once the hold that reserved the unit is released. A parked organization keeps subscription_stripe_push_pending until its push cursor advances. It leaves a draft first invoice unchanged. It refuses while that invoice is part-paid or credited. Machine gated: a key gets 403 needs_approval and nothing changes",
+        "summary": "Cancel a customer subscription at period end, or at once when the business allows it. A pending Stripe-issued row without a subscription binding can be cancelled after its subscription.created record is past the Stripe push cursor. Before then it answers 409 subscription_stripe_push_pending. A pending credit-terms cancel closes all unused grant units and voids an unpaid issued first invoice when no unit was used. A used unit keeps the invoice collectible and reminders active. A reserved unit answers 409 subscription_units_reserved and leaves the subscription, grant, invoice and reminders unchanged. The cancel succeeds once the hold that reserved the unit is released. A parked organization keeps subscription_stripe_push_pending until its push cursor advances. It leaves a draft first invoice unchanged. It refuses while that invoice is part-paid or credited. A running Stripe-issued subscription with no payer, after a permanent delete, ends at its Stripe period end without a charge, proration or refund. Any other running Stripe-issued one answers 409 issuer_conflict. Machine gated: a key gets 403 needs_approval and nothing changes",
         "tags": [
           "Customer subscriptions",
           "Public API"
@@ -107828,6 +107838,15 @@
             "type": "string",
             "format": "date"
           },
+          "purchase_plan_kind": {
+            "type": "string",
+            "enum": [
+              "allowance_plan",
+              "subscription_plan"
+            ],
+            "nullable": true,
+            "description": "What an invoice sold through a package or plan link sells. Null for an ordinary invoice. A draft with a value cannot be replaced: `invoices_replace_draft` answers 409 `purchase_lines_immutable`."
+          },
           "revision": {
             "type": "number"
           },
@@ -110058,6 +110077,7 @@
           "quantity": {
             "type": "number",
             "minimum": 1,
+            "maximum": 2147483647,
             "description": "Required for an allowance plan."
           },
           "owner_scope": {
@@ -110084,7 +110104,9 @@
             "type": "boolean"
           },
           "late_cancel_notice_minutes": {
-            "type": "number"
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2147483647
           },
           "no_show_deducts": {
             "type": "boolean"

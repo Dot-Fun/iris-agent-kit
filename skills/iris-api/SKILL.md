@@ -517,7 +517,9 @@ plan. Set them up in this order:
    power, as `invoices_get` returns totals. An unrestricted organization key with no owner user
    receives neither.
 5. To stop it, ask a staff member to cancel it. A key's `customer_subscriptions_cancel` also answers
-   403 `needs_approval` and changes nothing.
+   403 `needs_approval` and changes nothing. A running Stripe-issued subscription can be cancelled
+   in Iris only when it has no payer (both `bill_to` ids null after a permanent delete), and only at
+   period end. Any other answers 409 `issuer_conflict`: cancel it in Stripe.
 
 A part-paid or credited issued first invoice leaves the subscription pending and answers 409
 `invoice_settled` or `invoice_credited`. The cancel succeeds once the money is released or credited.
@@ -910,7 +912,7 @@ It may book a new client: any contact at its locations whose id it has.
 7. On an issued or accepted proposal, replacement and acknowledgement use the draft version's `updated_at` as `expected_updated_at`.
    Read the version with `state: draft` from `proposals_get.versions`. On these revision drafts, each write returns `draft_version.updated_at` for the next draft write.
 8. On 409 `stale_revision`, read again and review the current document and draft version before retrying with the matching token.
-9. On 409 `purchase_lines_immutable` from `invoices_replace_draft`, stop. Purchase lines retain their sold terms and cannot be replaced.
+9. Before `invoices_replace_draft`, read `purchase_plan_kind` from `invoices_get`. A value means a purchase draft: it keeps its sold lines, and the replacement answers 409 `purchase_lines_immutable`. Do not send it.
 
 ### 1. Find a contact
 
