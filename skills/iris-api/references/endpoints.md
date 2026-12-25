@@ -666,7 +666,7 @@ Change an audience
 
 ### billing_get_credits
 
-`GET /api/v1/billing/credits`. Scope: `billing:read`. Member: `deny`. Manager power: `billing`.
+`GET /api/v1/billing/credits`. Scope: `billing:read`. Member: `deny`. Manager power: `billing`. Also a person who pays for Iris.
 
 Read the organization AI credit balance and current window totals
 
@@ -678,7 +678,7 @@ Read the organization’s subscription: its plan, status and renewal date
 
 ### billing_list_credit_usage
 
-`GET /api/v1/billing/credits/usage`. Scope: `billing:read`. Member: `deny`. Manager power: `billing`.
+`GET /api/v1/billing/credits/usage`. Scope: `billing:read`. Member: `deny`. Manager power: `billing`. Also a person who pays for Iris.
 
 List AI credit ledger entries in the current window with cursor paging
 
@@ -693,7 +693,7 @@ List the plans the subscription can switch to, with their prices
 
 ### billing_reactivate
 
-`POST /api/v1/billing/subscription/reactivate`. Scope: `billing:write`. Member: `deny`. Confirm: required. Changes: `billing`. Idempotent: send `idempotency_key`.
+`POST /api/v1/billing/subscription/reactivate`. Scope: `billing:write`. Member: `deny`. Also a person who pays for Iris. Confirm: required. Changes: `billing`. Idempotent: send `idempotency_key`.
 
 Keep a subscription that is set to cancel, so it renews again
 
@@ -701,7 +701,7 @@ Keep a subscription that is set to cancel, so it renews again
 
 ### billing_switch_plan
 
-`POST /api/v1/billing/subscription/switch-plan`. Scope: `billing:write`. Member: `deny`. Confirm: required. Changes: `billing`. Idempotent: send `idempotency_key`.
+`POST /api/v1/billing/subscription/switch-plan`. Scope: `billing:write`. Member: `deny`. Also a person who pays for Iris. Confirm: required. Changes: `billing`. Idempotent: send `idempotency_key`.
 
 Switch the subscription to another plan, which moves money
 
@@ -5121,6 +5121,16 @@ Let a member import contacts, stop it, or reset them to the role setting
 - `membershipId` (path, string uuid, required)
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
 - `contact_import_enabled` (body, boolean, required): True lets a MEMBER import a file of contacts, false stops it, and null resets them to follow the organization’s setting for the MEMBER role.
+
+### members_set_iris_billing
+
+`PUT /api/v1/members/{membershipId}/iris-billing`. Scope: `members:write`. Member: `deny`. Confirm: required. Changes: `members`.
+
+Let a person pay for Iris, or stop it
+
+- `membershipId` (path, string uuid, required)
+- `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
+- `iris_billing_enabled` (body, boolean, required): True lets the person pay for Iris as the owner does. False stops it.
 
 ### members_set_locations
 

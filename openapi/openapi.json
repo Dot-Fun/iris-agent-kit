@@ -10670,7 +10670,7 @@
             }
           },
           "403": {
-            "description": "`plan_feature_locked`: team scheduling is on the Pro plan, and this business is not on it. `feature` names it and `required_plan` is `pro`. Nothing changed.\n\nThe key does not carry the `offerings:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "The key does not carry the `offerings:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
             "content": {
               "application/json": {
                 "schema": {
@@ -10866,7 +10866,7 @@
             }
           },
           "403": {
-            "description": "`plan_feature_locked`: team scheduling is on the Pro plan, and this business is not on it. `feature` names it and `required_plan` is `pro`. Nothing changed.\n\nThe key does not carry the `offerings:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "The key does not carry the `offerings:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
             "content": {
               "application/json": {
                 "schema": {
@@ -11083,7 +11083,7 @@
             }
           },
           "403": {
-            "description": "`plan_feature_locked`: team scheduling is on the Pro plan, and this business is not on it. `feature` names it and `required_plan` is `pro`. Nothing changed.\n\nThe key does not carry the `offerings:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "The key does not carry the `offerings:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
             "content": {
               "application/json": {
                 "schema": {
@@ -11346,7 +11346,7 @@
             }
           },
           "403": {
-            "description": "`plan_feature_locked`: team scheduling is on the Pro plan, and this business is not on it. `feature` names it and `required_plan` is `pro`. Nothing changed.\n\nThe key does not carry the `offerings:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "The key does not carry the `offerings:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
             "content": {
               "application/json": {
                 "schema": {
@@ -31699,6 +31699,139 @@
         "x-member-access": "deny"
       }
     },
+    "/api/v1/members/{membershipId}/iris-billing": {
+      "put": {
+        "description": "True lets an ADMIN, MANAGER or MEMBER do every paying action of the owner: pick and change the plan, open the\nStripe billing portal with its cancel page, pay invoices, buy credits and set auto-reload. Ask the user first.\nOnly an OWNER’s personal credential may call it: any other role gets 403 `insufficient_role`, and an organization\nkey 403 `no_acting_user`. It is not the `billing` manager power, which is about the customers’ invoices.\nRead the member with `members_get` first and send its `updated_at` as `expected_updated_at`.",
+        "operationId": "members_set_iris_billing",
+        "parameters": [
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "expected_updated_at",
+            "required": false,
+            "in": "query",
+            "description": "The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberIrisBillingBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicMemberDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_role`: the person is not an owner. `no_acting_user`: an organization key, which has no person to act as.\n\nThe key does not carry the `members:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such member in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.\n\n`OWNER_PAYS`: the person is an OWNER, who always pays.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Let a person pay for Iris, or stop it",
+        "tags": [
+          "Members",
+          "Public API"
+        ],
+        "x-iris-changes": [
+          "members"
+        ],
+        "x-iris-confirm": true,
+        "x-iris-reverse": {
+          "restore": {
+            "operation": "members_get",
+            "args": {
+              "membershipId": "request.membershipId"
+            }
+          }
+        },
+        "x-iris-scope": "members:write",
+        "x-member-access": "deny"
+      }
+    },
     "/api/v1/invitations": {
       "get": {
         "description": "Every invitation, newest first, with its status. A PENDING or EXPIRED one can be sent again with `invitations_resend` or revoked with `invitations_revoke`.\nAn OWNER or ADMIN calls it. A MEMBER’s or MANAGER’s credential gets 403 `insufficient_role`, as in the dashboard.\nAn organization key also reads it.",
@@ -48771,7 +48904,7 @@
             }
           },
           "403": {
-            "description": "`no_acting_user`: an organization key has no person\n\n`plan_feature_locked`: team scheduling is on the Pro plan, and this business is not on it. `feature` names it and `required_plan` is `pro`. Nothing changed.\n\nThe key does not carry the `staff:write` scope; `required` names it",
+            "description": "`no_acting_user`: an organization key has no person\n\n`plan_feature_locked`: team hours are on the Pro plan, and this business is not on it. `feature` names it and `required_plan` is `pro`. Nothing changed.\n\nThe key does not carry the `staff:write` scope; `required` names it",
             "content": {
               "application/json": {
                 "schema": {
@@ -48975,7 +49108,7 @@
             }
           },
           "403": {
-            "description": "`plan_feature_locked`: team scheduling is on the Pro plan, and this business is not on it. `feature` names it and `required_plan` is `pro`. Nothing changed.\n\nThe key does not carry the `staff:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "The key does not carry the `staff:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
             "content": {
               "application/json": {
                 "schema": {
@@ -49193,7 +49326,7 @@
             }
           },
           "403": {
-            "description": "`plan_feature_locked`: team scheduling is on the Pro plan, and this business is not on it. `feature` names it and `required_plan` is `pro`. Nothing changed.\n\nThe key does not carry the `staff:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "The key does not carry the `staff:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
             "content": {
               "application/json": {
                 "schema": {
@@ -49515,7 +49648,7 @@
             }
           },
           "403": {
-            "description": "`plan_feature_locked`: team scheduling is on the Pro plan, and this business is not on it. `feature` names it and `required_plan` is `pro`. Nothing changed.\n\nThe key does not carry the `staff:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `staff` power, at their locations",
+            "description": "`plan_feature_locked`: team hours are on the Pro plan, and this business is not on it. `feature` names it and `required_plan` is `pro`. Nothing changed.\n\nThe key does not carry the `staff:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `staff` power, at their locations",
             "content": {
               "application/json": {
                 "schema": {
@@ -49655,7 +49788,7 @@
             }
           },
           "403": {
-            "description": "`plan_feature_locked`: team scheduling is on the Pro plan, and this business is not on it. `feature` names it and `required_plan` is `pro`. Nothing changed. `never_paid_past_due`: the business never paid and its card was declined, so it adds no team member until the card is updated. Nothing changed.\n\nThe key does not carry the `staff:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "`never_paid_past_due`: the business never paid and its card was declined, so it adds no team member until the card is updated. Nothing changed.\n\nThe key does not carry the `staff:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
             "content": {
               "application/json": {
                 "schema": {
@@ -49899,7 +50032,7 @@
             }
           },
           "403": {
-            "description": "`plan_feature_locked`: team scheduling is on the Pro plan, and this business is not on it. `feature` names it and `required_plan` is `pro`. Nothing changed.\n\nThe key does not carry the `staff:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `staff` power, at their locations",
+            "description": "The key does not carry the `staff:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `staff` power, at their locations",
             "content": {
               "application/json": {
                 "schema": {
@@ -50023,7 +50156,7 @@
             }
           },
           "403": {
-            "description": "`plan_feature_locked`: team scheduling is on the Pro plan, and this business is not on it. `feature` names it and `required_plan` is `pro`. Nothing changed.\n\nThe key does not carry the `staff:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "The key does not carry the `staff:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
             "content": {
               "application/json": {
                 "schema": {
@@ -50287,7 +50420,7 @@
             }
           },
           "403": {
-            "description": "`plan_feature_locked`: team scheduling is on the Pro plan, and this business is not on it. `feature` names it and `required_plan` is `pro`. Nothing changed.\n\nThe key does not carry the `staff:write` scope; `required` names it",
+            "description": "`plan_feature_locked`: team hours are on the Pro plan, and this business is not on it. `feature` names it and `required_plan` is `pro`. Nothing changed.\n\nThe key does not carry the `staff:write` scope; `required` names it",
             "content": {
               "application/json": {
                 "schema": {
@@ -50435,7 +50568,7 @@
             }
           },
           "403": {
-            "description": "`plan_feature_locked`: team scheduling is on the Pro plan, and this business is not on it. `feature` names it and `required_plan` is `pro`. Nothing changed.\n\nThe key does not carry the `staff:write` scope; `required` names it",
+            "description": "`plan_feature_locked`: team hours are on the Pro plan, and this business is not on it. `feature` names it and `required_plan` is `pro`. Nothing changed.\n\nThe key does not carry the `staff:write` scope; `required` names it",
             "content": {
               "application/json": {
                 "schema": {
@@ -56652,7 +56785,7 @@
     },
     "/api/v1/billing/subscription/switch-plan": {
       "post": {
-        "description": "Moves the subscription to `price_id`, a price from `billing_list_plans`. Stripe prorates the\nchange at once, so it can charge the card on file. Ask the user first. Only an owner’s personal\ncredential: any other role answers 403 `insufficient_role`, and an organization key 403\n`no_acting_user`. A price that is not in the plan list answers 400, no subscription 404. Retry\nwith the same `idempotency_key` to read the first answer rather than switch again.",
+        "description": "Moves the subscription to `price_id`, a price from `billing_list_plans`. Stripe prorates the\nchange at once, so it can charge the card on file. Ask the user first. Only the personal credential of an owner or\na person who pays for Iris: anyone else gets 403 `insufficient_role`, and an organization key 403\n`no_acting_user`. A price that is not in the plan list answers 400, no subscription 404. Retry\nwith the same `idempotency_key` to read the first answer rather than switch again.",
         "operationId": "billing_switch_plan",
         "parameters": [],
         "requestBody": {
@@ -56700,7 +56833,7 @@
             }
           },
           "403": {
-            "description": "`no_acting_user`: an organization key has no person, and billing consent is recorded under one. `insufficient_role`: the person is not an owner\n\nThe key does not carry the `billing:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "`no_acting_user`: an organization key has no person, and billing consent is recorded under one. `insufficient_role`: the person is not an owner and does not pay for Iris\n\nThe key does not carry the `billing:write` scope; `required` names it. A credential gets `insufficient_role`, except the owner’s and that of a person who pays for Iris",
             "content": {
               "application/json": {
                 "schema": {
@@ -56765,6 +56898,7 @@
         ],
         "x-iris-confirm": true,
         "x-iris-idempotent": true,
+        "x-iris-payer": true,
         "x-iris-reverse": {
           "irreversible": "Stripe prorates the plan change at once. To go back, switch again with billing_switch_plan to the earlier price; a proration already charged stays."
         },
@@ -56774,7 +56908,7 @@
     },
     "/api/v1/billing/subscription/reactivate": {
       "post": {
-        "description": "Clears `cancel_at_period_end`: the subscription renews and bills again at `current_period_end`.\nAsk the user first. Only an owner’s personal credential: any other role answers 403\n`insufficient_role`, and an organization key 403 `no_acting_user`. A subscription that is not set\nto cancel answers 400, no subscription 404.",
+        "description": "Clears `cancel_at_period_end`: the subscription renews and bills again at `current_period_end`.\nAsk the user first. Only the personal credential of an owner or a person who pays for Iris: anyone else gets 403\n`insufficient_role`, and an organization key 403 `no_acting_user`. A subscription that is not set\nto cancel answers 400, no subscription 404.",
         "operationId": "billing_reactivate",
         "parameters": [],
         "requestBody": {
@@ -56822,7 +56956,7 @@
             }
           },
           "403": {
-            "description": "`no_acting_user`: an organization key has no person, and billing consent is recorded under one. `insufficient_role`: the person is not an owner\n\nThe key does not carry the `billing:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "`no_acting_user`: an organization key has no person, and billing consent is recorded under one. `insufficient_role`: the person is not an owner and does not pay for Iris\n\nThe key does not carry the `billing:write` scope; `required` names it. A credential gets `insufficient_role`, except the owner’s and that of a person who pays for Iris",
             "content": {
               "application/json": {
                 "schema": {
@@ -56887,6 +57021,7 @@
         ],
         "x-iris-confirm": true,
         "x-iris-idempotent": true,
+        "x-iris-payer": true,
         "x-iris-reverse": {
           "irreversible": "The subscription renews again and bills at the end of the period. To cancel again, the owner uses Manage billing on the dashboard Subscription page (the Stripe billing portal)."
         },
@@ -56896,7 +57031,7 @@
     },
     "/api/v1/billing/credits": {
       "get": {
-        "description": "Returns the AI credit balance for the organization.\n`available` is the credits a new AI action may spend: live grants minus holds and debt.\n`plan` is the remaining credits from the current plan grant.\n`rollover` is the remaining credits carried over from the prior window.\n`bought` is the remaining credits from purchased top-ups.\n`reserved` is the credits currently held for running AI actions.\n`owed` is the credit debt from actions that settled above the remaining balance.\n`used_this_window` is the total credits spent between `window_start` and `window_end`.\n`plan_total` is the plan or trial credits of the plan grants that started at or after `window_start`, less what a plan change took back, or 0 with no plan grant.\n`trial` holds trial status when a trial applies, or null.\nOnly an owner, an admin, a manager with Billing power, or an organization key with `billing:read` and no role may read the balance.\nManagers without Billing power and members receive 403 `insufficient_role`.",
+        "description": "Returns the AI credit balance for the organization.\n`available` is the credits a new AI action may spend: live grants minus holds and debt.\n`plan` is the remaining credits from the current plan grant.\n`rollover` is the remaining credits carried over from the prior window.\n`bought` is the remaining credits from purchased top-ups.\n`reserved` is the credits currently held for running AI actions.\n`owed` is the credit debt from actions that settled above the remaining balance.\n`used_this_window` is the total credits spent between `window_start` and `window_end`.\n`plan_total` is the plan or trial credits of the plan grants that started at or after `window_start`, less what a plan change took back, or 0 with no plan grant or an ended plan.\n`trial` holds trial status when a trial applies, or null.\nOnly an owner, an admin, a manager with Billing power, a person who pays for Iris, or an organization key with `billing:read` and no role may read the balance.\nOther managers and members receive 403 `insufficient_role`.",
         "operationId": "billing_get_credits",
         "parameters": [],
         "responses": {
@@ -56931,7 +57066,7 @@
             }
           },
           "403": {
-            "description": "`insufficient_scope`: the key lacks `billing:read` (`required` names it). `insufficient_role`: organization-wide read for an owner, an admin, a manager with the `billing` power, or an organization key with `billing:read` and no role. Managers without the `billing` power and members receive 403 `insufficient_role`.",
+            "description": "`insufficient_scope`: the key lacks `billing:read` (`required` names it). `insufficient_role`: organization-wide read for an owner, an admin, a manager with the `billing` power, a person who pays for Iris, or an organization key with `billing:read` and no role. Other managers and members receive 403 `insufficient_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -56961,6 +57096,7 @@
           "Billing",
           "Public API"
         ],
+        "x-iris-payer": true,
         "x-iris-scope": "billing:read",
         "x-manager-power": "billing",
         "x-member-access": "deny"
@@ -56968,7 +57104,7 @@
     },
     "/api/v1/billing/credits/usage": {
       "get": {
-        "description": "Lists AI credit ledger entries for the current credit window, newest first.\nEach entry shows how many credits moved across the plan, rollover, bought, and owed pools.\nUse `limit` from 1 to 100 (default 25) and pass `next_cursor` as `cursor` until `next_cursor` is null.\nInvalid `cursor` or `limit` values return 400.\nOnly an owner, a manager with Billing power, or an organization key with `billing:read` and no role may read credit usage.\nAdmins, managers without Billing power, and members receive 403 `insufficient_role`.",
+        "description": "Lists AI credit ledger entries for the current credit window, newest first.\nEach entry shows how many credits moved across the plan, rollover, bought, and owed pools.\nUse `limit` from 1 to 100 (default 25) and pass `next_cursor` as `cursor` until `next_cursor` is null.\nInvalid `cursor` or `limit` values return 400.\nOnly an owner, a manager with Billing power, a person who pays for Iris, or an organization key with `billing:read` and no role may read credit usage.\nOther admins, managers and members receive 403 `insufficient_role`.",
         "operationId": "billing_list_credit_usage",
         "parameters": [
           {
@@ -57027,7 +57163,7 @@
             }
           },
           "403": {
-            "description": "`insufficient_scope`: the key lacks `billing:read` (`required` names it). `insufficient_role`: organization-wide read for an owner, a manager with the `billing` power, or an organization key with `billing:read` and no role. Admins, managers without the `billing` power, and members receive 403 `insufficient_role`.",
+            "description": "`insufficient_scope`: the key lacks `billing:read` (`required` names it). `insufficient_role`: organization-wide read for an owner, a manager with the `billing` power, a person who pays for Iris, or an organization key with `billing:read` and no role. Other admins, managers and members receive 403 `insufficient_role`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -57057,6 +57193,7 @@
           "Billing",
           "Public API"
         ],
+        "x-iris-payer": true,
         "x-iris-scope": "billing:read",
         "x-manager-power": "billing",
         "x-member-access": "deny"
@@ -91492,6 +91629,10 @@
             "nullable": true,
             "description": "A MEMBER’s own contact import setting. Null follows the organization’s setting for the MEMBER role. Null for every other role: an OWNER, ADMIN or MANAGER always imports."
           },
+          "iris_billing_enabled": {
+            "type": "boolean",
+            "description": "True while an OWNER lets this person pay for Iris: the plan, the card and credits. False for an OWNER, who always pays."
+          },
           "location_ids": {
             "description": "A MANAGER’s or MEMBER’s assigned locations, when the credential may see them. Empty for an OWNER or ADMIN.",
             "type": "array",
@@ -91526,6 +91667,7 @@
           "access_level",
           "sms_send_enabled",
           "contact_import_enabled",
+          "iris_billing_enabled",
           "location_ids",
           "derived_locations"
         ]
@@ -91654,6 +91796,18 @@
         },
         "required": [
           "contact_import_enabled"
+        ]
+      },
+      "MemberIrisBillingBodyDto": {
+        "type": "object",
+        "properties": {
+          "iris_billing_enabled": {
+            "type": "boolean",
+            "description": "True lets the person pay for Iris as the owner does. False stops it."
+          }
+        },
+        "required": [
+          "iris_billing_enabled"
         ]
       },
       "PublicInvitationDto": {
@@ -103003,7 +103157,7 @@
           },
           "plan_total": {
             "type": "number",
-            "description": "Plan or trial credits of the plan grants that started at or after window_start, less what a plan change took back. 0 with no plan grant."
+            "description": "Plan or trial credits of the plan grants that started at or after window_start, less what a plan change took back. 0 with no plan grant or an ended plan."
           },
           "trial": {
             "nullable": true,

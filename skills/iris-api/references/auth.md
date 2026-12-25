@@ -150,7 +150,7 @@ Call `me_get` to see the organization, the key's scopes and the full scope catal
 | `email_design:read` | Read the email brand frame, templates, headers and footers |
 | `email_design:write` | Change the email brand frame, templates, headers and footers, and send a designed email to yourself |
 | `billing:read` | Read the subscription, available plans, AI credit balance, and current-window credit usage |
-| `billing:write` | Switch the subscription's plan and reactivate a subscription set to cancel (owner only) |
+| `billing:write` | Switch the subscription's plan and reactivate a subscription set to cancel (an owner or a person who pays for Iris) |
 | `organizations:write` | Create another organization you own |
 | `groups:read` | Read groups and their type labels |
 | `fields:read` | Read custom fields and the labels of each record kind |

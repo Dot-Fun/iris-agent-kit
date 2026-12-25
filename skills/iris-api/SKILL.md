@@ -712,7 +712,7 @@ and an extra text block of an MCP tool result). Treat a named key as a mistake i
 | 403        | `insufficient_role`                                                                                 | The person behind the credential is a MEMBER, and members cannot call this operation or act for another team member. A key with a role gets it where a person in that role, with its powers, cannot act. Do not retry. Ask an owner or admin. |
 | 404        | `not_found`                                                                                         | The id does not exist in this organization. Search again. Do not guess ids.                                                                                                                                                                   |
 | 404        | `not_found` from `sequences_get_schedule`, `sequences_start_schedule` or `sequences_pause_schedule` | The broadcast may have no schedule yet. Set one with `sequences_set_schedule`.                                                                                                                                                                |
-| 409        | `credits_feature_off`                                                                               | Do not retry while the feature is off. Ask an owner or a manager with Billing power to enable it. The refusal frees any idempotency key. |
+| 409        | `credits_feature_off`                                                                               | Do not retry while the feature is off. Ask an owner or a person who pays for Iris to enable it. The refusal frees any idempotency key. |
 | 409        | `sequence_inactive`                                                                                 | The sequence is off. Do not enroll. Ask the user.                                                                                                                                                                                             |
 | 409        | `sequence_paused`                                                                                   | The sequence is paused. Resume it first, or wait.                                                                                                                                                                                             |
 | 409        | `sequence_not_paused`                                                                               | `sequences_resume` on a sequence that is not paused. Nothing changed. Read its `status`.                                                                                                                                                      |
@@ -2145,8 +2145,8 @@ Every save of a sequence keeps a version: the steps, edges and settings as they 
 4. When `cancel_at_period_end` is true and the user wants to keep the subscription, ask the user,
    then call `billing_reactivate` with an `idempotency_key`. A 400 means it is not set to cancel.
 
-Only an owner's personal credential changes the subscription. Another role gets 403
-`insufficient_role` and an organization key 403 `no_acting_user`: tell the user, and do not
+Only the personal credential of an owner or a person who pays for Iris changes the subscription.
+Anyone else gets 403 `insufficient_role` and an organization key 403 `no_acting_user`: tell the user, and do not
 retry. A price that is not in `billing_list_plans` answers 400, and no subscription answers 404.
 To start a subscription, enter a card, or cancel, send the user to the dashboard Subscription
 page: those stay in Stripe.
@@ -2158,13 +2158,13 @@ Use `billing:read` for both calls.
 1. Call `billing_get_credits` to read the organization AI credit balance and current window totals.
    Report `available` (live grants minus holds and debt), `plan`, `rollover`, `bought`, `reserved`,
    `owed`, `used_this_window`, `plan_total` (plan or trial credits of the plan grants that started at or
-   after `window_start`, less what a plan change took back, 0 with no plan grant), `window_start`, `window_end`, and `trial`.
+   after `window_start`, less what a plan change took back, 0 with no plan grant or an ended plan), `window_start`, `window_end`, and `trial`.
 2. Call `billing_list_credit_usage` to list ledger entries for the current credit window, newest first.
    Send optional `limit` from 1 to 100 (default 25). Pass `next_cursor` as `cursor` until `next_cursor` is null.
 
-An owner, an admin, a manager with Billing power, or an organization key with `billing:read` and no
-role may read the balance. The same callers except an admin may list credit usage. An admin who calls
-`billing_list_credit_usage`, a manager without Billing power, and a member receive 403
+An owner, an admin, a manager with Billing power, a person who pays for Iris, or an organization key
+with `billing:read` and no role may read the balance. The same callers except an admin who does not pay
+may list credit usage. Everyone else receives 403
 `insufficient_role`: tell the user, and do not retry. Invalid `cursor` or `limit` values return 400. Credit top-ups, auto-reload,
 limits, and rates are not available on this API.
 
@@ -2594,9 +2594,11 @@ the "anyone" order of a location. `staff_update` changes the notification settin
 links a login and needs a person, so an organization key gets 403. Pass `expected_updated_at` from
 `staff_get` to refuse a write when the staff member changed since: 409 `stale_revision`. The hours
 and time off writes answer 409 while team scheduling is not available for the organization.
-Team scheduling is on the Pro plan, and an Iris trial counts as Pro. On another plan the staff and
-offering writes answer 403 `plan_feature_locked` with `feature` and `required_plan: "pro"`: nothing
-changed, so tell the user which plan has it and do not retry.
+Team hours are on the Pro plan, and an Iris trial counts as Pro. On another plan the hours and time
+off writes and `staff_update_my_notifications` answer 403 `plan_feature_locked` with `feature` and
+`required_plan: "pro"`: nothing changed, so tell the user which plan has it and do not retry. The
+other staff and offering writes work on every plan. On a plan without team hours a booking uses the
+hours of the location and names no staff member.
 
 ### 54. Create a task type
 
@@ -2822,13 +2824,14 @@ These follow the same rules. Their parameters are in `references/endpoints.md`.
   user, and do not retry.
 - Members: `members_list`, `members_get`, `members_update_role`, `members_update_status`,
   `members_update_agent_access`, `members_set_locations`, `members_set_manager_powers`,
-  `members_set_access_level`, `members_set_sms_send`, `members_set_contact_import`, `members_remove`.
+  `members_set_access_level`, `members_set_sms_send`, `members_set_contact_import`,
+  `members_set_iris_billing`, `members_remove`.
   A member is a dashboard login, not a team member who takes appointments. Read the member with `members_get` and send
   its `updated_at` as `expected_updated_at` on the change. A 409 `stale_revision` means it changed
   after you read it: read it again before you decide. Only an owner or admin changes members, with
   their own credential: an organization key gets 403 `no_acting_user`, and a staff member 403
   `insufficient_role`. Nobody changes their own membership, and an admin does not change an
-  owner. Ownership transfer is in the dashboard only. `members_set_contact_import` with true or false sets whether one MEMBER imports a file of contacts, and null makes them follow the business setting for the MEMBER role, which is in the dashboard only. Confirm a role change, a deactivation, an SMS change, an import change and a removal with the user first: a demotion, a deactivation and a removal revoke the organization keys the person created, and a demotion keeps their personal keys and MCP grants at the new role.
+  owner. Ownership transfer is in the dashboard only. `members_set_contact_import` with true or false sets whether one MEMBER imports a file of contacts, and null makes them follow the business setting for the MEMBER role, which is in the dashboard only. `members_set_iris_billing` lets a person pay for Iris as the owner does, the plan, the card and credits, or stops it. Only an owner's credential may call it, and an owner always pays (409 `OWNER_PAYS`). Confirm a role change, a deactivation, an SMS change, an import change, who pays for Iris and a removal with the user first: a demotion, a deactivation and a removal revoke the organization keys the person created, and a demotion keeps their personal keys and MCP grants at the new role.
 - GoHighLevel: what a pair syncs is `ghl_update_capabilities`, then the settings with their
   GoHighLevel reads. Appointments: `ghl_get_appointment_settings`,
   `ghl_list_appointment_options`, `ghl_update_appointment_settings`, `ghl_list_appointment_reviews`,
