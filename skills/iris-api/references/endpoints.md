@@ -1905,6 +1905,12 @@ Delete a link
 
 Get the kind of business Iris treats the organization as
 
+### context_engine_get_coverage
+
+`GET /api/v1/context-engine/coverage`. Scope: `context_engine:read`. Member: `deny`.
+
+Get profile strength and what each topic is missing
+
 ### context_engine_get_fact
 
 `GET /api/v1/context-engine/facts/{entityId}/{slotId}`. Scope: `context_engine:read`. Member: `open`.

@@ -1806,6 +1806,21 @@ gets 403 `insufficient_role`. An organization key gets 403 `no_acting_user` on
    `succeeded`, show the user `context_engine_list_relationship_suggestions`, and on the user's
    choice call `context_engine_review_relationship_suggestions` with `accept` or `reject`.
 
+To see what Iris still needs to know, call `context_engine_get_coverage`. `overall` is the profile
+strength, and `missing` names the fields of each topic that count toward its `score` and have no
+value on any record. A shared or bare name starts with its record type, for example "Price tier
+name". Ask the user for one, and find its rows in `context_engine_list_facts` before
+you write. When a row has an `entity_id`, send that `entity_id` with step 2: without it, the write
+makes a new record. Do not write a row that has a `derived_from`, or `offering.base_price`,
+`offering.duration`, `location.hours` or `team_member.weekly_availability`. The user changes a price
+or a duration in the service settings, hours in the location settings, and weekly availability in
+the team settings. Coverage reads prices and hours from those settings, while `context_engine_list_facts` and
+`weighted_score` of `discovery_get_progress` read the stored facts. So a price can be in `missing`
+and still have a stored value, and the two scores can differ. `fact_count` counts each
+field with a value on a record as 1. A built-in `.name` field or `faq.question` counts only when its
+record has no other value: "Haircut, 45 USD" is 1, and with a duration it is 2. The preset "How Iris sounds" (`brand_voice.tone_preset`) never counts; the field "Tone of voice" (`brand_voice.tone`) does. `open_questions` is 0
+for now.
+
 The archetype is the kind of business, and it decides which topics and fields apply. Read it with
 `context_engine_get_archetype`, and change it with `context_engine_set_archetype` and an `id` of its
 `options`. A MEMBER can list facts and links. Every other context engine operation needs an owner

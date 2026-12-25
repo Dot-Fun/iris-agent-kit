@@ -36650,6 +36650,77 @@
         "x-member-access": "deny"
       }
     },
+    "/api/v1/context-engine/coverage": {
+      "get": {
+        "description": "`missing` names the fields of a topic that count toward its `score` and have no value on any record, required fields first. A shared or bare name starts with its record type, for example \"Price tier name\".\n`fact_count` counts each field with a value on a record as 1. A built-in `.name` field or `faq.question` counts only when its record has no other value: \"Haircut, 45 USD\" is 1, and with a duration it is 2. The preset \"How Iris sounds\" (`brand_voice.tone_preset`) never counts; the field \"Tone of voice\" (`brand_voice.tone`) does. The answer holds no values: read them with `context_engine_list_facts`.\nPrices and hours come from the service and location settings, as on the Facts page. `context_engine_list_facts` and `weighted_score` of `discovery_get_progress` read the stored facts, so they can differ.\n`open_questions` is 0 for now.\nOnly an owner or admin reads it, since the names show whether a `restricted` field has a value.",
+        "operationId": "context_engine_get_coverage",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContextEngineCoverageDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not carry the `context_engine:read` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Get profile strength and what each topic is missing",
+        "tags": [
+          "Context engine",
+          "Public API"
+        ],
+        "x-iris-scope": "context_engine:read",
+        "x-member-access": "deny"
+      }
+    },
     "/api/v1/context-engine/archetype": {
       "get": {
         "description": "The archetype decides which topics and fields apply. `options` lists every archetype `context_engine_set_archetype` takes.",
@@ -93703,6 +93774,94 @@
           "entity_id",
           "slot_id",
           "state"
+        ]
+      },
+      "ContextEngineMissingFieldDto": {
+        "type": "object",
+        "properties": {
+          "slot_id": {
+            "type": "string",
+            "description": "The field, a `slot_id` of `context_engine_list_facts`",
+            "x-iris-untrusted-text": false
+          },
+          "display_name": {
+            "type": "string",
+            "description": "The field name. A shared or bare name starts with its record type, for example \"Price tier name\".",
+            "x-iris-untrusted-text": "business_fact"
+          }
+        },
+        "required": [
+          "slot_id",
+          "display_name"
+        ]
+      },
+      "ContextEngineDomainCoverageDto": {
+        "type": "object",
+        "properties": {
+          "domain_id": {
+            "type": "string",
+            "x-iris-untrusted-text": false
+          },
+          "display_name": {
+            "type": "string",
+            "x-iris-untrusted-text": false
+          },
+          "score": {
+            "type": "number",
+            "description": "0 to 100, weighted by how much each field counts. Prices and hours come from the service and location settings."
+          },
+          "required_met": {
+            "type": "boolean",
+            "description": "Every required field has a value"
+          },
+          "fact_count": {
+            "type": "number",
+            "description": "Facts of the topic, without the preset \"How Iris sounds\" (`brand_voice.tone_preset`). The field \"Tone of voice\" (`brand_voice.tone`) counts. Each field with a value on a record is 1. A built-in `.name` field or `faq.question` counts only when its record has no other value: \"Haircut, 45 USD\" is 1, and with a duration it is 2."
+          },
+          "missing_count": {
+            "type": "number",
+            "description": "How many fields `missing` lists"
+          },
+          "missing": {
+            "description": "The fields that count toward the score and have no value on any record, required fields first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContextEngineMissingFieldDto"
+            }
+          },
+          "open_questions": {
+            "type": "number",
+            "description": "Unanswered questions about the topic. 0 for now."
+          }
+        },
+        "required": [
+          "domain_id",
+          "display_name",
+          "score",
+          "required_met",
+          "fact_count",
+          "missing_count",
+          "missing",
+          "open_questions"
+        ]
+      },
+      "ContextEngineCoverageDto": {
+        "type": "object",
+        "properties": {
+          "overall": {
+            "type": "number",
+            "description": "Profile strength across all topics, 0 to 100. It can differ from `weighted_score` of `discovery_get_progress`, which reads the stored facts."
+          },
+          "domains": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContextEngineDomainCoverageDto"
+            }
+          }
+        },
+        "required": [
+          "overall",
+          "domains"
         ]
       },
       "ContextEngineEffectiveArchetypeDto": {
