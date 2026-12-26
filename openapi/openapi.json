@@ -36040,7 +36040,7 @@
     },
     "/api/v1/business-data/rescrape-website": {
       "post": {
-        "description": "A background job reads the website again and replaces the stored business data. Ask the user first.\nFollow it with `business_data_get_job`. Change the website with `organization_update` first if it moved.",
+        "description": "A background job reads the website again and replaces the stored business data. Ask the user first.\nFollow it with `business_data_get_website`. Change the website with `organization_update` first if it moved.",
         "operationId": "business_data_rescrape_website",
         "parameters": [],
         "responses": {
@@ -36195,6 +36195,77 @@
           "irreversible": "A background job updates every agent after this call, and live agents answer callers with the new data at once. Rewind cannot undo it."
         },
         "x-iris-scope": "business_data:write",
+        "x-member-access": "deny"
+      }
+    },
+    "/api/v1/business-data/website": {
+      "get": {
+        "description": "Only owners and admins can check the website. A completed job can still be a failed read if Iris saved nothing from the website.",
+        "operationId": "business_data_get_website",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessDataWebsiteDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not carry the `business_data:read` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Get the running, last and last successful website reads",
+        "tags": [
+          "Business data",
+          "Public API"
+        ],
+        "x-iris-scope": "business_data:read",
         "x-member-access": "deny"
       }
     },
@@ -93825,7 +93896,7 @@
         "properties": {
           "job_id": {
             "type": "string",
-            "description": "The background job. Follow it with `business_data_get_job`."
+            "description": "The background job."
           }
         },
         "required": [
@@ -93842,6 +93913,131 @@
         },
         "required": [
           "written"
+        ]
+      },
+      "BusinessDataLastReadDto": {
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "x-iris-untrusted-text": false
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "completed",
+              "failed"
+            ],
+            "description": "A read that saved nothing from the website is failed, also when its job completed. A setup without a website is no read."
+          },
+          "counts": {
+            "nullable": true,
+            "description": "Null on failure or if Iris saved no count.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BusinessDataJobCountsDto"
+              }
+            ]
+          },
+          "source_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "finished_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_error": {
+            "type": "string",
+            "nullable": true,
+            "x-iris-untrusted-text": false
+          },
+          "warning": {
+            "type": "string",
+            "nullable": true,
+            "x-iris-untrusted-text": false
+          }
+        },
+        "required": [
+          "job_id",
+          "status",
+          "counts",
+          "source_id",
+          "finished_at",
+          "last_error",
+          "warning"
+        ]
+      },
+      "BusinessDataLastGoodDto": {
+        "type": "object",
+        "properties": {
+          "finished_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "source_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "website_url": {
+            "type": "string",
+            "nullable": true,
+            "description": "Address read, or null if the job did not record it.",
+            "x-iris-untrusted-text": "business_fact"
+          }
+        },
+        "required": [
+          "finished_at",
+          "source_id",
+          "website_url"
+        ]
+      },
+      "BusinessDataWebsiteDto": {
+        "type": "object",
+        "properties": {
+          "website_url": {
+            "type": "string",
+            "nullable": true,
+            "description": "Current website, or null if the organization has none.",
+            "x-iris-untrusted-text": "business_fact"
+          },
+          "running": {
+            "nullable": true,
+            "description": "Null when no read is running.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BusinessDataJobStartedDto"
+              }
+            ]
+          },
+          "last_read": {
+            "nullable": true,
+            "description": "Null when no read has finished.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BusinessDataLastReadDto"
+              }
+            ]
+          },
+          "last_good": {
+            "nullable": true,
+            "description": "Null if none of the last 50 jobs gave a good read.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BusinessDataLastGoodDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "website_url",
+          "running",
+          "last_read",
+          "last_good"
         ]
       },
       "BusinessDataJobDto": {

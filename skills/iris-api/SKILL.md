@@ -786,7 +786,7 @@ A key carries scopes, one read and one write per noun:
 | `business_notes:write` | add, edit and delete business notes, mine them, and accept, reject or dismiss their suggestions |
 | `knowledge_base:read` | read a phone agent's knowledge base documents and its document suggestions |
 | `knowledge_base:write` | add a text or web page document to a phone agent's knowledge base, delete one, and generate suggestions |
-| `business_data:read` | read the status of a website re-scrape or an agent resync |
+| `business_data:read` | read a website re-scrape or agent resync job, or check website reads (owner or admin only) |
 | `business_data:write` | re-scrape the organization's website, and resync the business data to every phone agent |
 | `integrations:read` | read the GoHighLevel connection (location pairs, sync status, conflicts, transfer runs, held work and what each pair syncs), the HubSpot sync, the Zapier settings and the Google Calendar connections. Also read connected provider accounts and their external bindings |
 | `integrations:write` | run the GoHighLevel connection (pair a location, start, pause, reconnect or disconnect its sync, change what it syncs, settle conflicts and held work, and run a migration cutover), run the HubSpot sync, change the Zapier settings, and sync or disconnect a Google calendar |
@@ -1642,11 +1642,17 @@ Every business note operation needs an owner or admin. A MEMBER or MANAGER gets 
 5. To find what the agent still lacks, call `knowledge_base_generate_suggestions`, then read the
    result with `knowledge_base_get_suggestions`. New suggestions replace the earlier ones.
 
-After the user changes the website, call `business_data_rescrape_website`, then
-`business_data_resync` to update every agent. Ask the user first: each one replaces data. Both
-answer a `job_id`: read its progress with `business_data_get_job`. For a completed re-scrape,
-`counts.written` is how many facts it added or changed. Zero means the website had nothing new, and
-null `counts` means there is no number, so do not report it as zero.
+After the user changes the website, ask before `business_data_rescrape_website`. Only an owner or
+admin can call `business_data_get_website`. Check it during and after the read. A completed job can
+still be a failed read when Iris saved nothing from the website.
+
+Without a website, all four fields are null. Otherwise, null `running`, `last_read` or `last_good`
+means no current, finished or successful read in the newest 50 jobs. Null `last_good.website_url`
+means no address was recorded. `last_read.counts.written` is the number of facts added or changed.
+Zero means none. Null `counts` means no number is available.
+
+After a successful read, ask before `business_data_resync` updates every agent. Follow its `job_id`
+with `business_data_get_job`.
 
 ### 24. Connect GoHighLevel and keep it in sync
 

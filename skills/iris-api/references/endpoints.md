@@ -815,6 +815,12 @@ Get the status of a re-scrape or a resync
 
 - `jobId` (path, string, required): The `job_id` of `business_data_rescrape_website` or `business_data_resync`
 
+### business_data_get_website
+
+`GET /api/v1/business-data/website`. Scope: `business_data:read`. Member: `deny`.
+
+Get the running, last and last successful website reads
+
 ### business_data_rescrape_website
 
 `POST /api/v1/business-data/rescrape-website`. Scope: `business_data:write`. Member: `deny`. Confirm: required. Changes: `business_data`.

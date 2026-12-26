@@ -124,7 +124,7 @@ Call `me_get` to see the organization, the key's scopes and the full scope catal
 | `business_notes:write` | Add, edit, delete and mine business notes, and review their suggestions |
 | `knowledge_base:read` | Read a phone agent's knowledge base documents and suggestions |
 | `knowledge_base:write` | Add and delete knowledge base documents, and generate suggestions |
-| `business_data:read` | Read the status of a website re-scrape or an agent resync |
+| `business_data:read` | Read a website re-scrape or agent resync job. Owners and admins can also check website reads. |
 | `business_data:write` | Re-scrape the website, and resync the business data to every phone agent |
 | `integrations:read` | Read GoHighLevel, HubSpot, Zapier and Google Calendar, plus connected provider accounts and bindings. A MANAGER may grant this scope. MANAGER and MEMBER keys pass `open` and `scoped` route checks, subject to location and acting-user requirements. Both get 403 on `deny` reads. |
 | `integrations:write` | Run the integrations |
