@@ -107,7 +107,7 @@ Matching header/body keys are required, otherwise 400 `idempotency_key_mismatch`
 Send returns `sent` or `blocked` with permitted alternatives. Held collections answer 409 `collection_held`.
 Nonpayable links return `not_applicable` with a reason: `paid`, `expired`, `revoked`, `hold_ended`,
 `subject_not_payable` or `account_unavailable`. Overlap, including a same-key retry before a send is recorded, returns 200 `unavailable` with
-“Another send of this link is in progress.” A same-key retry replays `sent` once the send is recorded. Sending does not prove payment.
+“Another send of this link is in progress.” It also returns `unavailable`, with error `saved_card_charge_running`, while a saved-card charge of the invoice runs. Send the link again later. A same-key retry replays `sent` once the send is recorded. Sending does not prove payment.
 New omitted-key creates store server keys and remain sendable. Each is a separate create intent.
 Without a caller key, the original create request cannot be replayed.
 Legacy links without stored keys answer 422 `payment_link_send_requires_idempotency_key`.
@@ -300,7 +300,7 @@ These reads never return recipient identity, addresses or raw provider text. Inv
 2. Call `credit_notes_create` with the invoice id, line amounts in minor units, a reason and a unique `idempotency_key`. API keys and OAuth grants need an enabled `credit_notes.issue` action rule and role limit that cover the note total that Iris calculates from the lines. This route takes no `expected_updated_at`: Iris reads the invoice token itself when it prices the lines. If the invoice changes before the write, for example when another credit note is issued, the call answers 409 `stale_revision` and writes nothing. Read the invoice again and retry with a new `idempotency_key`.
 3. Call `credit_notes_issue` to freeze the note. The tax difference is rounded once per rate and the invoice balance is updated atomically. The same `credit_notes.issue` rule must cover the draft note total.
 4. Call `credit_notes_send` with the issued note id, recipients and a unique `idempotency_key` to deliver it by email, SMS or PDF.
-5. Call `invoices_void` with a reason only for an issued invoice with no settlement or credit. The issued number remains. API keys and OAuth grants need an enabled `invoices.void` action rule and role limit that cover the invoice total. A draft invoice answers 409 `document_not_issued`. Issue it first, or edit the draft instead.
+5. Call `invoices_void` with a reason only for an issued invoice with no settlement or credit. The issued number remains. API keys and OAuth grants need an enabled `invoices.void` action rule and role limit that cover the invoice total. A draft invoice answers 409 `document_not_issued`. Issue it first, or edit the draft instead. While a saved-card charge of the invoice runs, the call answers 409 `saved_card_charge_running`. Wait for the result, then try again.
 6. Call `invoices_close_unpaid` with a reason to stop collection while keeping the balance. Later payments can still allocate. API keys and OAuth grants need an enabled `invoices.close_unpaid` action rule and role limit that cover the open balance.
 7. Call `invoices_reopen` to return a closed invoice to active collection.
 
@@ -523,6 +523,7 @@ plan. Set them up in this order:
 
 A part-paid or credited issued first invoice leaves the subscription pending and answers 409
 `invoice_settled` or `invoice_credited`. The cancel succeeds once the money is released or credited.
+While a saved-card charge of that invoice runs, the cancel answers 409 `saved_card_charge_running`. Try again later.
 
 `customer_subscriptions_create` answers 400 with the documents module's invoice-issue codes.
 An Iris-issued create drafts period 1's invoice under the caller: missing `invoices.draft_write` answers 403 `action_not_held`, while second-person control on that action answers 403 `second_person`.
