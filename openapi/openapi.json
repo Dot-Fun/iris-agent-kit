@@ -106474,7 +106474,7 @@
             "type": "string",
             "format": "date",
             "nullable": true,
-            "description": "The day the deal is expected to close, YYYY-MM-DD. null clears it."
+            "description": "Use YYYY-MM-DD with a year from 2000 to 2100, inclusive. null clears the close date."
           },
           "owner_id": {
             "type": "string",
@@ -106692,7 +106692,7 @@
             "type": "string",
             "format": "date",
             "nullable": true,
-            "description": "The day the deal is expected to close, YYYY-MM-DD. null clears it."
+            "description": "Use YYYY-MM-DD with a year from 2000 to 2100, inclusive. null clears the close date."
           },
           "owner_id": {
             "type": "string",

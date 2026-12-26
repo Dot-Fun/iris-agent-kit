@@ -3201,8 +3201,9 @@ If the request is rejected or expires, nothing closes. The agent may ask again.
    `can_edit` is true when `work_records_update` would accept the credential now: the person reaches the record for
    writes, holds `work_record.edit`, no second-person approval applies, and the credential holds `work_records:write`.
    It is false on a record a member reads but cannot write. Show edit controls only when it is true.
-5. Call `work_records_create` or `work_records_update` with `expected_close_date` (`YYYY-MM-DD` or null) and `owner_id`
-   (a staff id, or null to clear). Omit a key to keep its value. `work_records_list_owners` lists every staff id that
+5. Call `work_records_create` or `work_records_update` with `expected_close_date` and `owner_id` (a staff id).
+   Use `YYYY-MM-DD` for the close date. A year outside 2000 to 2100 inclusive returns 400.
+   Send null to clear either field. Omit a key to keep its value. `work_records_list_owners` lists every staff id that
    `owner_id` accepts, with its name, for every role; use it for the owner picker and the `owner` filter.
    A 400 `work_type_has_no_owner_field` means the type has no assignment field. A 400 `owner_not_staff` means the owner is not active staff.
    A 403 `field_not_editable` means the caller may not edit the assignment field.

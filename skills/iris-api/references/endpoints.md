@@ -7097,7 +7097,7 @@ Create a work record
 - `links` (body, array of WorkRecordLinkDto)
   - `record_kind` (body, string, required, one of `task`, `appointment`, `asset`, `document`)
   - `record_id` (body, string uuid, required)
-- `expected_close_date` (body, string date): The day the deal is expected to close, YYYY-MM-DD. null clears it.
+- `expected_close_date` (body, string date): Use YYYY-MM-DD with a year from 2000 to 2100, inclusive. null clears the close date.
 - `owner_id` (body, string uuid): The staff id of the owner, stored as the value of the work type’s owner field. null clears it. A type with no owner field answers 400 work_type_has_no_owner_field; an id that is not an active staff member answers 400 owner_not_staff.
 
 ### work_records_get
@@ -7254,7 +7254,7 @@ Update work record details
 - `location_id` (body, string uuid)
 - `customer_contact_id` (body, string uuid)
 - `customer_group_id` (body, string uuid)
-- `expected_close_date` (body, string date): The day the deal is expected to close, YYYY-MM-DD. null clears it.
+- `expected_close_date` (body, string date): Use YYYY-MM-DD with a year from 2000 to 2100, inclusive. null clears the close date.
 - `owner_id` (body, string uuid): The staff id of the owner, stored as the value of the work type’s owner field. null clears it. A type with no owner field answers 400 work_type_has_no_owner_field; an id that is not an active staff member answers 400 owner_not_staff.
 
 ## Work types
