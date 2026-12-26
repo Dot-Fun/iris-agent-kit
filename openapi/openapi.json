@@ -507,7 +507,7 @@
     },
     "/api/v1/integrations": {
       "get": {
-        "description": "Returns items, total and issues for this organization in this deployment. Accounts are grouped and ordered by provider, account and mode. Account labels are masked and error codes contain no provider text. Google Calendar health uses calendar bindings only. Paused status takes precedence over active, account_unknown and disconnected. Each unresolved binding issue contains only id, provider, binding_id, kind, created_at and reason. reason is collection_revert_failed or null for an unknown category. Cause IDs and private evidence stay on the server. issues is empty when none match. Only provider filters issues. Issues are ordered newest first and limited to 100 rows after the provider filter. Account status, page and limit do not filter or paginate issues. total counts accounts only, so an empty account page can still contain issues. OWNER and ADMIN staff acknowledge issues in the dashboard, including Stripe collection cap issues. Stripe collection_revert_failed issues stay open while Iris retries cleanup. The staff route answers 409 binding_issue_retrying. Connecting and authority configuration remain owner actions in the browser.",
+        "description": "Returns items, total and issues for this organization in this deployment. Accounts are grouped and ordered by provider, account and mode. Account labels are masked and error codes contain no provider text. Google Calendar health uses calendar bindings only. Paused status takes precedence over active, account_unknown and disconnected. Each unresolved binding issue contains id, provider, binding_id, kind, created_at and reason. reason is null for an unknown category. Five reasons are Google Calendar review items, and only they also contain google_review: recovery_conflict (an appointment booked or changed during a sync outage conflicted with Google), google_time_conflict (a move in Google to a taken time), google_held_edit (a move in Google that Iris cannot take), series_instance_change (one date of a series changed in Google) and google_event_import_failed (Iris could not copy an event after three tries). google_review names the appointment, its start and location, the cause, the times in Google, what takes that time, and whether other changes were held. It never contains a title, a guest or a Google event id. Private evidence stays on the server. issues is empty when none match. Only provider filters issues. Issues are ordered newest first and limited to 100 rows after the provider filter. Account status, page and limit do not filter or paginate issues. total counts accounts only, so an empty account page can still contain issues. OWNER and ADMIN staff acknowledge issues in the dashboard, including Stripe collection cap issues. Acknowledging a recovery_conflict also keeps its appointment as it is in Needs attention, and keeping the appointment there closes the issue. Stripe collection_revert_failed issues stay open while Iris retries cleanup. The staff route answers 409 binding_issue_retrying. Connecting and authority configuration remain owner actions in the browser.",
         "operationId": "integrations_list",
         "parameters": [
           {
@@ -75153,6 +75153,83 @@
           "error_code"
         ]
       },
+      "GoogleReviewDto": {
+        "type": "object",
+        "properties": {
+          "appointment_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The Iris appointment. Null for an event that could not be imported."
+          },
+          "appointment_start_time": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Its start in Iris now. When appointment_id is set, null means that the appointment was deleted. Without an appointment_id it is always null."
+          },
+          "appointment_all_day": {
+            "type": "boolean",
+            "description": "True for an all-day appointment"
+          },
+          "appointment_location_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "cause": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "google_busy",
+              "google_tentative",
+              "started",
+              "invalid_interval",
+              "series",
+              "occurrence"
+            ],
+            "description": "google_busy and google_tentative: what Google shows on the appointment. started and invalid_interval: why Iris held the move. series: appointment_id is the whole series. occurrence: it is the changed date."
+          },
+          "google_start_time": {
+            "type": "string",
+            "nullable": true,
+            "description": "The start in Google Calendar, as a date-time. An all-day event can give a date without a time.",
+            "x-iris-untrusted-text": false
+          },
+          "google_end_time": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "blocking_appointment_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "What takes the time that Google asked for. Null when it is unknown or deleted."
+          },
+          "blocking_appointment_location_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "other_fields_held": {
+            "type": "boolean",
+            "description": "Whether Iris also held every other change that was made in Google at the same time."
+          }
+        },
+        "required": [
+          "appointment_id",
+          "appointment_start_time",
+          "appointment_all_day",
+          "appointment_location_id",
+          "cause",
+          "google_start_time",
+          "google_end_time",
+          "blocking_appointment_id",
+          "blocking_appointment_location_id",
+          "other_fields_held"
+        ]
+      },
       "IntegrationStatusIssueDto": {
         "type": "object",
         "properties": {
@@ -75178,9 +75255,22 @@
             "type": "string",
             "nullable": true,
             "enum": [
-              "collection_revert_failed"
+              "collection_revert_failed",
+              "recovery_conflict",
+              "google_time_conflict",
+              "google_held_edit",
+              "series_instance_change",
+              "google_event_import_failed"
             ],
             "description": "Allowlisted issue category, or null for an unknown category. Cause IDs and provider text stay private."
+          },
+          "google_review": {
+            "description": "Present only when reason names a Google Calendar review item.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GoogleReviewDto"
+              }
+            ]
           }
         },
         "required": [

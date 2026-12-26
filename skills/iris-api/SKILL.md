@@ -3030,13 +3030,28 @@ For update, move, archive, restore or a relationship replacement, pass `expected
 5. For `integrations_list`, read `items`, `total` and `issues`. Track the requested `page` and `limit` yourself.
    A temporary Supabase failure answers 503 `Service temporarily unavailable`. Read the current state before retrying a write whose outcome is unknown.
 
-`total` counts accounts only. Each unresolved binding issue contains only `id`, `provider`,
-`binding_id`, `kind`, `created_at` and `reason`. `reason` is `collection_revert_failed` or null
-for an unknown category. No matching issues returns `issues: []`. Only `provider` filters issues.
+`total` counts accounts only. Each unresolved binding issue contains `id`, `provider`,
+`binding_id`, `kind`, `created_at` and `reason`. `reason` is null for an unknown category.
+No matching issues returns `issues: []`. Only `provider` filters issues.
+Five reasons are Google Calendar problems, and only they also have `google_review`:
+
+| `reason` | What happened |
+| --- | --- |
+| `recovery_conflict` | An appointment booked or changed while Google did not sync conflicted with Google |
+| `google_time_conflict` | The appointment was moved in Google to a time that is taken. Iris kept its time |
+| `google_held_edit` | It was moved in Google after its start, or to times that are not valid. Iris kept its time |
+| `series_instance_change` | One date of a repeating appointment was changed in Google |
+| `google_event_import_failed` | Iris could not copy a Google event after three tries, so its time can look free |
+
+`google_review` has `appointment_id`, `appointment_start_time`, `appointment_all_day`, `appointment_location_id`, `cause`,
+`google_start_time`, `google_end_time`, `blocking_appointment_id`, `blocking_appointment_location_id` and `other_fields_held`. Read the
+appointment with `appointments_get`. When `appointment_id` is set, a null `appointment_start_time` means that the
+appointment was deleted. A `google_event_import_failed` issue has no appointment, so both are null.
 Account `status`, `page` and `limit` do not filter or paginate issues. An empty account page can still carry issues.
 Issues are ordered newest first and limited to 100 rows after the provider filter.
 Cause IDs, provider text, private details and resolution data stay on the server.
 OWNER and ADMIN staff acknowledge issues in the dashboard, including Stripe collection cap issues.
+A `recovery_conflict` issue and the same conflict in Needs attention settle together, from either side.
 Stripe `collection_revert_failed` issues stay open while Iris retries cleanup. The staff route answers 409 `binding_issue_retrying`.
 There is no public acknowledgement operation.
 
