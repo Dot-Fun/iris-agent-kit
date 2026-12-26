@@ -1231,6 +1231,7 @@ enrollment, and resume cannot bring them back.
    Send the last read `updated_at` as `expected_updated_at` to refuse a changed hold with 409 `stale_revision`.
 6. On `slot_held`, offer another time or retry after the competing hold expires. On `slot_taken`
    or `hold_expired`, check availability and create a new hold with a new idempotency key.
+   On `start_in_past`, the time has passed. Release the hold if you made one, then offer a later time.
 
 A hold key belongs to the organization across voice, SMS and every API key or OAuth credential.
 Send the same raw key on a retry to return the first hold in its current state, subject to current access.

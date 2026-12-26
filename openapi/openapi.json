@@ -10172,7 +10172,7 @@
     },
     "/api/v1/holds": {
       "post": {
-        "description": "Find a time with appointments_availability. Use staff_preference with team_member_id to select none, preferred or only. A busy named person is never silently replaced. Use recurrence for a series. Unsupported rules answer recurrence_rule_unsupported without reserving resources. Confirmation turns the hold into an appointment or series. When confirming through appointments_create, send the same recurrence. An idempotency_key belongs to the organization. The same key from voice, SMS or any API key or OAuth credential returns the first hold in its current state without extending expiry. A replay still requires access to that hold. Appointment scopes and location access apply. At a staffed location a member without the appointments power reserves and changes only their own times.",
+        "description": "Find a time with appointments_availability. Use staff_preference with team_member_id to select none, preferred or only. A busy named person is never silently replaced. Use recurrence for a series. Unsupported rules answer recurrence_rule_unsupported without reserving resources. A start_time that has passed answers 409 start_in_past without reserving resources. Confirmation turns the hold into an appointment or series. When confirming through appointments_create, send the same recurrence. An idempotency_key belongs to the organization. The same key from voice, SMS or any API key or OAuth credential returns the first hold in its current state without extending expiry. A replay still requires access to that hold. Appointment scopes and location access apply. At a staffed location a member without the appointments power reserves and changes only their own times.",
         "operationId": "holds_create",
         "parameters": [],
         "requestBody": {
@@ -10247,7 +10247,7 @@
             }
           },
           "409": {
-            "description": "409 carries an error code from the hold state machine, including slot_held, slot_taken, asset_unavailable, hold_expired, hold_not_held, deposit_required, staff_choice_disabled, preferred_staff_unavailable or recurrence_rule_unsupported."
+            "description": "409 carries an error code from the hold state machine, including start_in_past, slot_held, slot_taken, asset_unavailable, hold_expired, hold_not_held, deposit_required, staff_choice_disabled, preferred_staff_unavailable or recurrence_rule_unsupported."
           },
           "429": {
             "description": "More than 600 requests in 60 seconds from this client address",
@@ -10385,7 +10385,7 @@
     },
     "/api/v1/holds/{holdId}/confirm": {
       "post": {
-        "description": "Rechecks availability and adopts the reserved resources atomically. A deposit_required hold answers 409 deposit_required: it confirms only on a verified deposit payment. First confirmation runs the standard booking events, sequences and owner notification. Repeating confirmation returns the same appointment without repeating those effects. Expired or released holds cannot be confirmed. Appointment scopes and location access apply. At a staffed location a member without the appointments power reserves and changes only their own times.",
+        "description": "Rechecks availability and adopts the reserved resources atomically. A deposit_required hold answers 409 deposit_required: it confirms only on a verified deposit payment. First confirmation runs the standard booking events, sequences and owner notification. Repeating confirmation returns the same appointment without repeating those effects. A held hold whose start has passed answers 409 start_in_past and books nothing. Expired or released holds cannot be confirmed. Appointment scopes and location access apply. At a staffed location a member without the appointments power reserves and changes only their own times.",
         "operationId": "holds_confirm",
         "parameters": [
           {
@@ -10450,7 +10450,7 @@
             }
           },
           "409": {
-            "description": "409 carries an error code from the hold state machine, including slot_held, slot_taken, asset_unavailable, hold_expired, hold_not_held, deposit_required, staff_choice_disabled, preferred_staff_unavailable or recurrence_rule_unsupported."
+            "description": "409 carries an error code from the hold state machine, including start_in_past, slot_held, slot_taken, asset_unavailable, hold_expired, hold_not_held, deposit_required, staff_choice_disabled, preferred_staff_unavailable or recurrence_rule_unsupported."
           },
           "429": {
             "description": "More than 600 requests in 60 seconds from this client address",
@@ -10582,7 +10582,7 @@
             }
           },
           "409": {
-            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.\n\n409 carries an error code from the hold state machine, including slot_held, slot_taken, asset_unavailable, hold_expired, hold_not_held, deposit_required, staff_choice_disabled, preferred_staff_unavailable or recurrence_rule_unsupported.",
+            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.\n\n409 carries an error code from the hold state machine, including start_in_past, slot_held, slot_taken, asset_unavailable, hold_expired, hold_not_held, deposit_required, staff_choice_disabled, preferred_staff_unavailable or recurrence_rule_unsupported.",
             "content": {
               "application/json": {
                 "schema": {
