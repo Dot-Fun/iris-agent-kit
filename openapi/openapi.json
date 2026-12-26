@@ -36130,7 +36130,7 @@
     },
     "/api/v1/business-data/jobs/{jobId}": {
       "get": {
-        "description": "Read it again until `status` is `completed` or `failed`. `completed_at` is set then.",
+        "description": "Read it again until `status` is `completed` or `failed`. `completed_at` is set then.\n`counts.written` is how many facts a completed re-scrape added or changed. Null `counts` means there is no number.",
         "operationId": "business_data_get_job",
         "parameters": [
           {
@@ -93677,7 +93677,7 @@
         "properties": {
           "written": {
             "type": "number",
-            "description": "How many business details the re-scrape wrote"
+            "description": "How many facts this run added or changed. Zero means nothing new."
           }
         },
         "required": [
@@ -93714,12 +93714,19 @@
           },
           "counts": {
             "nullable": true,
+            "description": "What a completed re-scrape changed. Null until the job completes, for a resync, and for a re-scrape with no saved number.",
             "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/BusinessDataJobCountsDto"
               }
             ]
+          },
+          "source_id": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid",
+            "description": "The website source that the facts of this re-scrape name. Null for a resync."
           },
           "last_synced_at": {
             "type": "string",
@@ -93750,6 +93757,7 @@
           "phase",
           "progress",
           "counts",
+          "source_id",
           "last_synced_at",
           "warning",
           "last_error",

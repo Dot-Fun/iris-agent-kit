@@ -1642,7 +1642,9 @@ Every business note operation needs an owner or admin. A MEMBER or MANAGER gets 
 
 After the user changes the website, call `business_data_rescrape_website`, then
 `business_data_resync` to update every agent. Ask the user first: each one replaces data. Both
-answer a `job_id`: read its progress with `business_data_get_job`.
+answer a `job_id`: read its progress with `business_data_get_job`. For a completed re-scrape,
+`counts.written` is how many facts it added or changed. Zero means the website had nothing new, and
+null `counts` means there is no number, so do not report it as zero.
 
 ### 24. Connect GoHighLevel and keep it in sync
 
