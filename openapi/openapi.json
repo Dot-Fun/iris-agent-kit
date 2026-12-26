@@ -1153,7 +1153,7 @@
             }
           },
           "409": {
-            "description": "`stage_config_changed`: the live stage key changed and `fields` includes the new key. Retry the request. Also returned when no email was sent and multiple reachable contacts hold the phone, or an archived reachable contact has it as its main phone. Those two carry `code` `phone_taken` and `field` `phone`. The archived holder is named in `other_contact_id`. Several holders are not named. `match_conflict`, in `error` and `code`: the external_id names one contact and the email, or the phone when no email is sent, names another. Nothing was written.",
+            "description": "`stage_config_changed`: the live stage key changed and `fields` includes the new key. Retry the request. Also returned when no email was sent and multiple reachable contacts hold the phone, or an archived reachable contact has it as its main phone. Those two carry `code` `phone_taken` and `field` `phone`. The archived holder is named in `other_contact_id`. Several holders are not named. `match_conflict`, in `error` and `code`: the external_id names one contact and the email, or the phone when no email is sent, names another. Nothing was written. If the contact changed during the write, it returns `This contact changed. Try again.` If Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2050,7 +2050,7 @@
     },
     "/api/v1/contacts/owner": {
       "post": {
-        "description": "Set or clear the responsible membership for up to 100 contacts. Every contact must be in scope.",
+        "description": "Set or clear the responsible membership for up to 100 contacts. Every contact must be in scope. Contacts that Iris permanently deleted are left out, and `updated` counts the others.\nIf Iris permanently deleted every contact of the list, it returns `contact_forgotten`. Do not retry.",
         "operationId": "contacts_set_owner",
         "parameters": [],
         "requestBody": {
@@ -2116,6 +2116,16 @@
           },
           "404": {
             "description": "A contact is outside the credential’s scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "If a contact changed during the write, it returns `This contact changed. Try again.` If Iris permanently deleted every contact of the list, it returns `contact_forgotten`. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3051,7 +3061,7 @@
         "x-member-access": "action"
       },
       "patch": {
-        "description": "Changes only the fields sent. `stage_id` must be a stage of the organization’s pipeline,\nand every `custom_fields` key must be a custom field the organization defines: an unknown\none is a 400 that names it. `relationships` replaces targets per catalog key. An empty array clears it.\nTargets must match the field kind, organization and cardinality. Returns the contact as `contacts_get` does.\nexternal_sync keeps token-loss outages as disconnected with their last sync time. Retired bindings are omitted.\nWith an API key, a call that leaves a new primary email on the contact confirms that email: the AI agents may then email it model-written text. A call with an OAuth token, or one made through `/api/v1/mcp`, confirms nothing.",
+        "description": "Changes only the fields sent. `stage_id` must be a stage of the organization’s pipeline,\nand every `custom_fields` key must be a custom field the organization defines: an unknown\none is a 400 that names it. `relationships` replaces targets per catalog key. An empty array clears it.\nTargets must match the field kind, organization and cardinality. Returns the contact as `contacts_get` does.\nexternal_sync keeps token-loss outages as disconnected with their last sync time. Retired bindings are omitted.\nWith an API key, a call that leaves a new primary email on the contact confirms that email: the AI agents may then email it model-written text. A call with an OAuth token, or one made through `/api/v1/mcp`, confirms nothing.\nIf Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.",
         "operationId": "contacts_update",
         "parameters": [
           {
@@ -3146,7 +3156,7 @@
             }
           },
           "409": {
-            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.\n\nAnother contact already uses that phone number or email. A value another contact holds adds `code` `email_taken` or `phone_taken`, `field`, and `other_contact_id` when the credential can reach that contact.",
+            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.\n\nAnother contact already uses that phone number or email. A value another contact holds adds `code` `email_taken` or `phone_taken`, `field`, and `other_contact_id` when the credential can reach that contact.\n\nIf the contact changed during the write, it returns `This contact changed. Try again.` If Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3307,7 +3317,7 @@
         "x-member-access": "action"
       },
       "post": {
-        "description": "Adds or restores an endpoint. The value is normalized and never changes after it is stored. An email value must be a plain address: a quoted local part, a display name or a second address answers 400. With an API key, a call that leaves a new primary email on the contact confirms that email: the AI agents may then email it model-written text. A call with an OAuth token, or one made through `/api/v1/mcp`, confirms nothing.",
+        "description": "Adds or restores an endpoint. The value is normalized and never changes after it is stored. An email value must be a plain address: a quoted local part, a display name or a second address answers 400. With an API key, a call that leaves a new primary email on the contact confirms that email: the AI agents may then email it model-written text. A call with an OAuth token, or one made through `/api/v1/mcp`, confirms nothing.\nIf Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.",
         "operationId": "contacts_add_endpoint",
         "parameters": [
           {
@@ -3392,7 +3402,7 @@
             }
           },
           "409": {
-            "description": "The endpoint conflicts with another row. A phone may be the primary phone of several contacts. A value another contact holds adds `code` `email_taken` or `phone_taken`, `field`, and `other_contact_id` when the credential can reach that contact.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
+            "description": "The endpoint conflicts with another row. A phone may be the primary phone of several contacts. A value another contact holds adds `code` `email_taken` or `phone_taken`, `field`, and `other_contact_id` when the credential can reach that contact. If the contact changed during the write, it returns `This contact changed. Try again.` Retry with a new `idempotency_key` because the same key answers 409 `idempotency_outcome_unknown` for 24 hours. If Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3446,7 +3456,7 @@
     },
     "/api/v1/contacts/{contactId}/endpoints/{endpointId}": {
       "patch": {
-        "description": "Changes only label and primary. Endpoint values are immutable. With an API key, a call that leaves a new primary email on the contact confirms that email: the AI agents may then email it model-written text. A call with an OAuth token, or one made through `/api/v1/mcp`, confirms nothing.",
+        "description": "Changes only label and primary. Endpoint values are immutable. With an API key, a call that leaves a new primary email on the contact confirms that email: the AI agents may then email it model-written text. A call with an OAuth token, or one made through `/api/v1/mcp`, confirms nothing.\nIf Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.",
         "operationId": "contacts_update_endpoint",
         "parameters": [
           {
@@ -3533,7 +3543,7 @@
             }
           },
           "409": {
-            "description": "The endpoint conflicts with another row. A phone may be the primary phone of several contacts. A value another contact holds adds `code` `email_taken` or `phone_taken`, `field`, and `other_contact_id` when the credential can reach that contact.",
+            "description": "The endpoint conflicts with another row. A phone may be the primary phone of several contacts. A value another contact holds adds `code` `email_taken` or `phone_taken`, `field`, and `other_contact_id` when the credential can reach that contact. If the contact changed during the write, it returns `This contact changed. Try again.` If Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3576,7 +3586,7 @@
     },
     "/api/v1/contacts/{contactId}/endpoints/{endpointId}/archive": {
       "post": {
-        "description": "Archives an endpoint and promotes no replacement.",
+        "description": "Archives an endpoint and promotes no replacement.\nIf Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.",
         "operationId": "contacts_archive_endpoint",
         "parameters": [
           {
@@ -3644,6 +3654,16 @@
           },
           "404": {
             "description": "No such contact in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "If the contact changed during the write, it returns `This contact changed. Try again.` If Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3786,7 +3806,7 @@
         "x-member-access": "action"
       },
       "post": {
-        "description": "Adds a postal address. A primary address demotes the previous primary.",
+        "description": "Adds a postal address. A primary address demotes the previous primary.\nIf Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.",
         "operationId": "contacts_add_address",
         "parameters": [
           {
@@ -3864,7 +3884,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
+            "description": "If the contact changed during the write, it returns `This contact changed. Try again.` Retry with a new `idempotency_key` because the same key answers 409 `idempotency_outcome_unknown` for 24 hours. If Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3918,7 +3938,7 @@
     },
     "/api/v1/contacts/{contactId}/addresses/{addressId}": {
       "patch": {
-        "description": "Changes only label and primary. Address lines are immutable.",
+        "description": "Changes only label and primary. Address lines are immutable.\nIf Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.",
         "operationId": "contacts_update_address",
         "parameters": [
           {
@@ -4004,6 +4024,16 @@
               }
             }
           },
+          "409": {
+            "description": "If the contact changed during the write, it returns `This contact changed. Try again.` If Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
           "429": {
             "description": "More than 600 requests in 60 seconds from this client address",
             "content": {
@@ -4038,7 +4068,7 @@
     },
     "/api/v1/contacts/{contactId}/addresses/{addressId}/archive": {
       "post": {
-        "description": "Archives an address and promotes no replacement.",
+        "description": "Archives an address and promotes no replacement.\nIf Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.",
         "operationId": "contacts_archive_address",
         "parameters": [
           {
@@ -4106,6 +4136,16 @@
           },
           "404": {
             "description": "No such contact in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "If the contact changed during the write, it returns `This contact changed. Try again.` If Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4570,7 +4610,7 @@
     },
     "/api/v1/contacts/{contactId}/do-not-contact": {
       "post": {
-        "description": "Set the switch for all current and future endpoints of a contact. Returns the switch and any communication facts the credential can read.",
+        "description": "Set the switch for all current and future endpoints of a contact. Returns the switch and any communication facts the credential can read.\nIf Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.",
         "operationId": "contacts_set_do_not_contact",
         "parameters": [
           {
@@ -4636,6 +4676,16 @@
           },
           "404": {
             "description": "No such contact in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "If the contact changed during the write, it returns `This contact changed. Try again.` If Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4898,7 +4948,7 @@
     },
     "/api/v1/contacts/{contactId}/archive": {
       "post": {
-        "description": "Hides a contact from lists and cancels no appointments or communication. Clears the caller phone number and request details from its calendar audit logs. An unreleased preservation hold in the organization keeps them. Archiving a merged-away contact clears only its own rows and preserves those of the contact it was merged into. Restore does not bring them back.",
+        "description": "Hides a contact from lists and cancels no appointments or communication. Clears the caller phone number and request details from its calendar audit logs. An unreleased preservation hold in the organization keeps them. Archiving a merged-away contact clears only its own rows and preserves those of the contact it was merged into. Restore does not bring them back.\nIf Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.",
         "operationId": "contacts_archive",
         "parameters": [
           {
@@ -4962,6 +5012,16 @@
               }
             }
           },
+          "409": {
+            "description": "If the contact changed during the write, it returns `This contact changed. Try again.` If Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
           "429": {
             "description": "More than 600 requests in 60 seconds from this client address",
             "content": {
@@ -4997,7 +5057,7 @@
     },
     "/api/v1/contacts/{contactId}/restore": {
       "post": {
-        "description": "Clears archived_at and records contact.restored. A merged contact cannot be restored.",
+        "description": "Clears archived_at and records contact.restored. A merged contact cannot be restored.\nIf Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.",
         "operationId": "contacts_restore",
         "parameters": [
           {
@@ -5053,6 +5113,16 @@
           },
           "404": {
             "description": "Contact not found in reach\n\nNo such contact in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "If the contact changed during the write, it returns `This contact changed. Try again.` If Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6846,7 +6916,7 @@
     },
     "/api/v1/contacts/{contactId}/tags": {
       "post": {
-        "description": "Idempotent: adding a tag the contact already carries changes nothing. A tag the organization does not have yet is created only when the credential may edit the contact. Otherwise the call answers 403 `tag_create_forbidden`. The tag is applied with source `api`, by the user the credential acts for: the user who granted an OAuth client, or a personal key’s owner. A tag added with an organization key has no applying user.",
+        "description": "Idempotent: adding a tag the contact already carries changes nothing. A tag the organization does not have yet is created only when the credential may edit the contact. Otherwise the call answers 403 `tag_create_forbidden`. The tag is applied with source `api`, by the user the credential acts for: the user who granted an OAuth client, or a personal key’s owner. A tag added with an organization key has no applying user.\nIf Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.",
         "operationId": "contacts_add_tag",
         "parameters": [
           {
@@ -6931,7 +7001,7 @@
             }
           },
           "409": {
-            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.\n\nAdding or removing a tag does not move the contact’s `updated_at`, so `expected_updated_at` does not see another tag change.",
+            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.\n\nAdding or removing a tag does not move the contact’s `updated_at`, so `expected_updated_at` does not see another tag change.\n\nIf the contact changed during the write, it returns `This contact changed. Try again.` If Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6990,7 +7060,7 @@
     },
     "/api/v1/contacts/{contactId}/tags/{tag}": {
       "delete": {
-        "description": "Idempotent: removing a tag the contact does not carry changes nothing and still answers 200.",
+        "description": "Idempotent: removing a tag the contact does not carry changes nothing and still answers 200.\nIf Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.",
         "operationId": "contacts_remove_tag",
         "parameters": [
           {
@@ -7075,7 +7145,7 @@
             }
           },
           "409": {
-            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.\n\nAdding or removing a tag does not move the contact’s `updated_at`, so `expected_updated_at` does not see another tag change.",
+            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.\n\nAdding or removing a tag does not move the contact’s `updated_at`, so `expected_updated_at` does not see another tag change.\n\nIf the contact changed during the write, it returns `This contact changed. Try again.` If Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
