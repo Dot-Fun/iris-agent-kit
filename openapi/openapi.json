@@ -15067,7 +15067,7 @@
     },
     "/api/v1/conversations": {
       "get": {
-        "description": "Newest activity first. Pages by cursor: pass `next_cursor` back as `cursor` until it is null.\nA page can hold fewer than `limit` items and still have a next page.\nEvery channel when `channel` is left out. A search (`q`) matches email and SMS only, so it leaves chat out.\nA MEMBER at the own-records level gets only the conversations of the clients of their own appointments.",
+        "description": "Newest activity first. Pages by cursor: pass `next_cursor` back as `cursor` until it is null.\nA page can hold fewer than `limit` items and still have a next page.\nA Discovery interview is not a conversation and is left out.\nEvery channel when `channel` is left out. A search (`q`) matches email and SMS only, so it leaves chat out.\nA MEMBER at the own-records level gets only the conversations of the clients of their own appointments.",
         "operationId": "conversations_list",
         "parameters": [
           {
@@ -34428,7 +34428,7 @@
     },
     "/api/v1/business-notes/suggestions": {
       "get": {
-        "description": "Every field suggestion, or only those with `status`. Accept, reject or dismiss a `pending` one.",
+        "description": "Every field suggestion, or only those with `status`. Accept, reject or dismiss a `pending` one.\nA pending suggestion that came from a Discovery interview is left out.",
         "operationId": "business_notes_list_suggestions",
         "parameters": [
           {
@@ -34859,7 +34859,7 @@
     },
     "/api/v1/business-notes/fact-suggestions": {
       "get": {
-        "description": "Values mining read for fields the organization already has. `status` defaults to `pending`, the review queue.",
+        "description": "Values mining read for fields the organization already has. `status` defaults to `pending`, the review queue.\nA pending suggestion that came from a Discovery interview is left out.",
         "operationId": "business_notes_list_fact_suggestions",
         "parameters": [
           {
@@ -74335,7 +74335,7 @@
     },
     "/api/v1/approvals": {
       "get": {
-        "description": "Returns newest first, with a default limit of 25 and an opaque next_cursor. A malformed or impossible-date cursor answers 400. Responses list their fields and params keys by kind. Contact values require their contact or appointment field grants. Linked ids require record reach. Money requires maySeeFinancials, or a pending request the reader may review. Other requests omit amount_minor, currency, and params money. Organization keys without financial access receive the same redaction. The approvals:read scope alone grants no access to amounts.",
+        "description": "Returns newest first, with a default limit of 25 and an opaque next_cursor. A malformed or impossible-date cursor answers 400. A pending review of a suggestion that came from a Discovery interview is left out. Responses list their fields and params keys by kind. Contact values require their contact or appointment field grants. Linked ids require record reach. Money requires maySeeFinancials, or a pending request the reader may review. Other requests omit amount_minor, currency, and params money. Organization keys without financial access receive the same redaction. The approvals:read scope alone grants no access to amounts.",
         "operationId": "approvals_list",
         "parameters": [
           {
@@ -74625,7 +74625,7 @@
     },
     "/api/v1/approvals/{approvalId}": {
       "get": {
-        "description": "Responses list their fields and params keys by kind. Contact values require their contact or appointment field grants. Linked ids require record reach. Money requires maySeeFinancials, or a pending request the reader may review. Other requests omit amount_minor, currency, and params money. Organization keys without financial access receive the same redaction. The approvals:read scope alone grants no access to amounts.",
+        "description": "A pending review of a suggestion that came from a Discovery interview answers 404. Responses list their fields and params keys by kind. Contact values require their contact or appointment field grants. Linked ids require record reach. Money requires maySeeFinancials, or a pending request the reader may review. Other requests omit amount_minor, currency, and params money. Organization keys without financial access receive the same redaction. The approvals:read scope alone grants no access to amounts.",
         "operationId": "approvals_get",
         "parameters": [
           {
