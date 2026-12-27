@@ -576,8 +576,8 @@ Create an audience
 - `definition` (body, AudienceFilterDto): Which contacts a dynamic audience holds. A static audience keeps its members instead, and ignores it.
   - `match` (body, string, one of `all`, `any`): `all`: a contact must meet every rule (AND). `any`: one rule is enough (OR).
   - `rules` (body, array of AudienceFilterRuleDto): At most 50 rules, in one flat list: a rule holds no other rules. No rules, or an empty list, means every contact of the organization.
-    - `field` (body, string, required): The contact field the rule tests. Either a contact column: `display_name`, `email`, `phone_number` (text); `total_calls` (number); `first_seen_at`, `last_seen_at`, `created_at`, `updated_at` (dates, compared as ISO 8601 strings). Or `field_values.<key>`, which reads a CRM custom field of this organization: `<key>` is the name of an enabled custom field (letters, digits and underscore only). A custom field of type number or currency compares as a number, date or datetime as an ISO 8601 string, boolean as true or false, and any other type as text. To filter by pipeline stage, use the `audience_field` that `contacts_list_stages` answers, with stage ids as values. Any other field makes `audiences_preview_count`, and `audiences_count` and `audiences_list_members` on a dynamic audience, answer 400. Create and update check only its format, at most 200 characters.
-    - `op` (body, string, required, one of `eq`, `neq`, `in`, `not_in`, `gt`, `gte`, `lt`, `lte`, `contains`, `contains_any`, `exists`, `not_exists`): `eq`, `neq`: equal or not equal. `in`, `not_in`: equal to one of a list, or to none of it. `gt`, `gte`, `lt`, `lte`: greater or less than; only on number and date fields (`total_calls`, the four date columns, and custom fields of type number, currency, date or datetime). `contains`: the text holds the value, ignoring case. `contains_any`: the text holds any value of the list. Both work on the text columns and on custom fields, not on `total_calls` or dates. `exists`, `not_exists`: the field has a value, or has none. `eq`, `neq`, `in`, `not_in`, `exists` and `not_exists` work on every field.
+    - `field` (body, string, required): The contact field the rule tests. Either a contact column: `display_name`, `email`, `phone_number` (text); `total_calls` (number); `first_seen_at`, `last_seen_at`, `created_at`, `updated_at` (dates, compared as ISO 8601 strings). Or `field_values.<key>`, which reads a CRM custom field of this organization: `<key>` is the name of an enabled custom field (letters, digits and underscore only). A custom field of type number or currency compares as a number, date or datetime as an ISO 8601 string, boolean as true or false, and any other type as text. To filter by pipeline stage, use the `audience_field` that `contacts_list_stages` answers, with stage ids as values. Three fields test records linked to the contact. `tags`: tag ids. `audiences`: audience ids. A static audience matches its members and a dynamic audience matches its own rules, through at most 3 nested audiences. `deal_stages`: the `pipelineStageId` of a deal that is not archived. These take `in` and `not_in` with a list, and `tags` and `deal_stages` also take `exists` and `not_exists`. Any other field makes `audiences_preview_count`, and `audiences_count` and `audiences_list_members` on a dynamic audience, answer 400. Create and update check only its format, at most 200 characters.
+    - `op` (body, string, required, one of `eq`, `neq`, `in`, `not_in`, `gt`, `gte`, `lt`, `lte`, `contains`, `contains_any`, `exists`, `not_exists`): `eq`, `neq`: equal or not equal. `in`, `not_in`: equal to one of a list, or to none of it. `gt`, `gte`, `lt`, `lte`: greater or less than; only on number and date fields (`total_calls`, the four date columns, and custom fields of type number, currency, date or datetime). `contains`: the text holds the value, ignoring case. `contains_any`: the text holds any value of the list. Both work on the text columns and on custom fields, not on `total_calls` or dates. `exists`, `not_exists`: the field has a value, or has none. `eq`, `neq`, `in`, `not_in`, `exists` and `not_exists` work on every contact column and custom field.
     - `value` (body, object): What the field is compared with. Leave it out for `exists` and `not_exists`. `in`, `not_in` and `contains_any` take a non-empty array of at most 500 strings, numbers or booleans. Every other op takes one string, number or boolean. A number field needs a number (or a numeric string). A string is at most 1000 characters. An object, or an array inside the array, answers 400.
   - `exclude_opted_out` (body, boolean): Stored with the audience. Counts and contact lists do not apply it: opted-out contacts are removed when a message is sent.
 
@@ -621,15 +621,15 @@ Count the contacts a draft definition matches
 
 - `match` (body, string, one of `all`, `any`): `all`: a contact must meet every rule (AND). `any`: one rule is enough (OR).
 - `rules` (body, array of AudienceFilterRuleDto): At most 50 rules, in one flat list: a rule holds no other rules. No rules, or an empty list, means every contact of the organization.
-  - `field` (body, string, required): The contact field the rule tests. Either a contact column: `display_name`, `email`, `phone_number` (text); `total_calls` (number); `first_seen_at`, `last_seen_at`, `created_at`, `updated_at` (dates, compared as ISO 8601 strings). Or `field_values.<key>`, which reads a CRM custom field of this organization: `<key>` is the name of an enabled custom field (letters, digits and underscore only). A custom field of type number or currency compares as a number, date or datetime as an ISO 8601 string, boolean as true or false, and any other type as text. To filter by pipeline stage, use the `audience_field` that `contacts_list_stages` answers, with stage ids as values. Any other field makes `audiences_preview_count`, and `audiences_count` and `audiences_list_members` on a dynamic audience, answer 400. Create and update check only its format, at most 200 characters.
-  - `op` (body, string, required, one of `eq`, `neq`, `in`, `not_in`, `gt`, `gte`, `lt`, `lte`, `contains`, `contains_any`, `exists`, `not_exists`): `eq`, `neq`: equal or not equal. `in`, `not_in`: equal to one of a list, or to none of it. `gt`, `gte`, `lt`, `lte`: greater or less than; only on number and date fields (`total_calls`, the four date columns, and custom fields of type number, currency, date or datetime). `contains`: the text holds the value, ignoring case. `contains_any`: the text holds any value of the list. Both work on the text columns and on custom fields, not on `total_calls` or dates. `exists`, `not_exists`: the field has a value, or has none. `eq`, `neq`, `in`, `not_in`, `exists` and `not_exists` work on every field.
+  - `field` (body, string, required): The contact field the rule tests. Either a contact column: `display_name`, `email`, `phone_number` (text); `total_calls` (number); `first_seen_at`, `last_seen_at`, `created_at`, `updated_at` (dates, compared as ISO 8601 strings). Or `field_values.<key>`, which reads a CRM custom field of this organization: `<key>` is the name of an enabled custom field (letters, digits and underscore only). A custom field of type number or currency compares as a number, date or datetime as an ISO 8601 string, boolean as true or false, and any other type as text. To filter by pipeline stage, use the `audience_field` that `contacts_list_stages` answers, with stage ids as values. Three fields test records linked to the contact. `tags`: tag ids. `audiences`: audience ids. A static audience matches its members and a dynamic audience matches its own rules, through at most 3 nested audiences. `deal_stages`: the `pipelineStageId` of a deal that is not archived. These take `in` and `not_in` with a list, and `tags` and `deal_stages` also take `exists` and `not_exists`. Any other field makes `audiences_preview_count`, and `audiences_count` and `audiences_list_members` on a dynamic audience, answer 400. Create and update check only its format, at most 200 characters.
+  - `op` (body, string, required, one of `eq`, `neq`, `in`, `not_in`, `gt`, `gte`, `lt`, `lte`, `contains`, `contains_any`, `exists`, `not_exists`): `eq`, `neq`: equal or not equal. `in`, `not_in`: equal to one of a list, or to none of it. `gt`, `gte`, `lt`, `lte`: greater or less than; only on number and date fields (`total_calls`, the four date columns, and custom fields of type number, currency, date or datetime). `contains`: the text holds the value, ignoring case. `contains_any`: the text holds any value of the list. Both work on the text columns and on custom fields, not on `total_calls` or dates. `exists`, `not_exists`: the field has a value, or has none. `eq`, `neq`, `in`, `not_in`, `exists` and `not_exists` work on every contact column and custom field.
   - `value` (body, object): What the field is compared with. Leave it out for `exists` and `not_exists`. `in`, `not_in` and `contains_any` take a non-empty array of at most 500 strings, numbers or booleans. Every other op takes one string, number or boolean. A number field needs a number (or a numeric string). A string is at most 1000 characters. An object, or an array inside the array, answers 400.
 - `exclude_opted_out` (body, boolean): Stored with the audience. Counts and contact lists do not apply it: opted-out contacts are removed when a message is sent.
 - `definition` (body, AudienceFilterDto): The definition in the shape `audiences_create` takes. Send it or the top-level `match` and `rules`, not both: both answer 400.
   - `match` (body, string, one of `all`, `any`): `all`: a contact must meet every rule (AND). `any`: one rule is enough (OR).
   - `rules` (body, array of AudienceFilterRuleDto): At most 50 rules, in one flat list: a rule holds no other rules. No rules, or an empty list, means every contact of the organization.
-    - `field` (body, string, required): The contact field the rule tests. Either a contact column: `display_name`, `email`, `phone_number` (text); `total_calls` (number); `first_seen_at`, `last_seen_at`, `created_at`, `updated_at` (dates, compared as ISO 8601 strings). Or `field_values.<key>`, which reads a CRM custom field of this organization: `<key>` is the name of an enabled custom field (letters, digits and underscore only). A custom field of type number or currency compares as a number, date or datetime as an ISO 8601 string, boolean as true or false, and any other type as text. To filter by pipeline stage, use the `audience_field` that `contacts_list_stages` answers, with stage ids as values. Any other field makes `audiences_preview_count`, and `audiences_count` and `audiences_list_members` on a dynamic audience, answer 400. Create and update check only its format, at most 200 characters.
-    - `op` (body, string, required, one of `eq`, `neq`, `in`, `not_in`, `gt`, `gte`, `lt`, `lte`, `contains`, `contains_any`, `exists`, `not_exists`): `eq`, `neq`: equal or not equal. `in`, `not_in`: equal to one of a list, or to none of it. `gt`, `gte`, `lt`, `lte`: greater or less than; only on number and date fields (`total_calls`, the four date columns, and custom fields of type number, currency, date or datetime). `contains`: the text holds the value, ignoring case. `contains_any`: the text holds any value of the list. Both work on the text columns and on custom fields, not on `total_calls` or dates. `exists`, `not_exists`: the field has a value, or has none. `eq`, `neq`, `in`, `not_in`, `exists` and `not_exists` work on every field.
+    - `field` (body, string, required): The contact field the rule tests. Either a contact column: `display_name`, `email`, `phone_number` (text); `total_calls` (number); `first_seen_at`, `last_seen_at`, `created_at`, `updated_at` (dates, compared as ISO 8601 strings). Or `field_values.<key>`, which reads a CRM custom field of this organization: `<key>` is the name of an enabled custom field (letters, digits and underscore only). A custom field of type number or currency compares as a number, date or datetime as an ISO 8601 string, boolean as true or false, and any other type as text. To filter by pipeline stage, use the `audience_field` that `contacts_list_stages` answers, with stage ids as values. Three fields test records linked to the contact. `tags`: tag ids. `audiences`: audience ids. A static audience matches its members and a dynamic audience matches its own rules, through at most 3 nested audiences. `deal_stages`: the `pipelineStageId` of a deal that is not archived. These take `in` and `not_in` with a list, and `tags` and `deal_stages` also take `exists` and `not_exists`. Any other field makes `audiences_preview_count`, and `audiences_count` and `audiences_list_members` on a dynamic audience, answer 400. Create and update check only its format, at most 200 characters.
+    - `op` (body, string, required, one of `eq`, `neq`, `in`, `not_in`, `gt`, `gte`, `lt`, `lte`, `contains`, `contains_any`, `exists`, `not_exists`): `eq`, `neq`: equal or not equal. `in`, `not_in`: equal to one of a list, or to none of it. `gt`, `gte`, `lt`, `lte`: greater or less than; only on number and date fields (`total_calls`, the four date columns, and custom fields of type number, currency, date or datetime). `contains`: the text holds the value, ignoring case. `contains_any`: the text holds any value of the list. Both work on the text columns and on custom fields, not on `total_calls` or dates. `exists`, `not_exists`: the field has a value, or has none. `eq`, `neq`, `in`, `not_in`, `exists` and `not_exists` work on every contact column and custom field.
     - `value` (body, object): What the field is compared with. Leave it out for `exists` and `not_exists`. `in`, `not_in` and `contains_any` take a non-empty array of at most 500 strings, numbers or booleans. Every other op takes one string, number or boolean. A number field needs a number (or a numeric string). A string is at most 1000 characters. An object, or an array inside the array, answers 400.
   - `exclude_opted_out` (body, boolean): Stored with the audience. Counts and contact lists do not apply it: opted-out contacts are removed when a message is sent.
 
@@ -656,8 +656,8 @@ Change an audience
 - `definition` (body, AudienceFilterDto): Replaces the whole definition. Which contacts a dynamic audience holds. A static audience keeps its members instead, and ignores it.
   - `match` (body, string, one of `all`, `any`): `all`: a contact must meet every rule (AND). `any`: one rule is enough (OR).
   - `rules` (body, array of AudienceFilterRuleDto): At most 50 rules, in one flat list: a rule holds no other rules. No rules, or an empty list, means every contact of the organization.
-    - `field` (body, string, required): The contact field the rule tests. Either a contact column: `display_name`, `email`, `phone_number` (text); `total_calls` (number); `first_seen_at`, `last_seen_at`, `created_at`, `updated_at` (dates, compared as ISO 8601 strings). Or `field_values.<key>`, which reads a CRM custom field of this organization: `<key>` is the name of an enabled custom field (letters, digits and underscore only). A custom field of type number or currency compares as a number, date or datetime as an ISO 8601 string, boolean as true or false, and any other type as text. To filter by pipeline stage, use the `audience_field` that `contacts_list_stages` answers, with stage ids as values. Any other field makes `audiences_preview_count`, and `audiences_count` and `audiences_list_members` on a dynamic audience, answer 400. Create and update check only its format, at most 200 characters.
-    - `op` (body, string, required, one of `eq`, `neq`, `in`, `not_in`, `gt`, `gte`, `lt`, `lte`, `contains`, `contains_any`, `exists`, `not_exists`): `eq`, `neq`: equal or not equal. `in`, `not_in`: equal to one of a list, or to none of it. `gt`, `gte`, `lt`, `lte`: greater or less than; only on number and date fields (`total_calls`, the four date columns, and custom fields of type number, currency, date or datetime). `contains`: the text holds the value, ignoring case. `contains_any`: the text holds any value of the list. Both work on the text columns and on custom fields, not on `total_calls` or dates. `exists`, `not_exists`: the field has a value, or has none. `eq`, `neq`, `in`, `not_in`, `exists` and `not_exists` work on every field.
+    - `field` (body, string, required): The contact field the rule tests. Either a contact column: `display_name`, `email`, `phone_number` (text); `total_calls` (number); `first_seen_at`, `last_seen_at`, `created_at`, `updated_at` (dates, compared as ISO 8601 strings). Or `field_values.<key>`, which reads a CRM custom field of this organization: `<key>` is the name of an enabled custom field (letters, digits and underscore only). A custom field of type number or currency compares as a number, date or datetime as an ISO 8601 string, boolean as true or false, and any other type as text. To filter by pipeline stage, use the `audience_field` that `contacts_list_stages` answers, with stage ids as values. Three fields test records linked to the contact. `tags`: tag ids. `audiences`: audience ids. A static audience matches its members and a dynamic audience matches its own rules, through at most 3 nested audiences. `deal_stages`: the `pipelineStageId` of a deal that is not archived. These take `in` and `not_in` with a list, and `tags` and `deal_stages` also take `exists` and `not_exists`. Any other field makes `audiences_preview_count`, and `audiences_count` and `audiences_list_members` on a dynamic audience, answer 400. Create and update check only its format, at most 200 characters.
+    - `op` (body, string, required, one of `eq`, `neq`, `in`, `not_in`, `gt`, `gte`, `lt`, `lte`, `contains`, `contains_any`, `exists`, `not_exists`): `eq`, `neq`: equal or not equal. `in`, `not_in`: equal to one of a list, or to none of it. `gt`, `gte`, `lt`, `lte`: greater or less than; only on number and date fields (`total_calls`, the four date columns, and custom fields of type number, currency, date or datetime). `contains`: the text holds the value, ignoring case. `contains_any`: the text holds any value of the list. Both work on the text columns and on custom fields, not on `total_calls` or dates. `exists`, `not_exists`: the field has a value, or has none. `eq`, `neq`, `in`, `not_in`, `exists` and `not_exists` work on every contact column and custom field.
     - `value` (body, object): What the field is compared with. Leave it out for `exists` and `not_exists`. `in`, `not_in` and `contains_any` take a non-empty array of at most 500 strings, numbers or booleans. Every other op takes one string, number or boolean. A number field needs a number (or a numeric string). A string is at most 1000 characters. An object, or an array inside the array, answers 400.
   - `exclude_opted_out` (body, boolean): Stored with the audience. Counts and contact lists do not apply it: opted-out contacts are removed when a message is sent.
 - `is_archived` (body, boolean): `false` restores an archived audience. Archive with `audiences_archive`.
@@ -1569,13 +1569,14 @@ List the organization’s pipeline stages
 
 `GET /api/v1/contacts/suppressions`. Scope: `contacts:read`. Member: `deny`.
 
-List suppressed email addresses and phone numbers
+List suppressed email addresses and phone numbers, and optionally people marked Do not contact
 
 - `page` (query, integer): 1-based page number
 - `limit` (query, integer): Page size (capped at 100)
 - `channel` (query, string, one of `email`, `sms`): One channel. Both when left out.
 - `q` (query, string): Matches the suppressed email or phone, without regard to case
 - `include_lifted` (query, boolean): Also list lifted SMS opt-outs, with `active` false
+- `include_people` (query, boolean): Also list people whose Do not contact switch is on, as read-only items with source person_switch and no channel or identifier. Ignored when `channel` is set.
 
 ### contacts_list_timeline
 
@@ -1584,7 +1585,7 @@ List suppressed email addresses and phone numbers
 List a contact's activity in time order
 
 - `contactId` (path, string uuid, required)
-- `kind` (query, string, one of `call`, `text`, `email`, `booking`, `note`, `stage_change`, `money`, `approval`, `logged`, `owner_change`)
+- `kind` (query, string, one of `call`, `text`, `email`, `booking`, `note`, `stage_change`, `money`, `approval`, `logged`, `owner_change`, `routed`)
 - `before` (query, string): Opaque cursor returned as next_cursor
 - `limit` (query, integer)
 
@@ -1807,13 +1808,13 @@ Upsert a contact by email or phone, checking pipeline stages
 - `fields` (body, object): Arbitrary key/value data merged into the contact's CRM field values. An empty or whitespace-only string keeps the stored value, the live stage included, and the key comes back in `kept_fields`. `null` clears a value. A key that is not a custom field of the organization is stored as extra data and comes back in `loose_fields`. At most 200 keys, each at most 255 characters long. With assessment_abandoned, user_message_count must be a numeric nonnegative safe integer when present. Cohort routing uses this request's count: started requires a positive count, never_started requires zero, and missing counts match only unfiltered triggers.
 - `cancel_events` (body, array of ContactCancelEventDto): Sequence events to CANCEL for this contact, unconditionally. Processed before `events`, and idempotent because a second call cancels nothing. Use it for a goal exit, such as ending a win-back nurture once the contact converts.
   - `name` (body, string, required): Event name whose enrollments should be cancelled for this contact.
-  - `reason` (body, string, one of `replied`, `booked`, `opted_out`, `manual`, `sequence_deactivated`, `converted`, `stage_reached`, `goal_met`, `schedule_cancelled`, `assessment_retake`): Why the journey ended. Defaults to `goal_met`.
+  - `reason` (body, string, one of `replied`, `booked`, `opted_out`, `manual`, `sequence_deactivated`, `converted`, `stage_reached`, `goal_met`, `paid`, `schedule_cancelled`, `assessment_retake`): Why the journey ended. Defaults to `goal_met`.
 - `events` (body, array of ContactEventDto): Sequence events to FIRE for this contact, after the cancellations. Each event in turn claims its `key`, cancels the enrollments named in its `supersedes`, then enrolls. An event with no subscribing sequence leaves its key unspent, so a later retry still enrolls.
   - `name` (body, string, required): Event name. Matched as free text against the `event_name` of every active `event` sequence in the organization.
   - `key` (body, string, required): Caller-owned idempotency key for this event. Stable for "the same logical event", so a redelivery is a no-op. Surrounding whitespace is trimmed.
   - `supersedes` (body, array of ContactCancelEventDto): Events whose running enrollments this one REPLACES. Cancelled after this event claims its `key` and before it enrolls, so a redelivery with the same `key` cancels nothing and enrolls nothing. Use this for mutually exclusive states of one subject; use the top-level `cancel_events` for an unconditional exit.
     - `name` (body, string, required): Event name whose enrollments should be cancelled for this contact.
-    - `reason` (body, string, one of `replied`, `booked`, `opted_out`, `manual`, `sequence_deactivated`, `converted`, `stage_reached`, `goal_met`, `schedule_cancelled`, `assessment_retake`): Why the journey ended. Defaults to `goal_met`.
+    - `reason` (body, string, one of `replied`, `booked`, `opted_out`, `manual`, `sequence_deactivated`, `converted`, `stage_reached`, `goal_met`, `paid`, `schedule_cancelled`, `assessment_retake`): Why the journey ended. Defaults to `goal_met`.
 - `skip_automations` (body, boolean): When true, the upsert itself starts nothing. A new contact starts no "New lead" (lead_created) sequence and sends no `crm.lead.created` event to integrations. An updated contact sends no `crm.contact.updated` or `crm.contact.stage_changed` event and starts no `stage_changed` automation. `events` and `cancel_events` still run as named. Use it to load existing customers. Defaults to false.
 - `fill_blanks_only` (body, boolean): When true, a matched contact keeps every value it already has: a `fields` value is written only where the stored value is empty, and the stored name is kept. Each `fields` key not written comes back in `kept_fields`. Defaults to false.
 
@@ -1890,6 +1891,18 @@ Capture a snapshot of one topic’s facts
 
 - `idempotency_key` (body, string): Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`.
 - `domain_id` (body, string, required): The topic to freeze, a domain `id` of `context_engine_list_facts`
+
+### context_engine_create_fact
+
+`POST /api/v1/context-engine/topics/{domainId}/facts`. Scope: `context_engine:write`. Member: `deny`. Changes: `context_engine`. Idempotent: send `idempotency_key`.
+
+Add a fact to a topic
+
+- `domainId` (path, string, required, one of `identity`, `offerings`, `people`, `locations_hours`, `customers`, `brand_voice`, `policies`, `systems_tools`, `scheduling`, `finance`): The topic that gets the fact
+- `idempotency_key` (body, string): Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`.
+- `label` (body, string, required): The name of the fact, or the question it answers
+- `value` (body, string, required): What Iris says
+- `sensitivity` (body, string, required, one of `public`, `customer`, `internal`): Who Iris may share it with. `public`: anyone. `customer`: a known customer. `internal`: the team only. A `finance` fact takes only `internal`.
 
 ### context_engine_create_relationship
 
@@ -2113,6 +2126,7 @@ Reply in an email, SMS or web chat conversation
 - `conversationId` (path, string uuid, required)
 - `idempotency_key` (body, string): Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`.
 - `body` (body, string, required): The text of the reply. At most 1600 characters for SMS and 4000 for chat.
+- `send_from` (body, string, one of `my_mailbox`, `business`): Email only. my_mailbox sends from your own connected mailbox, or from the business mailbox when yours cannot send. business sends from the business mailbox. An organization key has no mailbox of its own: it sends from the business mailbox, and my_mailbox answers 403 `no_acting_user`.
 
 ### conversations_resume
 
@@ -2134,6 +2148,7 @@ Send a first email to a contact
 - `subject` (body, string, required)
 - `body` (body, string, required)
 - `purpose` (body, string, one of `service`, `billing`, `marketing`)
+- `send_from` (body, string, one of `my_mailbox`, `business`): my_mailbox sends from your own connected mailbox, or from the business mailbox with `sender.fallback_reason` when yours cannot send. business sends from the business mailbox. An organization key has no mailbox of its own: it sends from the business mailbox, and my_mailbox answers 403 `no_acting_user`.
 
 ### conversations_send_sms
 
@@ -3163,18 +3178,20 @@ Create a header or footer
 - `idempotency_key` (body, string): Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`.
 - `kind` (body, string, required, one of `header`, `footer`)
 - `name` (body, string, required): Unique among the organization’s parts of its kind
-- `blocks` (body, array of object, required): The part’s blocks, in the block format of a document’s `blocks`. Iris sanitizes them on write and on read.
+- `blocks` (body, array of object, required): The part’s blocks, in the block format of a document’s `blocks`. Iris sanitizes them on write and on read. Block types: `heading`, `text`, `list`, `button`, `image`, `divider`, `spacer`, `html`, `social`, `video` and `table`, inside `columns` and `section` containers. Each of those blocks may set `format.padding` (`small`, `medium` or `large`), and a `section` keeps its own `padding` (`normal` or `tight`). A heading, text or list may also set `format.font` (`serif` or `sans`), `format.size` (`small`, `body`, `large` or `heading`), `format.weight` (`regular`, `medium` or `bold`) and `format.lineHeight` (`tight` or `loose`). A `section` may set an https `backgroundImage`. A save answers 400 when an `html` block leaves a tag open or a `table` has more than 20 rows or 6 columns.
 
 ### email_design_create_template
 
 `POST /api/v1/email-design/templates`. Scope: `email_design:write`. Member: `deny`. Changes: `email_design`. Idempotent: send `idempotency_key`.
 
-Save an email template
+Save an email or text template
 
 - `idempotency_key` (body, string): Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`.
-- `name` (body, string, required): Unique in the organization
-- `folder` (body, string): The folder the template is filed under. Null, or blank, is Unfiled.
-- `document` (body, object, required): A block document: `{ "version": 1, "blocks": [...] }`, the format the email designer saves. Iris sanitizes it on write and on read.
+- `channel` (body, string, one of `email`, `sms`): `email` keeps a block document and a folder. `sms` is a text template, which keeps a body only.
+- `name` (body, string, required): Unique among the organization’s templates of its channel
+- `folder` (body, string): The folder the template is filed under. Null, or blank, is Unfiled. Email templates only.
+- `document` (body, object): A block document: `{ "version": 1, "blocks": [...] }`, the format the email designer saves. Iris sanitizes it on write and on read. Block types: `heading`, `text`, `list`, `button`, `image`, `divider`, `spacer`, `html`, `social`, `video` and `table`, inside `columns` and `section` containers. Each of those blocks may set `format.padding` (`small`, `medium` or `large`), and a `section` keeps its own `padding` (`normal` or `tight`). A heading, text or list may also set `format.font` (`serif` or `sans`), `format.size` (`small`, `body`, `large` or `heading`), `format.weight` (`regular`, `medium` or `bold`) and `format.lineHeight` (`tight` or `loose`). A `section` may set an https `backgroundImage`. A save answers 400 when an `html` block leaves a tag open or a `table` has more than 20 rows or 6 columns. Email templates only.
+- `body` (body, string): The text of a text template, with merge fields such as `{{contact.first_name}}`. Text templates only. A text step that uses it copies the body, and its send applies the SMS opt-out and consent checks.
 
 ### email_design_delete_frame_part
 
@@ -3187,9 +3204,9 @@ Delete a header or footer
 
 ### email_design_delete_template
 
-`DELETE /api/v1/email-design/templates/{templateId}`. Scope: `email_design:write`. Member: `deny`. Confirm: required. Changes: `email_design`.
+`DELETE /api/v1/email-design/templates/{templateId}`. Scope: `email_design:write`. Member: `deny`. Confirm: required. Changes: `email_design`, `sequences`.
 
-Delete a saved email template
+Delete a saved email or text template
 
 - `templateId` (path, string uuid, required)
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
@@ -3222,9 +3239,15 @@ Get one header or footer
 
 `GET /api/v1/email-design/templates/{templateId}`. Scope: `email_design:read`. Member: `open`.
 
-Get one saved email template
+Get one saved email or text template
 
 - `templateId` (path, string uuid, required)
+
+### email_design_get_unsubscribe_settings
+
+`GET /api/v1/email-design/unsubscribe-settings`. Scope: `email_design:read`. Member: `open`.
+
+Get the unsubscribe link settings
 
 ### email_design_list_frame_parts
 
@@ -3238,7 +3261,9 @@ List the headers and footers
 
 `GET /api/v1/email-design/templates`. Scope: `email_design:read`. Member: `open`.
 
-List the saved email templates
+List the saved email or text templates
+
+- `channel` (query, string, one of `email`, `sms`): The channel to list. Leave it out for email.
 
 ### email_design_send_test
 
@@ -3249,7 +3274,7 @@ Send a designed email to yourself
 - `idempotency_key` (body, string): Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`.
 - `subject` (body, string, required): The subject. Iris puts `Test: ` before it.
 - `preheader` (body, string): The preview line an inbox shows after the subject
-- `document` (body, object, required): A block document: `{ "version": 1, "blocks": [...] }`, the format the email designer saves. Iris sanitizes it on write and on read.
+- `document` (body, object, required): A block document: `{ "version": 1, "blocks": [...] }`, the format the email designer saves. Iris sanitizes it on write and on read. Block types: `heading`, `text`, `list`, `button`, `image`, `divider`, `spacer`, `html`, `social`, `video` and `table`, inside `columns` and `section` containers. Each of those blocks may set `format.padding` (`small`, `medium` or `large`), and a `section` keeps its own `padding` (`normal` or `tight`). A heading, text or list may also set `format.font` (`serif` or `sans`), `format.size` (`small`, `body`, `large` or `heading`), `format.weight` (`regular`, `medium` or `bold`) and `format.lineHeight` (`tight` or `loose`). A `section` may set an https `backgroundImage`. A save answers 400 when an `html` block leaves a tag open or a `table` has more than 20 rows or 6 columns.
 
 ### email_design_set_brand_frame
 
@@ -3276,6 +3301,16 @@ Make a header or footer the default
 
 - `partId` (path, string uuid, required)
 
+### email_design_set_unsubscribe_settings
+
+`PUT /api/v1/email-design/unsubscribe-settings`. Scope: `email_design:write`. Member: `deny`. Changes: `email_design`.
+
+Set the unsubscribe link words
+
+- `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
+- `link_text` (body, string, required): The words of the footer unsubscribe link in every email, one line. Iris trims them.
+- `preferences_link` (body, boolean): Whether every footer and the public unsubscribe page offer a "Manage preferences" link, where a contact picks service, billing and marketing email. Left out, it keeps its value.
+
 ### email_design_update_frame_part
 
 `PATCH /api/v1/email-design/frame-parts/{partId}`. Scope: `email_design:write`. Member: `deny`. Changes: `email_design`.
@@ -3285,19 +3320,20 @@ Change a header or footer
 - `partId` (path, string uuid, required)
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
 - `name` (body, string): Unique among the organization’s parts of its kind
-- `blocks` (body, array of object): The part’s blocks, in the block format of a document’s `blocks`. Iris sanitizes them on write and on read.
+- `blocks` (body, array of object): The part’s blocks, in the block format of a document’s `blocks`. Iris sanitizes them on write and on read. Block types: `heading`, `text`, `list`, `button`, `image`, `divider`, `spacer`, `html`, `social`, `video` and `table`, inside `columns` and `section` containers. Each of those blocks may set `format.padding` (`small`, `medium` or `large`), and a `section` keeps its own `padding` (`normal` or `tight`). A heading, text or list may also set `format.font` (`serif` or `sans`), `format.size` (`small`, `body`, `large` or `heading`), `format.weight` (`regular`, `medium` or `bold`) and `format.lineHeight` (`tight` or `loose`). A `section` may set an https `backgroundImage`. A save answers 400 when an `html` block leaves a tag open or a `table` has more than 20 rows or 6 columns.
 
 ### email_design_update_template
 
-`PATCH /api/v1/email-design/templates/{templateId}`. Scope: `email_design:write`. Member: `deny`. Changes: `email_design`.
+`PATCH /api/v1/email-design/templates/{templateId}`. Scope: `email_design:write`. Member: `deny`. Changes: `email_design`, `sequences`.
 
-Change a saved email template
+Change a saved email or text template
 
 - `templateId` (path, string uuid, required)
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
-- `name` (body, string): Unique in the organization
-- `folder` (body, string): The folder the template is filed under. Null, or blank, is Unfiled.
-- `document` (body, object): A block document: `{ "version": 1, "blocks": [...] }`, the format the email designer saves. Iris sanitizes it on write and on read.
+- `name` (body, string): Unique among the organization’s templates of its channel
+- `folder` (body, string): The folder the template is filed under. Null, or blank, is Unfiled. Email templates only.
+- `document` (body, object): A block document: `{ "version": 1, "blocks": [...] }`, the format the email designer saves. Iris sanitizes it on write and on read. Block types: `heading`, `text`, `list`, `button`, `image`, `divider`, `spacer`, `html`, `social`, `video` and `table`, inside `columns` and `section` containers. Each of those blocks may set `format.padding` (`small`, `medium` or `large`), and a `section` keeps its own `padding` (`normal` or `tight`). A heading, text or list may also set `format.font` (`serif` or `sans`), `format.size` (`small`, `body`, `large` or `heading`), `format.weight` (`regular`, `medium` or `bold`) and `format.lineHeight` (`tight` or `loose`). A `section` may set an https `backgroundImage`. A save answers 400 when an `html` block leaves a tag open or a `table` has more than 20 rows or 6 columns. Email templates only.
+- `body` (body, string): The text of a text template, with merge fields such as `{{contact.first_name}}`. Text templates only. A text step that uses it copies the body, and its send applies the SMS opt-out and consent checks.
 
 ## Email settings
 
@@ -3343,6 +3379,9 @@ Save the email sending settings
 - `daily_limit` (body, number): The most emails a day
 - `hourly_limit` (body, number): The most emails an hour
 - `per_recipient_daily_limit` (body, number): The most emails a day to one address
+- `dkim_selector` (body, string): The DKIM selector for SMTP, SendGrid or Postmark, or the DKIM host the service shows, such as `20240101000000pm._domainkey`. Iris checks DKIM in DNS at `<selector>._domainkey.<domain>`. Null or empty clears it, and SendGrid then uses `s1` and `s2`. Ignored for other providers.
+- `opt_in_audience_threshold` (body, number): A broadcast list with at least this many people needs `confirm_opt_in` to start
+- `opt_in_import_days` (body, number): A broadcast list with a contact imported in this many days needs `confirm_opt_in` to start
 
 ### email_settings_verify_connection
 
@@ -4795,6 +4834,24 @@ List the external objects linked to Iris records
 - `record_id` (query, string uuid)
 - `external_type` (query, string)
 
+### slack_disconnect
+
+`DELETE /api/v1/integrations/slack/connection`. Scope: `integrations:write`. Member: `deny`. Confirm: required. Changes: `integrations`.
+
+Disconnect Slack
+
+### slack_get_status
+
+`GET /api/v1/integrations/slack/status`. Scope: `integrations:read`. Member: `open`.
+
+Get the Slack connection status
+
+### slack_list_channels
+
+`GET /api/v1/integrations/slack/channels`. Scope: `integrations:read`. Member: `open`.
+
+List the Slack channels a Slack step can post to
+
 ### zapier_disconnect
 
 `DELETE /api/v1/integrations/zapier/connection`. Scope: `integrations:write`. Member: `deny`. Confirm: required. Changes: `integrations`.
@@ -5012,6 +5069,47 @@ Make an active location the organization’s default
 
 - `locationId` (path, string uuid, required)
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
+
+## Mailboxes
+
+### mailboxes_connect_mine
+
+`PUT /api/v1/mailboxes/me`. Scope: `integrations:write`. Member: `open`. Confirm: required. Changes: `integrations`.
+
+Connect your own mailbox
+
+- `provider` (body, string, required, one of `gmail`, `outlook`, `smtp`): `gmail` and `outlook` use their fixed SMTP host. `smtp` needs `smtp_host`.
+- `email` (body, string, required): The address your email sends from
+- `display_name` (body, string): The name beside the address. Empty uses your profile name.
+- `smtp_host` (body, string): Required for `smtp`. Ignored for `gmail` and `outlook`.
+- `smtp_port` (body, number): For `smtp`. Defaults to 587.
+- `smtp_use_tls` (body, boolean): For `smtp`. False turns off STARTTLS. Defaults to true.
+- `username` (body, string): The SMTP login. Empty uses `email`.
+- `app_password` (body, string, required): The app password the mail service issued for Iris. Iris stores it encrypted and never returns it.
+
+### mailboxes_disconnect_mine
+
+`DELETE /api/v1/mailboxes/me`. Scope: `integrations:write`. Member: `open`. Confirm: required. Changes: `integrations`.
+
+Disconnect your own mailbox
+
+### mailboxes_get_mine
+
+`GET /api/v1/mailboxes/me`. Scope: `integrations:read`. Member: `open`.
+
+Get your own mailbox
+
+### mailboxes_list
+
+`GET /api/v1/mailboxes`. Scope: `integrations:read`. Member: `deny`.
+
+List the team's connected mailboxes
+
+### mailboxes_test_mine
+
+`POST /api/v1/mailboxes/me/test`. Scope: `integrations:write`. Member: `open`. Confirm: required. Changes: `integrations`.
+
+Send a test email from your own mailbox
 
 ## Marketing agent
 
@@ -5388,12 +5486,13 @@ Turn on or off the rule that only a work record’s owner or a manager closes it
 
 `PATCH /api/v1/organization`. Scope: `organization:write`. Member: `deny`. Changes: `organization`.
 
-Change the organization’s industry, website or timezone
+Change the organization’s industry, website, timezone or default owner
 
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
 - `industry` (body, string): A suggested industry or a typed one. An empty string sets the business back to no industry.
 - `website_url` (body, string): An http or https URL. An empty string clears it.
 - `timezone` (body, string): IANA timezone, such as America/Chicago
+- `lead_default_owner_id` (body, string uuid): The membership that gets a lead nobody on a team can take (a Workflow assign step falls back to it). Null means the business owner: the earliest active owner. Send null to set the business owner back.
 
 ## Organizations
 
@@ -5686,6 +5785,12 @@ Get one phone line
 
 List the organization’s phone lines
 
+### phone_lines_list_text_registrations
+
+`GET /api/v1/phone-lines/text-registrations`. Scope: `phone_lines:read`. Member: `open`.
+
+List the US A2P 10DLC texting registration of each line
+
 ### phone_lines_reconnect
 
 `POST /api/v1/phone-lines/{phoneLineId}/reconnect`. Scope: `phone_lines:write`. Member: `deny`. Changes: `phone_lines`.
@@ -5851,7 +5956,17 @@ End an enrollment's wait and run the next step now
 Get the send totals of a sequence
 
 - `sequenceId` (path, string uuid, required)
-- `since` (query, string date-time): Count only the runs created at or after this instant, in paths and step_counts_by_key. The per-step counts and the rollup ignore it
+- `since` (query, string date-time): Count only the runs created at or after this instant, in paths, step_counts_by_key, range_rollup and range_rates. The per-step counts and the rollup ignore it
+- `run_id` (query, string uuid): One run of the broadcast's schedule, from `sequences_get_schedule`. The per-step counts, step_counts_by_key and the rollup then count only that run's events, with unsubscribed and complained added, and since does not apply to them. paths and variant_assignments stay whole-sequence
+
+### sequences_archive
+
+`POST /api/v1/sequences/{sequenceId}/archive`. Scope: `sequences:write`. Member: `action`. Action (`x-iris-action`): `sequences.manage`. Changes: `sequences`.
+
+Archive a broadcast
+
+- `sequenceId` (path, string uuid, required)
+- `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
 
 ### sequences_cancel_enrollment
 
@@ -5885,6 +6000,7 @@ Create a draft sequence
 
 - `idempotency_key` (body, string): Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`.
 - `purpose` (body, string, one of `service`, `billing`, `marketing`): Omitted or null derives on create. On update, omitted preserves the purpose and null clears it.
+- `folder` (body, string): The folder the list files the sequence under. Null or blank is no folder. Trimmed. Filing is not an edit: it keeps `definition_revision` and keeps no version.
 - `name` (body, string, required)
 - `description` (body, string)
 - `trigger_type` (body, string, required): The primary trigger, a `key` from `sequences_list_triggers`
@@ -5892,14 +6008,18 @@ Create a draft sequence
 - `triggers` (body, array of SequenceTriggerInputDto): Every trigger. The first is the primary one and must match `trigger_type` when both are sent.
   - `type` (body, string, required): A trigger `key` from `sequences_list_triggers` whose `authorable` is true
   - `config` (body, object): Trigger settings
-- `kind` (body, string, one of `automation`, `broadcast`): `automation` runs off a trigger. `broadcast` sends to an audience.
+- `kind` (body, string, one of `automation`, `broadcast`, `workflow`): `automation` runs off a trigger. `broadcast` sends to an audience. `workflow` changes records and sends nothing: it takes no email or text step (422 message_step_not_allowed). The kind never changes after create.
 - `audience_id` (body, string uuid): For a broadcast: its audience. An automation stores none. An audience of another organization answers 404.
+- `recipients` (body, SequenceRecipientsDto): For a broadcast: its audience or a saved contacts view. Send this or `audience_id`, not both. A view of another organization, or a private view of another member, answers 404. A view of another table, with a search, or with a filter a send cannot use answers 400.
+  - `kind` (body, string, required, one of `audience`, `saved_view`)
+  - `audience_id` (body, string uuid): Required when `kind` is `audience`.
+  - `view_id` (body, string uuid): Required when `kind` is `saved_view`: a saved view of the contacts table. Each send reads the view’s filters when it starts.
 - `send_schedule_id` (body, string uuid): A saved send schedule. Null uses the organization default.
 - `location_id` (body, string uuid): The location the sequence runs for: it enrolls only contacts at that location. Null or omitted is organization-wide, which only an owner or admin may set. A manager must name one of their locations. On an update, a move is refused while any enrollment, live or finished, holds a contact who is not at the new location.
 - `is_active` (body, boolean, one of `false`): Only `false`, and `true` is a 400. A new sequence is always an inactive draft. On an update, `false` turns the sequence off and cancels every enrollment. Turn a sequence on with `sequences_activate`, and hold contacts in place with `sequences_pause`.
 - `steps` (body, array of SequenceStepInputDto, required): The ordered steps. On an update, replaces them all.
   - `step_index` (body, number, required): Zero-based position of the step
-  - `channel` (body, string, required, one of `email`, `sms`, `wait`, `task`, `add_to_sequence`, `create_task`): `email` and `sms` message the contact. `wait` only waits. `task` notifies the team: its subject is the title and its body the note. `add_to_sequence` enrolls the contact in the sequence `target_sequence_id` names, and the contact moves on to the next step. An invoice reminder sequence refuses add_to_sequence because it has no contact to enroll. `create_task` creates a follow-up task from `task_config`.
+  - `channel` (body, string, required, one of `email`, `sms`, `wait`, `task`, `add_to_sequence`, `create_task`, `action`): `email` and `sms` message the contact, or the team members `team_member_ids` names. `wait` only waits. `task` notifies the team: its subject is the title and its body the note. `add_to_sequence` enrolls the contact in the sequence `target_sequence_id` names, and the contact moves on to the next step. An invoice reminder sequence refuses add_to_sequence because it has no contact to enroll. `create_task` creates a follow-up task from `task_config`. `action` changes the contact or posts to Slack from `action_config`. It sends the contact nothing, and the contact moves on to the next step. A team notice refuses `action`. An invoice reminder refuses it with `invoice_reminder_action_step` because it has no contact.
   - `task_config` (body, SequenceTaskConfigInputDto): Required when channel is create_task.
     - `task_type_id` (body, string uuid, required)
     - `title` (body, string, required): Task title; variables are resolved when the task is created.
@@ -5916,32 +6036,55 @@ Create a draft sequence
       - `contact` (body, boolean, required)
       - `appointment` (body, boolean, required)
     - `notify_assignees` (body, boolean, required)
-  - `delay_minutes` (body, number, required): Minutes to wait after the previous step before this one runs
+  - `action_config` (body, SequenceActionConfigInputDto): Required when channel is action, and refused on every other channel.
+    - `type` (body, string, required, one of `add_tag`, `remove_tag`, `update_field`, `remove_from_sequences`, `post_to_slack`, `assign`, `move_stage`, `start_sequence_run`): `add_tag` and `remove_tag` change one tag on the contact. `update_field` sets one contact field. `remove_from_sequences` ends the contact's enrollment in one other automation, or in all the others. `post_to_slack` posts a message to a channel of the organization's Slack workspace. It saves without a connection, but turning the sequence on answers the blocker `slack_not_connected` until `slack_get_status` says `connected`. `assign`, which only a Workflow takes, gives the contact to one person, or to a team in turns, and in a `member_left` Workflow moves every record of the person who left. `move_stage` moves the contact to a stage of the pipeline stage field. `start_sequence_run` starts a Workflow for the contact, and only a Sequence takes it. `sequences_capabilities` lists the types the organization can use.
+    - `tag` (body, string): The tag name, required on `add_tag` and `remove_tag`. `add_tag` makes the tag when it is new.
+    - `field` (body, string): The `field_name` of an enabled contact field, required on `update_field`. Another name answers 400.
+    - `value` (body, object): The value `update_field` writes, required on it and of the field's type: one option of a choice field, a list of options of a multi-choice field, a number, true or false, a date, or text. Null clears the field. A value that does not fit answers 400.
+    - `scope` (body, string, one of `one`, `all_others`): Required on `remove_from_sequences`. `one` ends the enrollment in `sequence_id`. `all_others` ends every other automation the contact is in, at this sequence's location or organization-wide. Broadcasts, system sequences, team notices and invoice reminders are never ended.
+    - `sequence_id` (body, string uuid): Required when `scope` is `one`: the `id` of another automation of the organization from `sequences_list`. The sequence itself, a broadcast, a system sequence, a team notice or an unknown id answers 400. Required on `start_sequence_run`: the `id` of an active Workflow. Another id answers 422 `start_target_invalid`.
+    - `channel_id` (body, string): Required on `post_to_slack`: a channel `id` from `slack_list_channels`.
+    - `channel_name` (body, string): Required on `post_to_slack`: the channel `name` from `slack_list_channels`, which the step shows.
+    - `text` (body, string): Required on `post_to_slack`: the message. Merge fields such as `{{contact.name}}` fill in as for a message to the contact. Iris posts it as plain text, so Slack mentions and link markup stay as typed.
+    - `to` (body, string, one of `person`, `team`): Required on `assign`. `person` gives the contact to `staff_id`. `team` gives it to the next free member of `group_id`, in turns.
+    - `staff_id` (body, string uuid): Required on `assign` with `to` `person`: a staff `id` from `staff_list`. An archived person answers 422 `assign_target_archived`, and a person with no login answers 422 `assign_target_no_login`.
+    - `group_id` (body, string uuid): Required on `assign` with `to` `team`: the `id` of a team group. An archived team answers 422 `assign_target_archived`.
+    - `if_owned` (body, string, one of `keep`, `replace`): What `assign` does with a contact who has an owner: `keep` it (the default) or `replace` it.
+    - `mode` (body, string, one of `move`): `move`, only in a Workflow that starts on `member_left`: `assign` moves every contact, account, deal and open task of the person who left to `staff_id`.
+    - `stage` (body, string): Required on `move_stage`: one option of the pipeline stage field. With no stage field the save answers 422 `stage_field_missing`.
+  - `delay_minutes` (body, number, required): Minutes a `wait` step waits. Timing lives only in wait steps: send 0 on any other step. A non-zero value on another step is saved as a `wait` step of that many minutes in front of it, with the step key `<step_key>-wait`, and the step keeps 0. Edges into the step then lead to that wait step.
   - `step_key` (body, string): Stable id of the step. Edges name steps by it. Keep it when you edit a step. Generated when omitted.
   - `subject_template` (body, string): Email subject, or the task title. May use `{{variables}}`.
   - `body_template` (body, string): Message body, or the task note. May use `{{variables}}`.
   - `preheader_template` (body, string): Email preview text shown next to the subject in the inbox
-  - `body_document` (body, object): A designed email body (EmailDocument v1), on `email` steps only. At most 60 blocks, counting each block inside columns and sections, 10000 characters, and 40 items in one list. `frame.header` and `frame.footer` set to false hide the header or footer. `frame.headerId` and `frame.footerId` pick a header and a footer the organization made in Settings › Email design; omitted, null or an id that names none of them is the default. An optional `meta.templateName` (at most 120 characters, other `meta` keys dropped) names the template the email was started from. It is informational only and is never rendered. A heading, text block or list item that still reads its new-block placeholder ("Your heading", "Write something…", "First point") is dropped. Omit to keep the stored one. A step that leaves `email` loses it. Null clears it.
+  - `body_document` (body, object): A designed email body (EmailDocument v1), on `email` steps only. At most 60 blocks, counting each block inside columns and sections, 10000 characters, and 40 items in one list. `frame.header` and `frame.footer` set to false hide the header or footer. `frame.headerId` and `frame.footerId` pick a header and a footer the organization made in Settings › Email design; omitted, null or an id that names none of them is the default. An optional `meta.templateName` (at most 120 characters) names the template the email was started from, and an optional `meta.templateId` (a template id) links the email to it: while the blocks equal the template’s, saving the template updates the email, and deleting it pauses the Sequence until another template is picked. To use a template, copy its `document` and set both. Drop `meta.templateId` to keep the email as its own design. Other `meta` keys are dropped, and `meta` is never rendered. A heading, text block or list item that still reads its new-block placeholder ("Your heading", "Write something…", "First point") is dropped. Omit to keep the stored one. A step that leaves `email` loses it. Null clears it. Block types: `heading`, `text`, `list`, `button`, `image`, `divider`, `spacer`, `html`, `social`, `video` and `table`, inside `columns` and `section` containers. Each of those blocks may set `format.padding` (`small`, `medium` or `large`), and a `section` keeps its own `padding` (`normal` or `tight`). A heading, text or list may also set `format.font` (`serif` or `sans`), `format.size` (`small`, `body`, `large` or `heading`), `format.weight` (`regular`, `medium` or `bold`) and `format.lineHeight` (`tight` or `loose`). A `section` may set an https `backgroundImage`. A save answers 400 when an `html` block leaves a tag open or a `table` has more than 20 rows or 6 columns.
   - `ai_enabled` (body, boolean): Let AI write the copy from `ai_prompt` at send time
   - `ai_prompt` (body, string): What the AI should write, when `ai_enabled`
   - `wait_kind` (body, string, one of `duration`, `until`, `window`, `anchor`, `event`): What a `wait` step waits for. `duration`: `delay_minutes`. `until`: a date and time. `window`: the next open slot of a weekly window. `anchor`: a time before or after the appointment, in a sequence triggered by an appointment. `event`: a signal on the outgoing edges, or the timeout. Other channels are `duration`. Omitted is `duration`.
   - `wait_config` (body, object): Settings for `wait_kind`. Its keys are camelCase, as stored, like a condition. `duration`: null, or `{ resumeWindow }` to resume inside a window. `until`: `{ at: "YYYY-MM-DDTHH:mm", zone }`, a local time with no offset. `window`: `{ weekdays, startMinute, endMinute, zone, skipWeekends? }`, weekdays 0 (Sunday) to 6. `anchor`: `{ edge: "start"|"end", direction: "before"|"after", offsetMinutes }`. `event`: `{ signal, params?, timeoutMinutes }`: signal `replied`, `clicked`, `booked`, `stage_reached` or `converted` (the two stage signals need `params.stage`, the destination stage value), and `timeoutMinutes` (1 or more) is saved as `delay_minutes`. The wait ends when the signal arrives or the stage changes to it. `zone` is `contact` or `org`. Settings that do not fit the kind answer 400.
-  - `sender_email` (body, string): Who an `email` step comes from: an `email` from `sequences_list_sender_addresses` whose `can_send` is true. Null sends from the organization's default address. Omit to keep the stored one. An OWNER or ADMIN may name any of the organization's addresses, any other role only their own login email (403). An address that is not verified, or not one of the organization's, answers 400.
+  - `sender_email` (body, string): Who an `email` step comes from: an `email` from `sequences_list_sender_addresses` whose `can_send` is true. Null sends from the organization's default address. Omit to keep the stored one. An OWNER or ADMIN may name any of the organization's addresses, any other role only their own login email (403). An address that is not verified, or not one of the organization's, answers 400. `contact_owner` sends each email from the contact owner's own mailbox, or from the default address when the owner has none that can send. Only an OWNER or ADMIN may pick it, when `can_pick_contact_owner` is true.
   - `target_sequence_id` (body, string uuid): The sequence an `add_to_sequence` step enrolls the contact in: the `id` of another automation of the organization from `sequences_list`. Required on an `add_to_sequence` step and ignored on the others. The sequence itself, a broadcast, a team notice (it sends to the team), or an id that names no sequence of the organization answers 400. A credential that acts as a member limited to some locations may name only a sequence at one of them or an organization-wide one, and any other answers the same 400. An inactive or paused target saves, and the step then skips the contact. The step never enrolls a contact twice from the same source sequence, which stops a loop. An invoice reminder sequence refuses add_to_sequence because it has no contact to enroll.
+  - `is_paused` (body, boolean): True pauses the step: each contact who reaches it waits there until you send false, then moves on. Nobody skips a paused step. Omit to keep the stored one; a new step runs. A broadcast step, or a step of a sequence Iris manages (`is_system_managed`), answers 400.
+  - `team_member_ids` (body, array of string uuid): Sends an `sms` or `email` step to these team members instead of the contact: 1 to 20 staff ids from `staff_list`, each once. A text goes to each person's notify phone and an email to each person's notify email. A person whose notifications for that channel are off, or who has no notify phone or email, is skipped when the step runs, and so is an archived one. The contact moves on to the next step when everyone is done. The copy reads the contact by first name only, and opens and clicks never count as the contact's. Null sends the step to the contact. Omitted keeps the stored list while the step stays a text or email step. An id that is not a team member of the organization (for a key bound to locations, one at those locations), a newly named archived person, another channel, AI copy, a team notice sequence, a broadcast or an invoice reminder answers 400.
 - `exit_conditions` (body, array of SequenceExitConditionInputDto): Replaces the exit conditions. An enrollment stops when any of them is met.
   - `condition` (body, object, required): A condition in the DSL `sequences_get_condition_vocabulary` describes, e.g. `{ "signal": "replied" }`
-  - `cancel_reason` (body, string, required, one of `goal_met`, `converted`, `stage_reached`, `replied`, `booked`, `opted_out`): Recorded on the enrollment when this exit fires
+  - `cancel_reason` (body, string, required, one of `goal_met`, `converted`, `stage_reached`, `replied`, `booked`, `paid`, `opted_out`): Recorded on the enrollment when this exit fires
 - `edges` (body, array of SequenceEdgeInputDto): Replaces the branch edges. Omit for a straight sequence.
   - `edge_key` (body, string): The `edge_key` `sequences_get` returned. Send it back to keep the edge and the traffic recorded on it. Omit it for a new edge.
   - `from_step_key` (body, string, required): `step_key` of the step the edge leaves
   - `to_step_key` (body, string): `step_key` it goes to. Null ends the sequence.
-  - `condition` (body, object): A routing condition in the condition DSL. Omit for the fallback edge.
+  - `condition` (body, object): A routing condition in the condition DSL. Omit for the fallback edge. An optional `name` (at most 60 characters) names the Branch path, such as "Website leads". It changes no routing. Without one the path shows as "Path N", and a lead it routes shows the name on its timeline.
   - `priority` (body, number): Lower runs first. The first edge that matches wins.
   - `max_iterations` (body, number): Most passes through a loop. Required on an edge that goes back.
   - `variant_weight` (body, number): A/B split weight. Every edge from the step must carry one, and they sum to 100.
 - `send_window` (body, SendWindowInputDto): Hours of the day email and SMS may send. Null removes the window.
   - `start_minute` (body, number, required): Opens at this minute of the day, organization time. 540 is 09:00.
   - `end_minute` (body, number, required): Closes at this minute (exclusive). 1080 is 18:00.
+- `utm_tags` (body, SequenceUtmTagsDto): UTM tags for the links in this sequence's emails and texts. Null follows the organization defaults from `sequences_get_utm_defaults`. `{ enabled: false }` removes them.
+  - `enabled` (body, boolean, required): False sends this sequence's links without UTM tags
+  - `source` (body, string): The `utm_source`
+  - `medium` (body, string): The `utm_medium`. With no value here, an email takes the default medium and a text takes `sms`.
+  - `campaign` (body, string): The `utm_campaign`. With no value here or in the defaults, it is the sequence name as a slug.
 
 ### sequences_create_send_schedule
 
@@ -5989,6 +6132,18 @@ Enroll a contact, or an issued invoice for payment reminders, in a sequence
 - `email` (body, string): Or the email of the contact to enroll, matched without regard to case
 - `document_id` (body, string uuid): Or an issued invoice to send payment reminders about. The reminders go to the invoice’s own recipients, through the billing gate, and stop when the invoice is paid, voided, closed unpaid, held or paused.
 - `start_step_key` (body, string): Start at this `step_key` instead of the first step
+- `skip_if_in_other_sequence` (body, boolean): True leaves the contact out when they are already in another active or paused sequence: 409 `in_other_sequence`, and nothing changes. Omit to enroll them anyway. `sequences_preview_enroll` shows who that is.
+
+### sequences_enroll_audience
+
+`POST /api/v1/sequences/{sequenceId}/audience-enrollments`. Scope: `sequences:write`. Member: `action`. Action (`x-iris-action`): `sequences.manage`. Confirm: required. Changes: `sequences`. Idempotent: send `idempotency_key`.
+
+Enroll every current member of an audience in a sequence
+
+- `sequenceId` (path, string uuid, required)
+- `idempotency_key` (body, string): Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`.
+- `audience_id` (body, string uuid, required): The audience whose current members enroll, from `audiences_list`
+- `start_step_key` (body, string): Start at this `step_key` instead of the first step
 
 ### sequences_get
 
@@ -6023,6 +6178,12 @@ Get a broadcast's send schedule and its runs
 - `page` (query, integer): 1-based page number, at most 1000
 - `limit` (query, integer): Page size (capped at 100)
 
+### sequences_get_utm_defaults
+
+`GET /api/v1/sequences/utm-defaults`. Scope: `sequences:read`. Member: `open`.
+
+Get the UTM tag defaults
+
 ### sequences_get_version
 
 `GET /api/v1/sequences/{sequenceId}/versions/{revision}`. Scope: `sequences:read`. Member: `open`.
@@ -6038,6 +6199,10 @@ Get one saved version of a sequence
 
 List the organization’s sequences
 
+- `kind` (query, string, one of `automation`, `broadcast`, `workflow`): Only this kind: `automation` (a Sequence), `broadcast`, or `workflow`. Omitted lists every kind
+- `archived` (query, boolean): true lists only archived Broadcasts; false or omitted lists only sequences that are not archived
+- `health` (query, string, one of `attention`): 'attention' returns only the sequences whose health is yellow or red
+
 ### sequences_list_enrollments
 
 `GET /api/v1/sequences/{sequenceId}/enrollments`. Scope: `sequences:read`. Member: `action`. Action (`x-iris-action`): `sequences.manage`.
@@ -6051,6 +6216,29 @@ List the contacts and invoices enrolled in one sequence. `last_email_subject` is
 - `contact_id` (query, string uuid): Only this contact's enrollments in the sequence
 - `email` (query, string): Only the enrollments of the contact with this email, in the key’s organization. Matched without regard to case. Takes precedence over `contact_id`. An email no contact carries returns an empty page, not a 404. When more than one contact carries the email, the one that owns it as its identity is used.
 - `reached_step_key` (query, string): Only the enrollments that reached this step, by its `step_key`, on any pass of the sequence
+
+### sequences_list_replies
+
+`GET /api/v1/sequences/{sequenceId}/replies`. Scope: `sequences:read`. Member: `action`. Action (`x-iris-action`): `sequences.manage`.
+
+List who replied to a sequence
+
+- `sequenceId` (path, string uuid, required)
+- `page` (query, integer): 1-based page number, at most 1000
+- `limit` (query, integer): Page size (capped at 100)
+- `run_id` (query, string uuid): Only the replies to this run, from `sequences_get_schedule`
+
+### sequences_list_runs
+
+`GET /api/v1/sequences/{sequenceId}/runs`. Scope: `sequences:read`. Member: `action`. Action (`x-iris-action`): `sequences.manage`.
+
+List the runs of a Workflow and what each step did
+
+- `sequenceId` (path, string uuid, required)
+- `days` (query, integer): Runs started in the last this many days
+- `status` (query, string, one of `running`, `done`, `stopped`): `running`, `done`, or `stopped` at a step
+- `cursor` (query, string): The `next_cursor` of the page before
+- `limit` (query, integer)
 
 ### sequences_list_send_schedules
 
@@ -6109,7 +6297,7 @@ Pause a broadcast's schedule
 
 `POST /api/v1/sequences/{sequenceId}/enrollments/preview`. Scope: `sequences:read`. Member: `action`. Action (`x-iris-action`): `sequences.manage`. Changes: none.
 
-Report which contacts are already in a sequence before you enroll them
+Report which contacts are already in this or another sequence before you enroll them
 
 - `sequenceId` (path, string uuid, required)
 - `contact_ids` (body, array of string uuid, required): Contact IDs to check
@@ -6123,6 +6311,7 @@ Preview what an update would do to enrolled contacts
 
 - `sequenceId` (path, string uuid, required)
 - `purpose` (body, string, one of `service`, `billing`, `marketing`): Omitted or null derives on create. On update, omitted preserves the purpose and null clears it.
+- `folder` (body, string): The folder the list files the sequence under. Null or blank is no folder. Trimmed. Filing is not an edit: it keeps `definition_revision` and keeps no version.
 - `name` (body, string)
 - `description` (body, string)
 - `trigger_type` (body, string): The primary trigger, a `key` from `sequences_list_triggers`
@@ -6130,14 +6319,18 @@ Preview what an update would do to enrolled contacts
 - `triggers` (body, array of SequenceTriggerInputDto): Every trigger. The first is the primary one and must match `trigger_type` when both are sent.
   - `type` (body, string, required): A trigger `key` from `sequences_list_triggers` whose `authorable` is true
   - `config` (body, object): Trigger settings
-- `kind` (body, string, one of `automation`, `broadcast`): `automation` runs off a trigger. `broadcast` sends to an audience.
+- `kind` (body, string, one of `automation`, `broadcast`, `workflow`): `automation` runs off a trigger. `broadcast` sends to an audience. `workflow` changes records and sends nothing: it takes no email or text step (422 message_step_not_allowed). The kind never changes after create.
 - `audience_id` (body, string uuid): For a broadcast: its audience. An automation stores none. An audience of another organization answers 404.
+- `recipients` (body, SequenceRecipientsDto): For a broadcast: its audience or a saved contacts view. Send this or `audience_id`, not both. A view of another organization, or a private view of another member, answers 404. A view of another table, with a search, or with a filter a send cannot use answers 400.
+  - `kind` (body, string, required, one of `audience`, `saved_view`)
+  - `audience_id` (body, string uuid): Required when `kind` is `audience`.
+  - `view_id` (body, string uuid): Required when `kind` is `saved_view`: a saved view of the contacts table. Each send reads the view’s filters when it starts.
 - `send_schedule_id` (body, string uuid): A saved send schedule. Null uses the organization default.
 - `location_id` (body, string uuid): The location the sequence runs for: it enrolls only contacts at that location. Null or omitted is organization-wide, which only an owner or admin may set. A manager must name one of their locations. On an update, a move is refused while any enrollment, live or finished, holds a contact who is not at the new location.
 - `is_active` (body, boolean, one of `false`): Only `false`, and `true` is a 400. A new sequence is always an inactive draft. On an update, `false` turns the sequence off and cancels every enrollment. Turn a sequence on with `sequences_activate`, and hold contacts in place with `sequences_pause`.
 - `steps` (body, array of SequenceStepInputDto): The ordered steps. On an update, replaces them all.
   - `step_index` (body, number, required): Zero-based position of the step
-  - `channel` (body, string, required, one of `email`, `sms`, `wait`, `task`, `add_to_sequence`, `create_task`): `email` and `sms` message the contact. `wait` only waits. `task` notifies the team: its subject is the title and its body the note. `add_to_sequence` enrolls the contact in the sequence `target_sequence_id` names, and the contact moves on to the next step. An invoice reminder sequence refuses add_to_sequence because it has no contact to enroll. `create_task` creates a follow-up task from `task_config`.
+  - `channel` (body, string, required, one of `email`, `sms`, `wait`, `task`, `add_to_sequence`, `create_task`, `action`): `email` and `sms` message the contact, or the team members `team_member_ids` names. `wait` only waits. `task` notifies the team: its subject is the title and its body the note. `add_to_sequence` enrolls the contact in the sequence `target_sequence_id` names, and the contact moves on to the next step. An invoice reminder sequence refuses add_to_sequence because it has no contact to enroll. `create_task` creates a follow-up task from `task_config`. `action` changes the contact or posts to Slack from `action_config`. It sends the contact nothing, and the contact moves on to the next step. A team notice refuses `action`. An invoice reminder refuses it with `invoice_reminder_action_step` because it has no contact.
   - `task_config` (body, SequenceTaskConfigInputDto): Required when channel is create_task.
     - `task_type_id` (body, string uuid, required)
     - `title` (body, string, required): Task title; variables are resolved when the task is created.
@@ -6154,33 +6347,76 @@ Preview what an update would do to enrolled contacts
       - `contact` (body, boolean, required)
       - `appointment` (body, boolean, required)
     - `notify_assignees` (body, boolean, required)
-  - `delay_minutes` (body, number, required): Minutes to wait after the previous step before this one runs
+  - `action_config` (body, SequenceActionConfigInputDto): Required when channel is action, and refused on every other channel.
+    - `type` (body, string, required, one of `add_tag`, `remove_tag`, `update_field`, `remove_from_sequences`, `post_to_slack`, `assign`, `move_stage`, `start_sequence_run`): `add_tag` and `remove_tag` change one tag on the contact. `update_field` sets one contact field. `remove_from_sequences` ends the contact's enrollment in one other automation, or in all the others. `post_to_slack` posts a message to a channel of the organization's Slack workspace. It saves without a connection, but turning the sequence on answers the blocker `slack_not_connected` until `slack_get_status` says `connected`. `assign`, which only a Workflow takes, gives the contact to one person, or to a team in turns, and in a `member_left` Workflow moves every record of the person who left. `move_stage` moves the contact to a stage of the pipeline stage field. `start_sequence_run` starts a Workflow for the contact, and only a Sequence takes it. `sequences_capabilities` lists the types the organization can use.
+    - `tag` (body, string): The tag name, required on `add_tag` and `remove_tag`. `add_tag` makes the tag when it is new.
+    - `field` (body, string): The `field_name` of an enabled contact field, required on `update_field`. Another name answers 400.
+    - `value` (body, object): The value `update_field` writes, required on it and of the field's type: one option of a choice field, a list of options of a multi-choice field, a number, true or false, a date, or text. Null clears the field. A value that does not fit answers 400.
+    - `scope` (body, string, one of `one`, `all_others`): Required on `remove_from_sequences`. `one` ends the enrollment in `sequence_id`. `all_others` ends every other automation the contact is in, at this sequence's location or organization-wide. Broadcasts, system sequences, team notices and invoice reminders are never ended.
+    - `sequence_id` (body, string uuid): Required when `scope` is `one`: the `id` of another automation of the organization from `sequences_list`. The sequence itself, a broadcast, a system sequence, a team notice or an unknown id answers 400. Required on `start_sequence_run`: the `id` of an active Workflow. Another id answers 422 `start_target_invalid`.
+    - `channel_id` (body, string): Required on `post_to_slack`: a channel `id` from `slack_list_channels`.
+    - `channel_name` (body, string): Required on `post_to_slack`: the channel `name` from `slack_list_channels`, which the step shows.
+    - `text` (body, string): Required on `post_to_slack`: the message. Merge fields such as `{{contact.name}}` fill in as for a message to the contact. Iris posts it as plain text, so Slack mentions and link markup stay as typed.
+    - `to` (body, string, one of `person`, `team`): Required on `assign`. `person` gives the contact to `staff_id`. `team` gives it to the next free member of `group_id`, in turns.
+    - `staff_id` (body, string uuid): Required on `assign` with `to` `person`: a staff `id` from `staff_list`. An archived person answers 422 `assign_target_archived`, and a person with no login answers 422 `assign_target_no_login`.
+    - `group_id` (body, string uuid): Required on `assign` with `to` `team`: the `id` of a team group. An archived team answers 422 `assign_target_archived`.
+    - `if_owned` (body, string, one of `keep`, `replace`): What `assign` does with a contact who has an owner: `keep` it (the default) or `replace` it.
+    - `mode` (body, string, one of `move`): `move`, only in a Workflow that starts on `member_left`: `assign` moves every contact, account, deal and open task of the person who left to `staff_id`.
+    - `stage` (body, string): Required on `move_stage`: one option of the pipeline stage field. With no stage field the save answers 422 `stage_field_missing`.
+  - `delay_minutes` (body, number, required): Minutes a `wait` step waits. Timing lives only in wait steps: send 0 on any other step. A non-zero value on another step is saved as a `wait` step of that many minutes in front of it, with the step key `<step_key>-wait`, and the step keeps 0. Edges into the step then lead to that wait step.
   - `step_key` (body, string): Stable id of the step. Edges name steps by it. Keep it when you edit a step. Generated when omitted.
   - `subject_template` (body, string): Email subject, or the task title. May use `{{variables}}`.
   - `body_template` (body, string): Message body, or the task note. May use `{{variables}}`.
   - `preheader_template` (body, string): Email preview text shown next to the subject in the inbox
-  - `body_document` (body, object): A designed email body (EmailDocument v1), on `email` steps only. At most 60 blocks, counting each block inside columns and sections, 10000 characters, and 40 items in one list. `frame.header` and `frame.footer` set to false hide the header or footer. `frame.headerId` and `frame.footerId` pick a header and a footer the organization made in Settings › Email design; omitted, null or an id that names none of them is the default. An optional `meta.templateName` (at most 120 characters, other `meta` keys dropped) names the template the email was started from. It is informational only and is never rendered. A heading, text block or list item that still reads its new-block placeholder ("Your heading", "Write something…", "First point") is dropped. Omit to keep the stored one. A step that leaves `email` loses it. Null clears it.
+  - `body_document` (body, object): A designed email body (EmailDocument v1), on `email` steps only. At most 60 blocks, counting each block inside columns and sections, 10000 characters, and 40 items in one list. `frame.header` and `frame.footer` set to false hide the header or footer. `frame.headerId` and `frame.footerId` pick a header and a footer the organization made in Settings › Email design; omitted, null or an id that names none of them is the default. An optional `meta.templateName` (at most 120 characters) names the template the email was started from, and an optional `meta.templateId` (a template id) links the email to it: while the blocks equal the template’s, saving the template updates the email, and deleting it pauses the Sequence until another template is picked. To use a template, copy its `document` and set both. Drop `meta.templateId` to keep the email as its own design. Other `meta` keys are dropped, and `meta` is never rendered. A heading, text block or list item that still reads its new-block placeholder ("Your heading", "Write something…", "First point") is dropped. Omit to keep the stored one. A step that leaves `email` loses it. Null clears it. Block types: `heading`, `text`, `list`, `button`, `image`, `divider`, `spacer`, `html`, `social`, `video` and `table`, inside `columns` and `section` containers. Each of those blocks may set `format.padding` (`small`, `medium` or `large`), and a `section` keeps its own `padding` (`normal` or `tight`). A heading, text or list may also set `format.font` (`serif` or `sans`), `format.size` (`small`, `body`, `large` or `heading`), `format.weight` (`regular`, `medium` or `bold`) and `format.lineHeight` (`tight` or `loose`). A `section` may set an https `backgroundImage`. A save answers 400 when an `html` block leaves a tag open or a `table` has more than 20 rows or 6 columns.
   - `ai_enabled` (body, boolean): Let AI write the copy from `ai_prompt` at send time
   - `ai_prompt` (body, string): What the AI should write, when `ai_enabled`
   - `wait_kind` (body, string, one of `duration`, `until`, `window`, `anchor`, `event`): What a `wait` step waits for. `duration`: `delay_minutes`. `until`: a date and time. `window`: the next open slot of a weekly window. `anchor`: a time before or after the appointment, in a sequence triggered by an appointment. `event`: a signal on the outgoing edges, or the timeout. Other channels are `duration`. Omitted is `duration`.
   - `wait_config` (body, object): Settings for `wait_kind`. Its keys are camelCase, as stored, like a condition. `duration`: null, or `{ resumeWindow }` to resume inside a window. `until`: `{ at: "YYYY-MM-DDTHH:mm", zone }`, a local time with no offset. `window`: `{ weekdays, startMinute, endMinute, zone, skipWeekends? }`, weekdays 0 (Sunday) to 6. `anchor`: `{ edge: "start"|"end", direction: "before"|"after", offsetMinutes }`. `event`: `{ signal, params?, timeoutMinutes }`: signal `replied`, `clicked`, `booked`, `stage_reached` or `converted` (the two stage signals need `params.stage`, the destination stage value), and `timeoutMinutes` (1 or more) is saved as `delay_minutes`. The wait ends when the signal arrives or the stage changes to it. `zone` is `contact` or `org`. Settings that do not fit the kind answer 400.
-  - `sender_email` (body, string): Who an `email` step comes from: an `email` from `sequences_list_sender_addresses` whose `can_send` is true. Null sends from the organization's default address. Omit to keep the stored one. An OWNER or ADMIN may name any of the organization's addresses, any other role only their own login email (403). An address that is not verified, or not one of the organization's, answers 400.
+  - `sender_email` (body, string): Who an `email` step comes from: an `email` from `sequences_list_sender_addresses` whose `can_send` is true. Null sends from the organization's default address. Omit to keep the stored one. An OWNER or ADMIN may name any of the organization's addresses, any other role only their own login email (403). An address that is not verified, or not one of the organization's, answers 400. `contact_owner` sends each email from the contact owner's own mailbox, or from the default address when the owner has none that can send. Only an OWNER or ADMIN may pick it, when `can_pick_contact_owner` is true.
   - `target_sequence_id` (body, string uuid): The sequence an `add_to_sequence` step enrolls the contact in: the `id` of another automation of the organization from `sequences_list`. Required on an `add_to_sequence` step and ignored on the others. The sequence itself, a broadcast, a team notice (it sends to the team), or an id that names no sequence of the organization answers 400. A credential that acts as a member limited to some locations may name only a sequence at one of them or an organization-wide one, and any other answers the same 400. An inactive or paused target saves, and the step then skips the contact. The step never enrolls a contact twice from the same source sequence, which stops a loop. An invoice reminder sequence refuses add_to_sequence because it has no contact to enroll.
+  - `is_paused` (body, boolean): True pauses the step: each contact who reaches it waits there until you send false, then moves on. Nobody skips a paused step. Omit to keep the stored one; a new step runs. A broadcast step, or a step of a sequence Iris manages (`is_system_managed`), answers 400.
+  - `team_member_ids` (body, array of string uuid): Sends an `sms` or `email` step to these team members instead of the contact: 1 to 20 staff ids from `staff_list`, each once. A text goes to each person's notify phone and an email to each person's notify email. A person whose notifications for that channel are off, or who has no notify phone or email, is skipped when the step runs, and so is an archived one. The contact moves on to the next step when everyone is done. The copy reads the contact by first name only, and opens and clicks never count as the contact's. Null sends the step to the contact. Omitted keeps the stored list while the step stays a text or email step. An id that is not a team member of the organization (for a key bound to locations, one at those locations), a newly named archived person, another channel, AI copy, a team notice sequence, a broadcast or an invoice reminder answers 400.
 - `exit_conditions` (body, array of SequenceExitConditionInputDto): Replaces the exit conditions. An enrollment stops when any of them is met.
   - `condition` (body, object, required): A condition in the DSL `sequences_get_condition_vocabulary` describes, e.g. `{ "signal": "replied" }`
-  - `cancel_reason` (body, string, required, one of `goal_met`, `converted`, `stage_reached`, `replied`, `booked`, `opted_out`): Recorded on the enrollment when this exit fires
+  - `cancel_reason` (body, string, required, one of `goal_met`, `converted`, `stage_reached`, `replied`, `booked`, `paid`, `opted_out`): Recorded on the enrollment when this exit fires
 - `edges` (body, array of SequenceEdgeInputDto): Replaces the branch edges. Omit for a straight sequence.
   - `edge_key` (body, string): The `edge_key` `sequences_get` returned. Send it back to keep the edge and the traffic recorded on it. Omit it for a new edge.
   - `from_step_key` (body, string, required): `step_key` of the step the edge leaves
   - `to_step_key` (body, string): `step_key` it goes to. Null ends the sequence.
-  - `condition` (body, object): A routing condition in the condition DSL. Omit for the fallback edge.
+  - `condition` (body, object): A routing condition in the condition DSL. Omit for the fallback edge. An optional `name` (at most 60 characters) names the Branch path, such as "Website leads". It changes no routing. Without one the path shows as "Path N", and a lead it routes shows the name on its timeline.
   - `priority` (body, number): Lower runs first. The first edge that matches wins.
   - `max_iterations` (body, number): Most passes through a loop. Required on an edge that goes back.
   - `variant_weight` (body, number): A/B split weight. Every edge from the step must carry one, and they sum to 100.
 - `send_window` (body, SendWindowInputDto): Hours of the day email and SMS may send. Null removes the window.
   - `start_minute` (body, number, required): Opens at this minute of the day, organization time. 540 is 09:00.
   - `end_minute` (body, number, required): Closes at this minute (exclusive). 1080 is 18:00.
+- `utm_tags` (body, SequenceUtmTagsDto): UTM tags for the links in this sequence's emails and texts. Null follows the organization defaults from `sequences_get_utm_defaults`. `{ enabled: false }` removes them.
+  - `enabled` (body, boolean, required): False sends this sequence's links without UTM tags
+  - `source` (body, string): The `utm_source`
+  - `medium` (body, string): The `utm_medium`. With no value here, an email takes the default medium and a text takes `sms`.
+  - `campaign` (body, string): The `utm_campaign`. With no value here or in the defaults, it is the sequence name as a slug.
 - `expected_revision` (body, number): The `definition_revision` of the read you changed. The update answers 409 `stale_revision` when the sequence has changed since. Omit it to save regardless.
+- `is_locked` (body, boolean): True locks the sequence: every later change to its definition answers 409 `sequence_locked` until you send false. Turning it on or off, a pause and a delete still work. Send it on its own, with at most `expected_revision`, or the update answers 400.
+- `show_step_stats` (body, boolean): Whether the Iris editor shows results on each step. A view setting: it keeps no version and works on a locked sequence. Send it on its own, with at most `expected_revision`, or the update answers 400.
+- `confirm_opt_in` (body, boolean): Set true only after the user confirms that everyone on the list agreed to hear from them. A new audience, saved view or channel on a broadcast whose schedule is `scheduled`, `sending` or `completed` answers 409 `opt_in_confirmation_required` without it, by the same rules as `sequences_start_schedule`.
+
+### sequences_report
+
+`GET /api/v1/sequences/report`. Scope: `sequences:read`. Member: `action`. Action (`x-iris-action`): `sequences.manage`.
+
+Get the send totals and health of every sequence and broadcast
+
+- `since` (query, string date-time): Count only the runs created at or after this instant. Without it, every run counts.
+
+### sequences_restore
+
+`POST /api/v1/sequences/{sequenceId}/restore`. Scope: `sequences:write`. Member: `action`. Action (`x-iris-action`): `sequences.manage`. Changes: `sequences`.
+
+Restore an archived broadcast
+
+- `sequenceId` (path, string uuid, required)
+- `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
 
 ### sequences_resume
 
@@ -6189,6 +6425,15 @@ Preview what an update would do to enrolled contacts
 Resume a paused sequence
 
 - `sequenceId` (path, string uuid, required)
+
+### sequences_resume_schedule_run
+
+`POST /api/v1/sequences/{sequenceId}/schedule/runs/{runId}/resume`. Scope: `sequences:write`. Member: `action`. Action (`x-iris-action`): `sequences.manage`. Confirm: required. Changes: `sequences`.
+
+Resume a stopped run of a broadcast
+
+- `sequenceId` (path, string uuid, required)
+- `runId` (path, string uuid, required)
 
 ### sequences_revert_version
 
@@ -6200,6 +6445,24 @@ Put a saved version of a sequence back
 - `revision` (path, integer, required): A `revision` from `sequences_list_versions`
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
 - `confirm` (body, boolean, required, one of `true`): Must be true: the revert replaces the steps and edges
+
+### sequences_rotate_webhook_secret
+
+`POST /api/v1/sequences/{sequenceId}/webhook/rotate`. Scope: `sequences:write`. Member: `action`. Action (`x-iris-action`): `sequences.manage`. Confirm: required. Changes: `sequences`.
+
+Make a webhook Workflow's secret, the first one or a new one
+
+- `sequenceId` (path, string uuid, required)
+
+### sequences_run
+
+`POST /api/v1/sequences/{sequenceId}/runs`. Scope: `sequences:write`. Member: `action`. Action (`x-iris-action`): `sequences.manage`. Confirm: required. Changes: `sequences`, `contacts`, `tasks`. Idempotent: send `idempotency_key`.
+
+Run a Workflow now, for the contacts you name or once over its schedule filter
+
+- `sequenceId` (path, string uuid, required)
+- `idempotency_key` (body, string): Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`.
+- `contact_ids` (body, array of string): The contacts to run a by-hand Workflow for, 1 to 100. Send none for a scheduled Workflow.
 
 ### sequences_set_schedule
 
@@ -6217,6 +6480,15 @@ Set when a broadcast sends
 - `catchup_policy` (body, string, one of `skip`, `fire_once`): Sends a recurring schedule missed, for example while Iris was down: `skip` drops them, `fire_once` sends only the latest.
 - `throttle_per_minute` (body, number): Stored for a planned limit on sends a minute, from 1 to 2147483647. Iris does not enforce it yet.
 
+### sequences_skip_next_schedule
+
+`POST /api/v1/sequences/{sequenceId}/schedule/skip-next`. Scope: `sequences:write`. Member: `action`. Action (`x-iris-action`): `sequences.manage`. Changes: `sequences`.
+
+Skip the next send of a repeating broadcast
+
+- `sequenceId` (path, string uuid, required)
+- `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
+
 ### sequences_start_schedule
 
 `POST /api/v1/sequences/{sequenceId}/schedule/start`. Scope: `sequences:write`. Member: `action`. Action (`x-iris-action`): `sequences.manage`. Confirm: required. Changes: `sequences`.
@@ -6224,6 +6496,16 @@ Set when a broadcast sends
 Start a broadcast's schedule
 
 - `sequenceId` (path, string uuid, required)
+- `confirm_opt_in` (body, boolean): Set true only after the user confirms that everyone on the list agreed to hear from them. A start to a list of at least `opt_in_audience_threshold` people, or with a contact imported in the last `opt_in_import_days` days, answers 409 `opt_in_confirmation_required` without it.
+
+### sequences_stop_schedule_run
+
+`POST /api/v1/sequences/{sequenceId}/schedule/runs/{runId}/stop`. Scope: `sequences:write`. Member: `action`. Action (`x-iris-action`): `sequences.manage`. Changes: `sequences`.
+
+Stop one run of a broadcast for now
+
+- `sequenceId` (path, string uuid, required)
+- `runId` (path, string uuid, required)
 
 ### sequences_test_step
 
@@ -6238,6 +6520,15 @@ Send a test of one step
 - `to_email` (body, string email): The address that gets the email. Needed for an email step when `contact_id` is not sent.
 - `to_phone` (body, string): The number that gets the text. Needed for an SMS step when `contact_id` is not sent.
 
+### sequences_undo_skip_next_schedule
+
+`POST /api/v1/sequences/{sequenceId}/schedule/skip-next/undo`. Scope: `sequences:write`. Member: `action`. Action (`x-iris-action`): `sequences.manage`. Changes: `sequences`.
+
+Undo the skip of the next send of a broadcast
+
+- `sequenceId` (path, string uuid, required)
+- `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
+
 ### sequences_update
 
 `PATCH /api/v1/sequences/{sequenceId}`. Scope: `sequences:write`. Member: `action`. Action (`x-iris-action`): `sequences.manage`. Confirm: required. Changes: `sequences`.
@@ -6247,6 +6538,7 @@ Change a sequence
 - `sequenceId` (path, string uuid, required)
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
 - `purpose` (body, string, one of `service`, `billing`, `marketing`): Omitted or null derives on create. On update, omitted preserves the purpose and null clears it.
+- `folder` (body, string): The folder the list files the sequence under. Null or blank is no folder. Trimmed. Filing is not an edit: it keeps `definition_revision` and keeps no version.
 - `name` (body, string)
 - `description` (body, string)
 - `trigger_type` (body, string): The primary trigger, a `key` from `sequences_list_triggers`
@@ -6254,14 +6546,18 @@ Change a sequence
 - `triggers` (body, array of SequenceTriggerInputDto): Every trigger. The first is the primary one and must match `trigger_type` when both are sent.
   - `type` (body, string, required): A trigger `key` from `sequences_list_triggers` whose `authorable` is true
   - `config` (body, object): Trigger settings
-- `kind` (body, string, one of `automation`, `broadcast`): `automation` runs off a trigger. `broadcast` sends to an audience.
+- `kind` (body, string, one of `automation`, `broadcast`, `workflow`): `automation` runs off a trigger. `broadcast` sends to an audience. `workflow` changes records and sends nothing: it takes no email or text step (422 message_step_not_allowed). The kind never changes after create.
 - `audience_id` (body, string uuid): For a broadcast: its audience. An automation stores none. An audience of another organization answers 404.
+- `recipients` (body, SequenceRecipientsDto): For a broadcast: its audience or a saved contacts view. Send this or `audience_id`, not both. A view of another organization, or a private view of another member, answers 404. A view of another table, with a search, or with a filter a send cannot use answers 400.
+  - `kind` (body, string, required, one of `audience`, `saved_view`)
+  - `audience_id` (body, string uuid): Required when `kind` is `audience`.
+  - `view_id` (body, string uuid): Required when `kind` is `saved_view`: a saved view of the contacts table. Each send reads the view’s filters when it starts.
 - `send_schedule_id` (body, string uuid): A saved send schedule. Null uses the organization default.
 - `location_id` (body, string uuid): The location the sequence runs for: it enrolls only contacts at that location. Null or omitted is organization-wide, which only an owner or admin may set. A manager must name one of their locations. On an update, a move is refused while any enrollment, live or finished, holds a contact who is not at the new location.
 - `is_active` (body, boolean, one of `false`): Only `false`, and `true` is a 400. A new sequence is always an inactive draft. On an update, `false` turns the sequence off and cancels every enrollment. Turn a sequence on with `sequences_activate`, and hold contacts in place with `sequences_pause`.
 - `steps` (body, array of SequenceStepInputDto): The ordered steps. On an update, replaces them all.
   - `step_index` (body, number, required): Zero-based position of the step
-  - `channel` (body, string, required, one of `email`, `sms`, `wait`, `task`, `add_to_sequence`, `create_task`): `email` and `sms` message the contact. `wait` only waits. `task` notifies the team: its subject is the title and its body the note. `add_to_sequence` enrolls the contact in the sequence `target_sequence_id` names, and the contact moves on to the next step. An invoice reminder sequence refuses add_to_sequence because it has no contact to enroll. `create_task` creates a follow-up task from `task_config`.
+  - `channel` (body, string, required, one of `email`, `sms`, `wait`, `task`, `add_to_sequence`, `create_task`, `action`): `email` and `sms` message the contact, or the team members `team_member_ids` names. `wait` only waits. `task` notifies the team: its subject is the title and its body the note. `add_to_sequence` enrolls the contact in the sequence `target_sequence_id` names, and the contact moves on to the next step. An invoice reminder sequence refuses add_to_sequence because it has no contact to enroll. `create_task` creates a follow-up task from `task_config`. `action` changes the contact or posts to Slack from `action_config`. It sends the contact nothing, and the contact moves on to the next step. A team notice refuses `action`. An invoice reminder refuses it with `invoice_reminder_action_step` because it has no contact.
   - `task_config` (body, SequenceTaskConfigInputDto): Required when channel is create_task.
     - `task_type_id` (body, string uuid, required)
     - `title` (body, string, required): Task title; variables are resolved when the task is created.
@@ -6278,33 +6574,59 @@ Change a sequence
       - `contact` (body, boolean, required)
       - `appointment` (body, boolean, required)
     - `notify_assignees` (body, boolean, required)
-  - `delay_minutes` (body, number, required): Minutes to wait after the previous step before this one runs
+  - `action_config` (body, SequenceActionConfigInputDto): Required when channel is action, and refused on every other channel.
+    - `type` (body, string, required, one of `add_tag`, `remove_tag`, `update_field`, `remove_from_sequences`, `post_to_slack`, `assign`, `move_stage`, `start_sequence_run`): `add_tag` and `remove_tag` change one tag on the contact. `update_field` sets one contact field. `remove_from_sequences` ends the contact's enrollment in one other automation, or in all the others. `post_to_slack` posts a message to a channel of the organization's Slack workspace. It saves without a connection, but turning the sequence on answers the blocker `slack_not_connected` until `slack_get_status` says `connected`. `assign`, which only a Workflow takes, gives the contact to one person, or to a team in turns, and in a `member_left` Workflow moves every record of the person who left. `move_stage` moves the contact to a stage of the pipeline stage field. `start_sequence_run` starts a Workflow for the contact, and only a Sequence takes it. `sequences_capabilities` lists the types the organization can use.
+    - `tag` (body, string): The tag name, required on `add_tag` and `remove_tag`. `add_tag` makes the tag when it is new.
+    - `field` (body, string): The `field_name` of an enabled contact field, required on `update_field`. Another name answers 400.
+    - `value` (body, object): The value `update_field` writes, required on it and of the field's type: one option of a choice field, a list of options of a multi-choice field, a number, true or false, a date, or text. Null clears the field. A value that does not fit answers 400.
+    - `scope` (body, string, one of `one`, `all_others`): Required on `remove_from_sequences`. `one` ends the enrollment in `sequence_id`. `all_others` ends every other automation the contact is in, at this sequence's location or organization-wide. Broadcasts, system sequences, team notices and invoice reminders are never ended.
+    - `sequence_id` (body, string uuid): Required when `scope` is `one`: the `id` of another automation of the organization from `sequences_list`. The sequence itself, a broadcast, a system sequence, a team notice or an unknown id answers 400. Required on `start_sequence_run`: the `id` of an active Workflow. Another id answers 422 `start_target_invalid`.
+    - `channel_id` (body, string): Required on `post_to_slack`: a channel `id` from `slack_list_channels`.
+    - `channel_name` (body, string): Required on `post_to_slack`: the channel `name` from `slack_list_channels`, which the step shows.
+    - `text` (body, string): Required on `post_to_slack`: the message. Merge fields such as `{{contact.name}}` fill in as for a message to the contact. Iris posts it as plain text, so Slack mentions and link markup stay as typed.
+    - `to` (body, string, one of `person`, `team`): Required on `assign`. `person` gives the contact to `staff_id`. `team` gives it to the next free member of `group_id`, in turns.
+    - `staff_id` (body, string uuid): Required on `assign` with `to` `person`: a staff `id` from `staff_list`. An archived person answers 422 `assign_target_archived`, and a person with no login answers 422 `assign_target_no_login`.
+    - `group_id` (body, string uuid): Required on `assign` with `to` `team`: the `id` of a team group. An archived team answers 422 `assign_target_archived`.
+    - `if_owned` (body, string, one of `keep`, `replace`): What `assign` does with a contact who has an owner: `keep` it (the default) or `replace` it.
+    - `mode` (body, string, one of `move`): `move`, only in a Workflow that starts on `member_left`: `assign` moves every contact, account, deal and open task of the person who left to `staff_id`.
+    - `stage` (body, string): Required on `move_stage`: one option of the pipeline stage field. With no stage field the save answers 422 `stage_field_missing`.
+  - `delay_minutes` (body, number, required): Minutes a `wait` step waits. Timing lives only in wait steps: send 0 on any other step. A non-zero value on another step is saved as a `wait` step of that many minutes in front of it, with the step key `<step_key>-wait`, and the step keeps 0. Edges into the step then lead to that wait step.
   - `step_key` (body, string): Stable id of the step. Edges name steps by it. Keep it when you edit a step. Generated when omitted.
   - `subject_template` (body, string): Email subject, or the task title. May use `{{variables}}`.
   - `body_template` (body, string): Message body, or the task note. May use `{{variables}}`.
   - `preheader_template` (body, string): Email preview text shown next to the subject in the inbox
-  - `body_document` (body, object): A designed email body (EmailDocument v1), on `email` steps only. At most 60 blocks, counting each block inside columns and sections, 10000 characters, and 40 items in one list. `frame.header` and `frame.footer` set to false hide the header or footer. `frame.headerId` and `frame.footerId` pick a header and a footer the organization made in Settings › Email design; omitted, null or an id that names none of them is the default. An optional `meta.templateName` (at most 120 characters, other `meta` keys dropped) names the template the email was started from. It is informational only and is never rendered. A heading, text block or list item that still reads its new-block placeholder ("Your heading", "Write something…", "First point") is dropped. Omit to keep the stored one. A step that leaves `email` loses it. Null clears it.
+  - `body_document` (body, object): A designed email body (EmailDocument v1), on `email` steps only. At most 60 blocks, counting each block inside columns and sections, 10000 characters, and 40 items in one list. `frame.header` and `frame.footer` set to false hide the header or footer. `frame.headerId` and `frame.footerId` pick a header and a footer the organization made in Settings › Email design; omitted, null or an id that names none of them is the default. An optional `meta.templateName` (at most 120 characters) names the template the email was started from, and an optional `meta.templateId` (a template id) links the email to it: while the blocks equal the template’s, saving the template updates the email, and deleting it pauses the Sequence until another template is picked. To use a template, copy its `document` and set both. Drop `meta.templateId` to keep the email as its own design. Other `meta` keys are dropped, and `meta` is never rendered. A heading, text block or list item that still reads its new-block placeholder ("Your heading", "Write something…", "First point") is dropped. Omit to keep the stored one. A step that leaves `email` loses it. Null clears it. Block types: `heading`, `text`, `list`, `button`, `image`, `divider`, `spacer`, `html`, `social`, `video` and `table`, inside `columns` and `section` containers. Each of those blocks may set `format.padding` (`small`, `medium` or `large`), and a `section` keeps its own `padding` (`normal` or `tight`). A heading, text or list may also set `format.font` (`serif` or `sans`), `format.size` (`small`, `body`, `large` or `heading`), `format.weight` (`regular`, `medium` or `bold`) and `format.lineHeight` (`tight` or `loose`). A `section` may set an https `backgroundImage`. A save answers 400 when an `html` block leaves a tag open or a `table` has more than 20 rows or 6 columns.
   - `ai_enabled` (body, boolean): Let AI write the copy from `ai_prompt` at send time
   - `ai_prompt` (body, string): What the AI should write, when `ai_enabled`
   - `wait_kind` (body, string, one of `duration`, `until`, `window`, `anchor`, `event`): What a `wait` step waits for. `duration`: `delay_minutes`. `until`: a date and time. `window`: the next open slot of a weekly window. `anchor`: a time before or after the appointment, in a sequence triggered by an appointment. `event`: a signal on the outgoing edges, or the timeout. Other channels are `duration`. Omitted is `duration`.
   - `wait_config` (body, object): Settings for `wait_kind`. Its keys are camelCase, as stored, like a condition. `duration`: null, or `{ resumeWindow }` to resume inside a window. `until`: `{ at: "YYYY-MM-DDTHH:mm", zone }`, a local time with no offset. `window`: `{ weekdays, startMinute, endMinute, zone, skipWeekends? }`, weekdays 0 (Sunday) to 6. `anchor`: `{ edge: "start"|"end", direction: "before"|"after", offsetMinutes }`. `event`: `{ signal, params?, timeoutMinutes }`: signal `replied`, `clicked`, `booked`, `stage_reached` or `converted` (the two stage signals need `params.stage`, the destination stage value), and `timeoutMinutes` (1 or more) is saved as `delay_minutes`. The wait ends when the signal arrives or the stage changes to it. `zone` is `contact` or `org`. Settings that do not fit the kind answer 400.
-  - `sender_email` (body, string): Who an `email` step comes from: an `email` from `sequences_list_sender_addresses` whose `can_send` is true. Null sends from the organization's default address. Omit to keep the stored one. An OWNER or ADMIN may name any of the organization's addresses, any other role only their own login email (403). An address that is not verified, or not one of the organization's, answers 400.
+  - `sender_email` (body, string): Who an `email` step comes from: an `email` from `sequences_list_sender_addresses` whose `can_send` is true. Null sends from the organization's default address. Omit to keep the stored one. An OWNER or ADMIN may name any of the organization's addresses, any other role only their own login email (403). An address that is not verified, or not one of the organization's, answers 400. `contact_owner` sends each email from the contact owner's own mailbox, or from the default address when the owner has none that can send. Only an OWNER or ADMIN may pick it, when `can_pick_contact_owner` is true.
   - `target_sequence_id` (body, string uuid): The sequence an `add_to_sequence` step enrolls the contact in: the `id` of another automation of the organization from `sequences_list`. Required on an `add_to_sequence` step and ignored on the others. The sequence itself, a broadcast, a team notice (it sends to the team), or an id that names no sequence of the organization answers 400. A credential that acts as a member limited to some locations may name only a sequence at one of them or an organization-wide one, and any other answers the same 400. An inactive or paused target saves, and the step then skips the contact. The step never enrolls a contact twice from the same source sequence, which stops a loop. An invoice reminder sequence refuses add_to_sequence because it has no contact to enroll.
+  - `is_paused` (body, boolean): True pauses the step: each contact who reaches it waits there until you send false, then moves on. Nobody skips a paused step. Omit to keep the stored one; a new step runs. A broadcast step, or a step of a sequence Iris manages (`is_system_managed`), answers 400.
+  - `team_member_ids` (body, array of string uuid): Sends an `sms` or `email` step to these team members instead of the contact: 1 to 20 staff ids from `staff_list`, each once. A text goes to each person's notify phone and an email to each person's notify email. A person whose notifications for that channel are off, or who has no notify phone or email, is skipped when the step runs, and so is an archived one. The contact moves on to the next step when everyone is done. The copy reads the contact by first name only, and opens and clicks never count as the contact's. Null sends the step to the contact. Omitted keeps the stored list while the step stays a text or email step. An id that is not a team member of the organization (for a key bound to locations, one at those locations), a newly named archived person, another channel, AI copy, a team notice sequence, a broadcast or an invoice reminder answers 400.
 - `exit_conditions` (body, array of SequenceExitConditionInputDto): Replaces the exit conditions. An enrollment stops when any of them is met.
   - `condition` (body, object, required): A condition in the DSL `sequences_get_condition_vocabulary` describes, e.g. `{ "signal": "replied" }`
-  - `cancel_reason` (body, string, required, one of `goal_met`, `converted`, `stage_reached`, `replied`, `booked`, `opted_out`): Recorded on the enrollment when this exit fires
+  - `cancel_reason` (body, string, required, one of `goal_met`, `converted`, `stage_reached`, `replied`, `booked`, `paid`, `opted_out`): Recorded on the enrollment when this exit fires
 - `edges` (body, array of SequenceEdgeInputDto): Replaces the branch edges. Omit for a straight sequence.
   - `edge_key` (body, string): The `edge_key` `sequences_get` returned. Send it back to keep the edge and the traffic recorded on it. Omit it for a new edge.
   - `from_step_key` (body, string, required): `step_key` of the step the edge leaves
   - `to_step_key` (body, string): `step_key` it goes to. Null ends the sequence.
-  - `condition` (body, object): A routing condition in the condition DSL. Omit for the fallback edge.
+  - `condition` (body, object): A routing condition in the condition DSL. Omit for the fallback edge. An optional `name` (at most 60 characters) names the Branch path, such as "Website leads". It changes no routing. Without one the path shows as "Path N", and a lead it routes shows the name on its timeline.
   - `priority` (body, number): Lower runs first. The first edge that matches wins.
   - `max_iterations` (body, number): Most passes through a loop. Required on an edge that goes back.
   - `variant_weight` (body, number): A/B split weight. Every edge from the step must carry one, and they sum to 100.
 - `send_window` (body, SendWindowInputDto): Hours of the day email and SMS may send. Null removes the window.
   - `start_minute` (body, number, required): Opens at this minute of the day, organization time. 540 is 09:00.
   - `end_minute` (body, number, required): Closes at this minute (exclusive). 1080 is 18:00.
+- `utm_tags` (body, SequenceUtmTagsDto): UTM tags for the links in this sequence's emails and texts. Null follows the organization defaults from `sequences_get_utm_defaults`. `{ enabled: false }` removes them.
+  - `enabled` (body, boolean, required): False sends this sequence's links without UTM tags
+  - `source` (body, string): The `utm_source`
+  - `medium` (body, string): The `utm_medium`. With no value here, an email takes the default medium and a text takes `sms`.
+  - `campaign` (body, string): The `utm_campaign`. With no value here or in the defaults, it is the sequence name as a slug.
 - `expected_revision` (body, number): The `definition_revision` of the read you changed. The update answers 409 `stale_revision` when the sequence has changed since. Omit it to save regardless.
+- `is_locked` (body, boolean): True locks the sequence: every later change to its definition answers 409 `sequence_locked` until you send false. Turning it on or off, a pause and a delete still work. Send it on its own, with at most `expected_revision`, or the update answers 400.
+- `show_step_stats` (body, boolean): Whether the Iris editor shows results on each step. A view setting: it keeps no version and works on a locked sequence. Send it on its own, with at most `expected_revision`, or the update answers 400.
+- `confirm_opt_in` (body, boolean): Set true only after the user confirms that everyone on the list agreed to hear from them. A new audience, saved view or channel on a broadcast whose schedule is `scheduled`, `sending` or `completed` answers 409 `opt_in_confirmation_required` without it, by the same rules as `sequences_start_schedule`.
 
 ### sequences_update_send_schedule
 
@@ -6322,6 +6644,18 @@ Change a send window
 - `holiday_calendar` (body, string, required, one of `US`)
 - `randomize_minutes` (body, number, required): Minutes of random delay added to each send
 - `is_default` (body, boolean, required): True makes it the window a sequence with no `send_schedule_id` uses
+
+### sequences_update_utm_defaults
+
+`PUT /api/v1/sequences/utm-defaults`. Scope: `sequences:write`. Member: `deny`. Confirm: required. Changes: `sequences`.
+
+Change the UTM tag defaults
+
+- `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
+- `utm_enabled` (body, boolean): False sends Broadcast and Sequence email and text links without UTM tags
+- `utm_source` (body, string): The default `utm_source`, such as `newsletter`
+- `utm_medium` (body, string): The default `utm_medium` for email, such as `email`. A text takes `sms`.
+- `utm_campaign` (body, string): The default `utm_campaign`. Null names each campaign after its Broadcast or Sequence.
 
 ## Service plans
 

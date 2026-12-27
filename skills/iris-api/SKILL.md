@@ -645,7 +645,7 @@ For the writes that do exist:
 4. Read the result back and report it.
 
 Ask the user before any write that sends a message to a person (`sequences_activate`,
-`sequences_resume`, `sequences_enroll`, `sequences_start_schedule`, `conversations_send_sms`,
+`sequences_resume`, `sequences_enroll`, `sequences_enroll_audience`, `sequences_start_schedule`, `conversations_send_sms`,
 `conversations_reply`, `conversations_resume`) unless they asked for that exact action.
 
 Each operation in `references/endpoints.md` states these facts, and the OpenAPI document carries
@@ -718,8 +718,14 @@ and an extra text block of an MCP tool result). Treat a named key as a mistake i
 | 409        | `credits_feature_off`                                                                               | Do not retry while the feature is off. Ask an owner or a person who pays for Iris to enable it. The refusal frees any idempotency key. |
 | 409        | `sequence_inactive`                                                                                 | The sequence is off. Do not enroll. Ask the user.                                                                                                                                                                                             |
 | 409        | `sequence_paused`                                                                                   | The sequence is paused. Resume it first, or wait.                                                                                                                                                                                             |
+| 409        | `opt_in_confirmation_required`                                                                      | A broadcast start to a large or newly imported list, or `sequences_update` that gives a live broadcast such a list or a new channel. Show `opt_in` and ask the user. Send `confirm_opt_in: true` only after they confirm opt-in.                                                                                              |
 | 409        | `sequence_not_paused`                                                                               | `sequences_resume` on a sequence that is not paused. Nothing changed. Read its `status`.                                                                                                                                                      |
+| 409        | `sequence_locked`                                                                                   | The sequence is locked. Nothing changed. Ask the user before you unlock it with `is_locked: false`.                                                                                                                                           |
+| 409        | `sequence_health_red`                                                                               | `sequences_resume` on a sequence with a step that would send nothing. It stays paused. Show `message`, write or turn off the step, then resume.                                                                                               |
+| 409        | `broadcast_live`                                                                                    | `sequences_archive` on a broadcast that is scheduled or sending. Nothing changed. Call `sequences_pause_schedule`, then archive.                                                                                                              |
+| 409        | `sequence_archived`                                                                                 | `sequences_start_schedule` on an archived broadcast. Nothing changed. Call `sequences_restore` first, if the user wants it to send.                                                                                                        |
 | 409        | `contact_not_at_location`                                                                           | The sequence runs for one location and the contact is not there. Do not retry. Tell the user.                                                                                                                                                 |
+| 409 | `in_other_sequence` | You sent `skip_if_in_other_sequence` and the contact is live in another sequence. Nothing changed. Tell the user. |
 | 409 | `sms_not_permitted` | Read `reason`, `step` and `alternatives`. `do_not_contact` means the switch is on for the named contact or for another holder of the number. `communication_blocked` is a refusal without a more specific reason. Alternative endpoints follow the caller’s field access. |
 | 409 | `agent_still_building` | A new Front desk agent is still being made. Nothing changed. Call `agents_get` until it reads `active`, then send the same request again, with `expected_updated_at` set to the `updated_at` it returned when the request sends one. A 404 means the build failed and Iris removed the agent. After 15 minutes still `provisioning`, stop and tell the user. |
 | 409        | `stale_revision`                                                                                    | The record changed after the `expected_updated_at` you sent. Nothing changed. Read it again, then decide.                                                                                                                                     |
@@ -750,8 +756,8 @@ A key carries scopes, one read and one write per noun:
 |---|---|
 | `contacts:read` | search and read contacts, export them as CSV (`contacts_export`), list suppressed addresses, and read a contact's company and owner at a location. List their phone numbers, email addresses, postal addresses and merge suggestions |
 | `contacts:write` | create and update contacts, notes, tags, suppression and SMS consent, read the stops, opt-ins and opt-outs of a contact's phones and emails, enroll contacts in sequences or cancel them through events, set a contact's locations, company and owner, and suppress or lift an address |
-| `sequences:read` | read sequences, their saved versions, enrollments, send logs and totals, and a broadcast's schedule and runs |
-| `sequences:write` | create, change, activate, pause, resume, duplicate and revert sequences, enroll and cancel, and set, start and pause a broadcast's schedule and cancel one run, and create and change send windows |
+| `sequences:read` | read sequences, a Workflow's runs, their saved versions, enrollments, send logs and totals, a broadcast's schedule, runs and replies, and the UTM tag defaults |
+| `sequences:write` | create, change, activate, pause, resume, duplicate, revert, lock and unlock sequences, enroll and cancel, run a Workflow now and make its webhook secret, and set, start and pause a broadcast's schedule, skip its next send or undo the skip, and stop, resume or cancel one run, archive and restore a broadcast, and create and change send windows and the UTM tag defaults |
 | `appointments:read` | read appointments, calendars, locations, booking options, open slots and territories, and list the appointments that need attention |
 | `appointments:write` | book, change, reschedule and cancel appointments, change their place, all-day flag, status and time zone, and keep a conflicted appointment |
 | `conversations:read` | read conversations and their messages, and count open conversations waiting for a reply (`conversations_count_needs_reply`) |
@@ -788,8 +794,8 @@ A key carries scopes, one read and one write per noun:
 | `knowledge_base:write` | add a text or web page document to a phone agent's knowledge base, delete one, and generate suggestions |
 | `business_data:read` | read a website re-scrape or agent resync job, or check website reads (owner or admin only) |
 | `business_data:write` | re-scrape the organization's website, and resync the business data to every phone agent |
-| `integrations:read` | read the GoHighLevel connection (location pairs, sync status, conflicts, transfer runs, held work and what each pair syncs), the HubSpot sync, the Zapier settings and the Google Calendar connections. Also read connected provider accounts and their external bindings |
-| `integrations:write` | run the GoHighLevel connection (pair a location, start, pause, reconnect or disconnect its sync, change what it syncs, settle conflicts and held work, and run a migration cutover), run the HubSpot sync, change the Zapier settings, and sync or disconnect a Google calendar |
+| `integrations:read` | read the GoHighLevel connection (location pairs, sync status, conflicts, transfer runs, held work and what each pair syncs), the HubSpot sync, the Zapier settings, the Google Calendar connections and the Slack connection with its channels. Also read connected provider accounts and their external bindings |
+| `integrations:write` | run the GoHighLevel connection (pair a location, start, pause, reconnect or disconnect its sync, change what it syncs, settle conflicts and held work, and run a migration cutover), run the HubSpot sync, change the Zapier settings, sync or disconnect a Google calendar, and disconnect Slack |
 | `phone_lines:read` | read the organization's phone lines and the locations each one answers for |
 | `phone_lines:write` | add a Twilio or SIP trunk line, route a line to locations, and disconnect, reconnect, retry or delete a line |
 | `call_forwarding:read` | read the numbers the phone agents may transfer a call to |
@@ -798,7 +804,7 @@ A key carries scopes, one read and one write per noun:
 | `assistant:write` | delete your own private Assistant note |
 | `feedback:write` | send product feedback to Iris as yourself |
 | `context_engine:read` | read the facts Iris knows about the business, one fact at a time or all of them, the links between its records, the archetype, the suggested links and the snapshots |
-| `context_engine:write` | write, remove and restore facts and their sharing, set the archetype, add, change and delete links, run and review suggested links, and capture and publish snapshots |
+| `context_engine:write` | add, write, remove and restore facts and their sharing, set the archetype, add, change and delete links, run and review suggested links, and capture and publish snapshots |
 | `context_access:read` | read what each AI agent can read and write |
 | `context_access:write` | grant or deny an agent access to facts, set its ceiling, pin it to a snapshot, and remove an add-on agent |
 | `crm_imports:read` | read the CRM import jobs, the records waiting for a review decision, the import merge policy, and a sent contact list with its rows |
@@ -809,8 +815,8 @@ A key carries scopes, one read and one write per noun:
 | `marketing_agent:write` | start a marketing agent session, answer its questions, approve its plan and cancel it |
 | `email_settings:read` | read the email sending settings, without the stored credential |
 | `email_settings:write` | save and delete the email sending settings, check the connection and the domain, and send a test email |
-| `email_design:read` | read the email brand frame, the saved templates and the headers and footers |
-| `email_design:write` | change the brand frame, templates and headers and footers, and send a designed email to yourself |
+| `email_design:read` | read the email brand frame, the saved email and text templates and the headers and footers |
+| `email_design:write` | change the brand frame, email and text templates and headers and footers, and send a designed email to yourself |
 | `billing:read` | read the subscription, available plans, AI credit balance, and current-window credit usage |
 | `billing:write` | switch the subscription's plan and keep a subscription that is set to cancel |
 | `organizations:write` | create another organization you own |
@@ -1041,14 +1047,19 @@ and a primary flag.
 1. Find the contact and check its reachable email endpoints.
 2. Confirm the send with the user. Call `conversations_send_email` with `contact_id`, `subject`, `body` and `idempotency_key`.
 3. Set `purpose` to `service` for a relevant service email. Outside a live thread, an omitted purpose defaults to marketing.
-4. On 409 `email_not_permitted`, report the refusal reason. On 422, check for an email endpoint and a business mailbox.
-5. If `delivery_unconfirmed` is true, do not resend the email. Read the thread later with `conversations_get`.
-6. For callers without endpoint view, the response has `null` for outbound `to` and inbound `from`.
+4. The email goes from the user's own mailbox while it can send. `sender.source` says which mailbox it went from.
+   When it is `business`, show the user `sender.fallback_reason`. Send `send_from` `business` to use the business mailbox.
+   An organization key always sends from the business mailbox. `conversations_reply` on an email conversation takes the same `send_from` and answers the same `sender`.
+5. On 409 `email_not_permitted`, report the refusal reason. On 422, check for an email endpoint and a business mailbox.
+6. If `delivery_unconfirmed` is true, do not resend the email. Read the thread later with `conversations_get`.
+7. For callers without endpoint view, the response has `null` for outbound `to` and inbound `from`.
 
 ### Preview enrollment or end a wait
 
 1. Call `sequences_preview_enroll` with `contact_ids` and `sequences:read`.
 2. Show the user `already_enrolled_count` before enrolling. Use each result to show which contacts could enroll.
+   If `in_other_sequence_count` is above 0, name those contacts and their `other_sequences`, and ask once for
+   the batch whether to enroll them too. To leave them out, send `skip_if_in_other_sequence: true` to `sequences_enroll`.
 3. Confirm with the user before calling `sequences_advance_enrollment` with `sequences:write`.
    Only contact enrollments can advance. A 404 means the contact enrollment is outside reach.
    Send windows still apply. A 409 `enrollment_not_waiting` means no pending run can advance.
@@ -1075,6 +1086,8 @@ and a primary flag.
    If the enrollment's `next_step_approval_request_id` is non-null, report Waiting for approval and read it with `approvals_get`.
    A held step's `next_step_due_at` is in the past by design. It does not mean the enrollment is stalled.
    A sequence `status` is `active`, `paused` (every enrollment held, shown as `paused`) or `inactive` (off).
+   The page's `live_sequence_count` counts the contact's live sequences. A non-null `crowded_day` is the busiest coming day,
+   with 5 or more messages due across them. Tell the user before you enroll the contact in one more.
 
 To go the other way (who is in one sequence), call `sequences_list` to find the sequence, then
 `sequences_list_enrollments` with its `sequenceId`. Filter with `status`, `contact_id` or
@@ -1086,13 +1099,26 @@ To go the other way (who is in one sequence), call `sequences_list` to find the 
 2. Find the contact (recipe 1).
 3. Call `sequences_list_enrollments` with the `sequenceId` and `contact_id`. If an enrollment is
    `active` or `paused`, the contact is already in. Tell the user and stop.
-4. Call `sequences_enroll` with `contact_id` (or `email`).
-5. Read `status` in the answer:
+4. Call `sequences_preview_enroll` with the contact. If the contact is in `in_other_sequence`, tell the user which
+   sequences and ask whether to enroll anyway. On no, send `skip_if_in_other_sequence: true` in the next step.
+5. Call `sequences_enroll` with `contact_id` (or `email`).
+6. Read `status` in the answer:
    - `enrolled`: done. Report the enrollment.
    - `skipped` with `reason: already_enrolled`: the contact was already in. Nothing changed.
-6. On 409 `sequence_inactive`, `sequence_paused` or `contact_not_at_location`, stop and tell the user.
+7. On 409 `sequence_inactive`, `sequence_paused`, `contact_not_at_location` or `in_other_sequence`, stop and tell the user.
 
 `sequences_enroll` is safe to retry: a second call answers `skipped`, not a second enrollment.
+
+### Enroll a whole audience
+
+1. Call `sequences_list` and pick an active automation. A broadcast takes its own audience instead.
+2. Call `audiences_list` and pick the audience. It must not be archived.
+3. Tell the user that every current member gets the sequence's messages, and wait for a yes.
+4. Call `sequences_enroll_audience` with `audience_id`, an optional `start_step_key`, and an `idempotency_key`.
+5. Report `queued`: the contacts queued to enroll. Opted-out contacts and contacts already in the sequence are skipped later, so fewer can enroll.
+6. On 409 `sequence_inactive`, `sequence_paused` or `audience_archived`, stop and tell the user.
+
+The call enrolls the members the audience holds now, once. To enroll each contact who joins later, add an `audience_joined` trigger on the audience to an automation.
 
 ### 4. Cancel an enrollment
 
@@ -1108,13 +1134,38 @@ continues each contact from its current step, with the same spacing. Use pause t
 of a live sequence.
 
 1. Call `sequences_get` and check `status` is `active`.
-2. Call `sequences_pause`. The answer shows `status: paused`.
+2. Call `sequences_pause`. The answer shows `status: paused`, and `paused_by_name` names the
+   person behind your key, when it has one.
 3. Make the fix (recipe 8, step 4).
 4. Call `sequences_resume`. The answer shows `status: active`. A sequence that is not paused
-   answers 409 `sequence_not_paused`, and nothing changes.
+   answers 409 `sequence_not_paused`, and nothing changes. A sequence with a step that would
+   send nothing answers 409 `sequence_health_red` and stays paused.
+
+Iris pauses a running automation by itself when a step would send nothing. `sequences_get` then
+shows `paused_by: iris`, the `pause_reason`, and `health_signals`, each with its `fix`. To find the
+sequences that need attention, call `sequences_list` with `health=attention`: it keeps the rows
+whose `health` is yellow or red, and `health_reasons` says why.
 
 Do not use `sequences_update` with `is_active: false` to pause. Deactivating cancels every
 enrollment, and resume cannot bring them back.
+
+To hold contacts at one step only, pause that step. Contacts before it keep moving, and each
+contact that reaches it waits there.
+
+1. Call `sequences_get` and copy `steps`.
+2. Set `is_paused: true` on the step. Leave `is_enabled` as it is: `is_enabled: false` skips the
+   step and moves contacts on, it does not hold them.
+3. Call `sequences_update` with the whole `steps` list.
+4. To let held contacts go on, send the step again with `is_paused: false`. A step sent without
+   `is_paused` keeps its pause.
+
+A broadcast step, or a step of a sequence Iris manages, cannot be paused (400).
+
+To stop all changes to a sequence, lock it: call `sequences_update` with only `{"is_locked": true}`.
+A locked sequence answers 409 `sequence_locked` to any change of its definition. It still
+activates, pauses, resumes and deletes. Unlock it with `{"is_locked": false}`, but only when the
+user asks. `{"show_step_stats": false}` hides each step's numbers in the dashboard. Send each of
+these on its own, with at most `expected_revision`.
 
 ### 6. Read the send log for one contact in one sequence
 
@@ -1141,46 +1192,85 @@ enrollment, and resume cannot bring them back.
    - `unsupported`: the sending provider does not report delivery. A zero means "unknown", not
      "none". Say so.
    - `not_applicable`: the sequence sends no email.
-4. To say where contacts went, read `paths`. `nodes` counts runs per `step_key`, `edges` and
+4. To report unsubscribe and spam rates, read `rates` on each step and on the rollup. Each rate is
+   a fraction from 0 to 1. Null means there is nothing to divide by, or the provider does not
+   report it: say "unknown", not 0. Both rates count email only.
+5. To say where contacts went, read `paths`. `nodes` counts runs per `step_key`, `edges` and
    `exits` count traversals per `edge_key`, and `implied` counts moves to the next step. Pass
-   `since` to count only the runs from that instant on in `paths` and `step_counts_by_key`. The
-   per-step counts and the rollup ignore it.
+   `since` to count only the runs from that instant on in `paths`, `step_counts_by_key`,
+   `range_rollup` and `range_rates`. Use `range_rollup` for a period, for example sends this
+   month. The per-step counts and the rollup ignore `since`.
+6. To report every sequence and broadcast at once, call `sequences_report` instead. Each item in
+   `sequences` has its `counts` and `rates`, and `totals` is the sum of the items' counts, with
+   its own `rates`. Pass `since` to count only the runs from that instant on. A manager or member
+   gets only the sequences at their locations, so the totals cover those sequences only. Each item
+   also has the `health`, `health_reasons` and `paused_by` that `sequences_list` returns, so one
+   call can say which sequence needs attention and why. A broadcast has `health: null`.
 
 ### 8. Build a draft sequence and activate it
 
 1. Call `sequences_capabilities`, `sequences_list_triggers`, `sequences_list_variables` and
    `sequences_get_condition_vocabulary`. Use only the step kinds, triggers, variables and
    conditions they return. `sequences_list_variables` lists only the fields your key can view.
+   An entry with `kind: comparison` (`tags`, `audiences`, `deal_stages`) is not a `signal`. To
+   branch on it, put an audience rule set in the edge condition's `comparison`, such as
+   `{ "match": "all", "rules": [{ "field": "tags", "op": "in", "value": ["<tag id>"] }] }`.
    A customer email or SMS may use unclassed fields and the contact's own `contact_details` and
    `contact_profile` fields. Iris refuses a customer send that uses any other classed field and
    marks that step failed, so keep such tokens out of customer copy.
+   Write `{{token|fallback}}` to send `fallback` when the contact has no value, for example
+   `Hi {{contact.first_name|there}}`. Each token in `sequences_list_variables` has a `fallback`:
+   the text Iris sends when the token has no value and you wrote none, or null for nothing.
+   A fallback cannot hold `{`, `}`, `<`, `>` or a line break. The form of other tools,
+   `{{contact.first_name | default: "there"}}`, sends the same words.
+   `{{company.name}}` sends the name of the contact's primary account in an email or text to the
+   contact. Give it a fallback, for example `{{company.name|your team}}`, for a contact with no
+   account. A team notice or a task step always sends the fallback.
    The follow-up triggers are `invoice_paid`, `customer_payment_verified` and `proposal_accepted`.
    These enroll only when the sequence has a purpose. Set `purpose` to `service`, `billing` or
    `marketing` with `sequences_create` or `sequences_update` before activation.
-2. Call `sequences_create` with the name, trigger, steps and delays. It always creates an
-   inactive draft. Do not send `is_active: true`: it returns 400. A `wait` step waits
-   `delay_minutes` unless its `wait_kind` says otherwise: `until`, `window`, `anchor` (only in a
+   Each trigger names its picker `group`. The contact starts need the record they watch:
+   `tag_added` and `tag_removed` take `triggerConfig.tagId`, `form_submitted` takes `formId`, and
+   `audience_left` takes the `audienceId` of a static audience. A click start may take
+   `linkContains`. `filter_match` takes `enrollmentConditions` with at least one rule from
+   `sequences_get_condition_vocabulary`. These starts derive no purpose, so set one.
+2. Call `sequences_create` with the name, trigger and steps. It always creates an
+   inactive draft. Do not send `is_active: true`: it returns 400. Timing lives only in `wait`
+   steps, so send `delay_minutes: 0` on every other step. A non-zero `delay_minutes` on another
+   step is saved as a `wait` step of those minutes in front of it, keyed `<step_key>-wait`, and
+   edges into the step lead to that wait step. Read the steps back before you send edges that
+   name them. A `wait` step waits `delay_minutes` unless its `wait_kind` says otherwise: `until`, `window`, `anchor` (only in a
    sequence triggered by an appointment) or `event`. An `event` wait needs a positive edge on its
    `wait_config.signal` and `params`, plus a timeout edge, and `timeoutMinutes` becomes its
    `delay_minutes`. `stage_reached` and `converted` need `params.stage`.
    To chain sequences, add an `add_to_sequence` step with `target_sequence_id`: the `id` of
    another automation from `sequences_list`. It sends nothing. It enrolls the contact in that
-   automation, after its `delay_minutes`. The sequence itself, a broadcast, a team notice or an
+   automation, after the `wait` step before it. The sequence itself, a broadcast, a team notice or an
    id that is not the organization's returns 400, as does a sequence at another location for a
    key that acts as a member limited to some locations. When the step runs, it skips the contact and moves on while
    the target is off or paused, already holds the contact, or already took the contact from this
    sequence once.
    An invoice reminder sequence refuses `add_to_sequence` with 400 `invoice_reminder_add_to_sequence` because it has no contact to enroll.
    Remove the Add to sequence step to save.
+   To tell your team, such as "Tell the team about new bookings", give an `sms` or `email` step
+   `team_member_ids`: 1 to 20 staff ids from `staff_list`. That step goes to those people instead
+   of the contact, a text to each person's notify phone and an email to their notify email. A
+   person whose notifications for that channel are off, or who has no notify phone or email, is
+   skipped when the step runs. The copy reads the contact by first name only, and the step takes
+   no AI copy. An id that is not a current team member returns 400. `null` sends the step to the
+   contact again. A team notice sequence (a `team_appointment_*` trigger) already goes to the
+   team member on the appointment and refuses `team_member_ids`, and so do a broadcast and an
+   invoice reminder.
 3. To start from a sequence that works, call `sequences_duplicate` instead and change the copy.
-4. Call `sequences_update` to change steps, delays or copy. `steps`, `edges` and
+4. Call `sequences_update` to change steps, waits or copy. `steps`, `edges` and
    `exit_conditions` each replace the whole list, so start from `sequences_get`, edit, and send
    the full list back with every `step_key` and `edge_key` kept. Send its `definition_revision`
    as `expected_revision`. On 409 `stale_revision`, read the sequence again and redo the edit.
    Read it back with `sequences_get`.
 5. If the sequence has contacts in it, call `sequences_preview_update` with the same body first.
-   Show the user each `affected` step that has `waiting` contacts and each edge in
-   `removed_edges_with_traffic`, and ask before you send the update.
+   Show the user each `affected` step that has `waiting` contacts, where its `destination`
+   sends them, where `advanced` sends the contacts moved on by hand when it is set, and each
+   edge in `removed_edges_with_traffic`. Ask before you send the update.
 6. Show the user the draft and ask before you activate it.
 7. Call `sequences_activate`. On 400 `sequence_activation_blocked`, show the `blockers` (for
    example a missing sending domain) and stop.
@@ -1209,6 +1299,54 @@ enrollment, and resume cannot bring them back.
    answers 400 and leaves the sequence unchanged.
 5. Show the saved draft and ask before calling `sequences_activate`. A create-task step is held
    by the server's rollout flag; while that flag is off, save answers 400 with a clear refusal.
+
+### 8c. Change the contact from a sequence step
+
+1. Call `sequences_capabilities`. Check that `step_channels` holds `action`, and read `step_action_types`.
+2. For `update_field`, call `crm_fields_list` and choose a field. Note its `field_name` and `field_type`.
+3. For `remove_from_sequences` with `scope: "one"`, call `sequences_list` and choose another automation's `id`.
+4. Read the sequence with `sequences_get`. Keep every existing `step_key`.
+5. Add a step with `channel: "action"` and an `action_config`:
+   - `{"type": "add_tag", "tag": "VIP"}` or `{"type": "remove_tag", "tag": "VIP"}`.
+   - `{"type": "update_field", "field": "<field_name>", "value": <value>}`. The value fits the field: an option, a list of options, a number, true or false, a date or text. Null clears it.
+   - `{"type": "remove_from_sequences", "scope": "one", "sequence_id": "<id>"}`, or `"scope": "all_others"` to end every other automation the contact is in.
+6. Send the full `steps` array to `sequences_update` with `expected_revision`. Read the returned step.
+   A config that does not fit, an unknown field, a value of the wrong type, the sequence itself, a broadcast or a system sequence answers 400 and changes nothing.
+   An invoice reminder sequence answers 400 `invoice_reminder_action_step` because it has no contact to change.
+7. Show the saved draft and ask before you call `sequences_activate`. An action step changes real contacts when it runs.
+   A run that cannot apply skips the step and the contact moves on. An ended enrollment reads `cancel_reason: "removed_by_step"`.
+
+### 8d. Post to Slack from a sequence step
+
+1. Call `slack_get_status`. When `status` is not `connected`, tell the user to connect Slack in the
+   dashboard settings. An agent cannot connect it.
+2. Call `slack_list_channels` and choose a channel. Note its `id` and `name`.
+3. Read the sequence with `sequences_get`. Keep every existing `step_key`.
+4. Add a step with `channel: "action"` and an `action_config` of
+   `{"type": "post_to_slack", "channel_id": "<id>", "channel_name": "<name>", "text": "New lead: {{contact.name}}"}`.
+   Merge fields fill in as for a message to the contact. Iris posts the text as plain text.
+5. Send the full `steps` array to `sequences_update` with `expected_revision`. The save works
+   while Slack is not connected.
+6. Show the saved draft and ask before you call `sequences_activate`. While Slack is not connected,
+   the activation answers 400 `sequence_activation_blocked` with the blocker `slack_not_connected`.
+   When a post cannot go out, for example because the channel was archived, the step is skipped
+   and the contact moves on.
+7. Call `slack_disconnect` only when the user asks. It revokes the Iris bot token, and
+   only the user can connect Slack again. The Slack steps stay and skip until then.
+
+### 8e. Build a Workflow, route leads and run it
+
+A Workflow is a sequence of `kind: "workflow"`. It changes records and never sends an email or a text.
+
+1. Call `sequences_capabilities` and read `workflow_step_action_types`. Call `sequences_list_triggers`: a trigger with `workflow_only` starts only a Workflow, and `workflow_label` is the name to show.
+2. Call `sequences_create` with `kind: "workflow"`, a trigger and action steps. A step on `channel` `email` or `sms` answers 422 `message_step_not_allowed`.
+   - To route a lead, add a Branch with one path per rule, each with an optional `condition.name`, and an `assign` step on each path: `{"type": "assign", "to": "team", "group_id": "<team id>", "if_owned": "keep"}` gives leads out in turns.
+   - Call `organization_get` to read the default owner, who gets a lead nobody on the team can take. Change it with `organization_update` only when the user asks.
+   - A `member_left` Workflow with `{"type": "assign", "to": "person", "staff_id": "<id>", "mode": "move"}` moves a leaver's records. Only an owner or admin may save it, and it covers every location.
+3. For a `webhook` start, call `sequences_rotate_webhook_secret` with `confirm: true` and give the secret to the user once. Iris shows only its last 4 characters after. A webhook Workflow turns on only after this.
+4. Show the saved draft and ask before you call `sequences_activate`. A live Workflow changes real records.
+5. On a by-hand Workflow, call `sequences_run` with `contact_ids` and `confirm: true`. On a scheduled one, call it with no contacts to fire it once now. `sequences_enroll` on a Workflow answers 409 `use_sequences_run`.
+6. Read what it did with `sequences_list_runs`. A run that stopped names the step and a `stop_code`, such as `needs_approval_not_supported` when the `contact.edit` rule asks for an approval. Each run's `steps` lists the steps it reached. On an assign step, `assignee` names who took the lead, and `fallback: true` with `fallback_reason: "nobody_free"` means nobody on the `team` was free, so the default owner took it.
 
 ### 8a. Reserve a time while the customer decides
 
@@ -1352,7 +1490,9 @@ A MEMBER can transition and record minutes only for appointments whose primary s
    organization.
 
 Archived fields are excluded unless you send `include_archived=true`. An archived field keeps its
-values. Every member may read the catalog. No key can change a field yet.
+values. Every member may read the catalog, except the name of an added business fact that is in Finance,
+or has the access class `internal_financial`: the list leaves it out and `fields_get` answers 404 when
+the credential cannot read that fact. No key can change a field yet.
 
 ### 12. Report assessment abandonment
 
@@ -1368,10 +1508,14 @@ Do not activate the never-started campaign before its copy is approved.
 
 ### 13. Send a broadcast on a schedule
 
-A broadcast sends to its audience on its schedule. Each send is a run. `sequences_activate`
-does not start a broadcast: only `sequences_start_schedule` does.
+A broadcast sends to its audience, or to a saved contacts view, on its schedule. Each send is a
+run. `sequences_activate` does not start a broadcast: only `sequences_start_schedule` does.
 
 1. Call `sequences_get` and check `kind` is `broadcast`. An automation has no schedule.
+   `recipients` shows where it sends. To send to a saved view, take its `id` from
+   `table_views_list` with `tableId: crm.contacts`, then call `sequences_update` with
+   `recipients: { kind: saved_view, view_id }`. Each send reads the view's filters when it starts.
+   A view with a search, or a filter that a send cannot use, answers 400 and names the filter.
 2. Call `sequences_set_schedule`. For one send, pass `schedule_kind: once` and `send_at`, a
    date-time that ends in `Z` or an offset such as `-05:00`. To repeat, pass
    `schedule_kind: recurring`, an `rrule` such as `FREQ=WEEKLY;BYDAY=MO;BYHOUR=9;BYMINUTE=0`,
@@ -1381,18 +1525,50 @@ does not start a broadcast: only `sequences_start_schedule` does.
    `BYMINUTE`. There is no `COUNT` or `UNTIL`: end a series with `ends_on`. On 400, read which part
    `message` names and fix it.
 3. Call `sequences_get_schedule` to read it back.
-4. Show the user when it sends and to which audience, and ask before you start it.
+4. Show the user when it sends and to which audience or saved view, and ask before you start it.
 5. Call `sequences_start_schedule`. The answer shows `status: scheduled` and the first send in
    `next_fire_at`. On 400 `sequence_activation_blocked`, show the `blockers` and stop.
+   On 409 `opt_in_confirmation_required`, the list is large or has a recent import. Show the
+   user `opt_in`: `recipients`, `imported_recently` and `reasons`. Ask whether everyone on the
+   list agreed to hear from them. Only after a yes, call again with `confirm_opt_in: true`.
+   Do not send `confirm_opt_in` without asking: the user confirms consent, not the agent.
+   `sequences_update` answers the same 409 when it gives a scheduled, sending or sent broadcast a new
+   audience, saved view or channel. Ask in the same way, then send the update again with `confirm_opt_in: true`.
 6. To watch the sends, call `sequences_get_schedule`. Each item in `runs` is one send, with
-   `status` and recipient counts.
-7. To stop later sends, call `sequences_pause_schedule`. A run that is already sending keeps
+   `status`, recipient counts, `messages_sent`, `failed`, `clicked` and `replied`. A `completed`
+   send is still going out while `messages_sent` plus `failed` is below `recipients_enrolled`. To compare every
+   broadcast at once, call `sequences_list`: each broadcast carries `replies` over all its sends,
+   and `sent_so_far` while its newest send is still going out or is stopped: Iris claims it or
+   fans it out, or some recipients it enrolled have no sent or failed result yet. `latest_run`
+   names the newest send's `status`, `recipients_total` and `sent_so_far`. Show a `stopped` send
+   as paused, and offer `sequences_resume_schedule_run`.
+7. To report one send, pass the run's `id` as `run_id`:
+   - `sequences_analytics` counts only that send's events per step and in the rollup.
+   - `sequences_list_replies` lists who replied to it, newest first.
+   - To show the copy it sent, call `sequences_get_version` with the run's `revision`. Never show
+     the current copy in its place: when `revision` is null, say the copy was not recorded.
+8. To stop later sends, call `sequences_pause_schedule`. A run that is already sending keeps
    sending. Start again with `sequences_start_schedule`.
-8. To stop one run, call `sequences_cancel_schedule_run` with the run's `id` as `runId`.
-   `cancelled` counts the enrollments it stopped.
+9. To hold one run, call `sequences_stop_schedule_run` with the run's `id` as `runId`. Its
+   `status` becomes `stopped` and nobody else gets it. A message already handed to the email or
+   SMS provider still arrives. Call `sequences_resume_schedule_run` to send it to the people who
+   did not get it. Nobody gets it twice.
+10. To end one run for good, call `sequences_cancel_schedule_run` with the run's `id` as `runId`.
+    `cancelled` counts the enrollments it stopped.
+11. To skip the next send of a repeating broadcast, call `sequences_skip_next_schedule`.
+    `next_fire_at` moves to the send after it and `skipped_fire_at` names the skipped send. Call
+    `sequences_undo_skip_next_schedule` to put it back while the broadcast is `scheduled` and the
+    send is still ahead.
 
 Setting the schedule again puts it back to `draft` and cancels the runs that have not ended:
 start it again after a change. Do not use `sequences_pause` on a broadcast: it answers 400.
+
+To put away a broadcast that is done or not needed, call `sequences_archive`. A scheduled or
+sending broadcast answers 409 `broadcast_live`: pause its schedule first. `sequences_list` leaves
+archived broadcasts out. Pass `archived=true` to list only them. `sequences_restore` brings one
+back. An archived broadcast cannot start its schedule. To file a sequence or a broadcast in a
+folder, send `folder` (a name, or null for no folder) with `sequences_update`. Filing does not
+change `definition_revision`.
 
 ### 14. Build an audience
 
@@ -1400,7 +1576,9 @@ start it again after a change. Do not use `sequences_pause` on a broadcast: it a
 2. Write a `definition`: `match` (`all` or `any`) and `rules` of `field`, `op` and `value`. The
    `audiences_create` schema lists the fields and which ops each takes. `field_values.<key>`
    reads an enabled CRM custom field. To filter by pipeline stage, call `contacts_list_stages`:
-   use its `audience_field` as the `field`, with stage ids as values.
+   use its `audience_field` as the `field`, with stage ids as values. To filter by linked records,
+   use `tags` with tag ids, `audiences` with audience ids from `audiences_list`, or `deal_stages`
+   with deal stage ids, each with `in` or `not_in`.
 3. Call `audiences_preview_count` with the definition, either as the whole body (`match` and
    `rules` at the top) or wrapped in `definition` as `audiences_create` takes it. Both shapes at
    once answer 400. A 400 names the field, op or value to fix. If the answer has `ignored_keys`,
@@ -1439,6 +1617,8 @@ start it again after a change. Do not use `sequences_pause` on a broadcast: it a
    sender. An address with `can_send` false cannot be saved: show the user its `blocked_reason`.
    A non-admin credential sees and may pick only its own address, and a 403 means the step names
    someone else's. Adding and checking addresses is done in the dashboard, in Settings › Email.
+   When `can_pick_contact_owner` is true, `contact_owner` as `sender_email` sends each email from the
+   contact owner's own mailbox, or from `default_from_email` when the owner has none that can send.
 
 ### 15. Change a phone agent and publish it
 
@@ -1693,7 +1873,11 @@ again. The appointment settings carry no revision, so `ghl_update_appointment_se
    `location_ids` value, or `phone_lines_add_location` with one location.
 5. Ask the user before `phone_lines_disconnect` or `phone_lines_delete`. A disconnected line takes
    no calls until `phone_lines_reconnect`. A deleted line cannot be restored.
-6. Call `call_forwarding_list` to see the numbers the agents transfer to, or
+6. Before the user relies on automated texts, call `phone_lines_list_text_registrations`. A line
+   whose `status` is not `registered` or `not_required` holds its Sequence, Workflow and Broadcast
+   texts. Tell the user the `reason`, which names the fix. The registration happens in the
+   customer's own Twilio account, so no call here changes it.
+7. Call `call_forwarding_list` to see the numbers the agents transfer to, or
    `call_forwarding_get` for one. To add one, call `call_forwarding_create` with a `phone_number`,
    the `condition` in plain words and an `idempotency_key`. A `warning` means the number is one of
    the organization's own lines, which can make a call loop. Change a number with
@@ -1798,7 +1982,9 @@ gets 403 `insufficient_role`. An organization key gets 403 `no_acting_user` on
    each field that has one.
 2. Call `context_engine_write_fact` with `slot_id`, `value` and an `idempotency_key`. Send the
    fact's `entity_id` to change a value. Leave it out for a field with no value. The phone agents
-   get the new value.
+   get the new value. When no field fits, call `context_engine_create_fact` with the topic as
+   `domainId`, a `label`, the `value`, a `sensitivity` and an `idempotency_key`. A `finance` fact
+   takes only `internal`.
 3. To change who may hear a fact, call `context_engine_set_fact_sharing` with `slot_id`,
    `entity_id` and `sensitivity`: `public`, `customer` or `internal`.
 4. To remove a fact that is wrong or no longer true, ask the user first, then call
@@ -2023,13 +2209,16 @@ unchanged. For 402 or 409 `credits_feature_off` (message writing), follow [Error
 ### 37. Stop or allow messages to an address
 
 1. To see who gets no email or SMS, call `contacts_list_suppressions`. Filter with `channel` and
-   `q`. Lifted SMS opt-outs show only with `include_lifted` true.
+   `q`. Lifted SMS opt-outs show only with `include_lifted` true. To list people whose Do not
+   contact switch is on as well, set `include_people` true. Each has source `person_switch`, no
+   `channel` or `identifier`, and `read_only` true. Turn that switch off on the contact, not here.
+   An item with reason `consent_revoked` names the purposes it stops in `stopped_purposes`.
 2. To stop messages to an address, ask the user, then call `contacts_suppress_address` with
    `channel`, `identifier` (an email address, or a phone number in E.164) and `reason`. The address
    need not belong to a contact. A 409 means it is already suppressed.
 3. To lift a channel stop with source `manual` or `api`, ask the user, then call
    `contacts_lift_suppression` with its `id`, its `channel` and a `reason`.
-   A stop with any other source, including `import`, returns 403.
+   A stop with any other source, including `import`, returns 403, and so does a `person_switch` item.
    An item with reason `consent_revoked` (email or SMS) returns 404 on lift. Its id identifies a consent or endpoint rule.
 
 Only an owner or admin manages suppressions. Both writes act as the key's person: a key with no
@@ -2102,37 +2291,86 @@ The guard maps a `record_not_accessible` decision to HTTP 404. After action admi
 2. Ask the user, then call `email_settings_update` with the `provider`, `from_email`, `from_name` and the
    `credentials` the user gives you. Send `expected_updated_at` from the read when there was one.
    No answer carries the credential back: `has_credentials` says one is stored.
-3. Call `email_settings_verify_connection`. When `success` is false, show the user the `error`.
+3. Call `email_settings_verify_connection`. When `success` is false, show the user the `error`. The
+   `code` says why: `sign_in_refused` (ask for the credential again), `provider_unreachable` (try
+   again later) or `provider_refused`.
 4. Call `email_settings_verify_domain` and show the user the DNS records to publish. Call it again
    after they publish them. SMTP answers `status` `unsupported`.
-5. Ask the user, then call `email_settings_send_test` with a `to_email` and an `idempotency_key`.
+5. Call `email_settings_get`. While `hold_active` is true, Sequence and Broadcast email from the From
+   domain waits. Show the user the `hold_reason` and each `domain_checks` entry that is not `pass`.
+   `held_count` says how many emails wait. Iris sends them when SPF, DKIM and DMARC pass.
+   With SMTP, SendGrid or Postmark, Iris checks DKIM in DNS at `domain_checks.dkim_selectors`. When that
+   list is empty, or the user's provider signs with another selector, ask the user for the DKIM host their
+   provider shows. Call `email_settings_update` with it as `dkim_selector`, then `email_settings_verify_domain`
+   and `email_settings_get` again.
+6. Ask the user, then call `email_settings_send_test` with a `to_email` and an `idempotency_key`.
 
-Ask the user before `email_settings_delete`: Iris stops sending email and the credential is gone.
+Ask the user before `email_settings_delete`: Iris stops sending from the business mailbox and the credential is gone.
+A member's own connected mailbox still sends their email.
 Every write needs an owner or admin. A MEMBER or MANAGER gets 403 `insufficient_role`.
+
+### Connect your own mailbox
+
+1. Call `mailboxes_get_mine`. A 404 means the user has not connected one.
+2. Ask the user for the address, the service (`gmail`, `outlook`, or `smtp` with its host and port) and an
+   app password the service issued for Iris. Never ask for their account password. Call
+   `mailboxes_connect_mine`.
+3. When it answers 422, Iris saved nothing and a saved mailbox stays as it was. Show the user `message`. With `code` `sign_in_refused`, ask
+   for the address and a new app password, then call `mailboxes_connect_mine` again. With
+   `provider_unreachable`, try again in a few minutes. With `provider_refused`, ask the user to look at
+   the account with the service first.
+4. When `status` is `failed`, show the user `last_error`. Then call `mailboxes_test_mine`, which sends a
+   test email from the mailbox to its own address. `can_send` true means their one-to-one email sends from it.
+5. Ask the user before `mailboxes_disconnect_mine`: their email then goes from the business address.
+
+Each operation acts on the person behind the credential, so an organization key gets 403 `no_acting_user`.
+An owner or admin sees who has a mailbox with `mailboxes_list`.
 
 ### 40. Design an email
 
 1. Call `email_design_get_brand_frame`. To change it, send every field to
    `email_design_set_brand_frame` with `expected_updated_at`, because it replaces the frame.
-2. To save a template, call `email_design_create_template` with a `name`, a block `document` and an
-   `idempotency_key`. A 409 means the name is taken.
-3. To add a footer, call `email_design_create_frame_part` with `kind` `footer`, a `name`, the
+2. To change the words of the unsubscribe link in every footer, call
+   `email_design_get_unsubscribe_settings`, then `email_design_set_unsubscribe_settings` with
+   `link_text` (1 to 40 characters, one line) and its `updated_at` as `expected_updated_at`. The
+   link itself always stays. `preferences_link` turns the footer's "Manage preferences" link on or
+   off. Leave it out to keep it as it is.
+3. To save a template, call `email_design_create_template` with a `name`, a block `document` and an
+   `idempotency_key`. A 409 means the name is taken. The `document` description lists the block types
+   and the `format` values. A 400 that names an HTML block or a table says what to fix: fix it and
+   send again.
+   To save a text template, send `channel` `sms`, a `name` and a `body` of at most 1600 characters,
+   with no `document` or `folder`. A text template's name only has to differ from other text templates.
+4. To add a footer, call `email_design_create_frame_part` with `kind` `footer`, a `name`, the
    `blocks` and an `idempotency_key`. To make it the one every email uses, call
    `email_design_set_default_frame_part` with its id as `partId`.
-4. To change a template or part, send its `updated_at` as `expected_updated_at`. A 409
+5. To change a template or part, send its `updated_at` as `expected_updated_at`. A 409
    `stale_revision` means it changed: read it again.
-5. Ask the user, then call `email_design_send_test` with a `subject`, the `document` and an
+6. Ask the user, then call `email_design_send_test` with a `subject`, the `document` and an
    `idempotency_key`. It goes to the person behind the credential, so an organization key gets 403
-   `no_acting_user`.
+   `no_acting_user`. When the send fails it answers 400: show the user `message`. With `code`
+   `sign_in_refused`, the business email settings need a new key or password.
 
-Read templates with `email_design_list_templates` and `email_design_get_template`, and change or
+Read templates with `email_design_list_templates` and `email_design_get_template`. The list answers
+the email templates unless you send `channel=sms`. Change or
 delete one with `email_design_update_template` and `email_design_delete_template`. Read headers and
 footers with `email_design_list_frame_parts` and `email_design_get_frame_part`, and change, copy or
 delete one with `email_design_update_frame_part`, `email_design_duplicate_frame_part` and
 `email_design_delete_frame_part`.
 
-Ask the user before a delete. The default header or footer answers 409: make another part the
-default first. Every write but the test send needs an owner or admin.
+To use a template in a sequence email step, copy its `document` into the step's `body_document`
+and set `meta.templateId` to the template id and `meta.templateName` to its name. While the
+step's blocks match the template, saving the template updates the step. `used_by` on a template
+lists the Sequences and unsent Broadcasts that follow it: read it before a change and tell the user.
+`used_by` needs `sequences:read`, and is left out without it. It names only the Sequences at the
+credential's locations.
+
+Ask the user before a delete. Deleting a template answers 204. Every email keeps its copy, and each
+active Sequence that used it is paused. Such a Sequence refuses to resume or turn on (blocker
+`email_template_deleted`) until you send its email step again with another template, or without
+`meta.templateId`. The default header or footer
+answers 409: make another part the default first. Every write but the test send needs an owner or
+admin.
 
 ### 41. Go back to an earlier version of a sequence
 
@@ -2144,14 +2382,15 @@ Every save of a sequence keeps a version: the steps, edges and settings as they 
    `sequences_get`, with the purpose that a revert to it would put back.
 3. Show the user the version and ask before you revert.
 4. Call `sequences_revert_version` with the `revision` and `confirm: true`. It replaces the steps,
-   edges, name, description, triggers, exit conditions and send schedule. It also puts back the
+   edges, name, description, triggers, exit conditions, send schedule and `utm_tags`. It also puts back the
    purpose when the version recorded one. A version kept before versions held the purpose, or kept
    while no purpose was set, keeps the current purpose. The location stays.
 5. On 409 `sequence_has_live_enrollments`, people are in the sequence: `active_enrollments` says
    how many. Nothing changed. Tell the user to cancel or finish those enrollments first, and stop.
    Do not cancel them yourself unless the user asks.
-6. On 409 `system_managed_revert_unsupported`, Iris manages the sequence from SMS settings and
-   platform copy. Nothing changed. Tell the user to change those settings instead, and stop.
+6. On 409 `system_managed_revert_unsupported`, Iris manages the sequence from booking or SMS
+   settings and platform copy. Nothing changed. Tell the user to change those settings instead, and
+   stop.
 7. The answer is the sequence after the revert. To undo the revert, revert to its
    `previous_revision`. When that version recorded no purpose, the undo keeps the purpose the revert
    put back.
@@ -2898,6 +3137,24 @@ These follow the same rules. Their parameters are in `references/endpoints.md`.
 purpose when none is supplied. Broadcasts and any audience-joined trigger derive marketing.
 The known service triggers derive service only when no unclassified trigger is present.
 An omitted purpose on update stays unchanged. An explicit null clears it.
+
+## Change the link tags on messages
+
+Iris adds UTM tags to every link in a Broadcast or Sequence email and text. The defaults are one
+setting for the whole business, apart from the email settings, so a business that only texts sets
+them the same way.
+
+1. Call `sequences_get_utm_defaults`. A null `updated_at` means nothing is saved yet and the
+   built-in defaults apply: tags on, `utm_source` `iris`, `utm_medium` `email`, null campaign.
+2. Ask the user, then call `sequences_update_utm_defaults` with `utm_enabled`, `utm_source`,
+   `utm_medium` or `utm_campaign`. Only the fields sent change. Send `expected_updated_at` from the read, and leave it out when `updated_at` is null.
+   `utm_campaign: null` names the campaign after each sequence. The write needs an owner or admin.
+3. To give one sequence its own tags, ask the user, then call `sequences_update` with `utm_tags`, for
+   example `{ "enabled": true, "campaign": "june-news" }`. `{ "enabled": false }` removes the tags
+   from that sequence, and `null` puts it back on the defaults.
+
+A tag already on a link stays as the author wrote it. A text takes medium `sms` unless the
+sequence names its own.
 
 ## Configure a custom field
 
