@@ -4683,6 +4683,7 @@ Change the opportunity, note and task settings of a mapping
 Choose which of your Google calendars Iris reads
 
 - `calendar_id` (body, string, required): The `id` of one of your own calendars from `google_calendar_list_my_calendars`
+- `calendar_row_id` (body, string uuid): The connected calendar to change, by its `id` in `calendars`. Without it, the one connected first
 
 ### google_calendar_disconnect
 
@@ -4699,6 +4700,15 @@ Disconnect a location’s Google Calendar
 Disconnect a team member’s own Google Calendar
 
 - `teamMemberId` (path, string uuid, required): A team member `id` from `locations_booking_options`
+
+### google_calendar_disconnect_team_member_calendar
+
+`DELETE /api/v1/integrations/google-calendar/team-members/{teamMemberId}/calendars/{calendarRowId}`. Scope: `integrations:write`. Member: `open`. Confirm: required. Changes: `integrations`.
+
+Disconnect one of a team member’s own Google calendars
+
+- `teamMemberId` (path, string uuid, required): A team member `id` from `locations_booking_options`
+- `calendarRowId` (path, string uuid, required): A connected calendar, by its `id` in `calendars` of `google_calendar_get_team_member`
 
 ### google_calendar_get_status
 
@@ -4721,6 +4731,25 @@ Get a team member’s own Google Calendar connection
 `GET /api/v1/integrations/google-calendar/me/calendars`. Scope: `integrations:read`. Member: `open`.
 
 List your own Google calendars
+
+- `calendar_row_id` (query, string uuid): The connected calendar whose Google account to list, by its `id` in `calendars`. Without it, the one connected first
+
+### google_calendar_set_my_booking_calendar
+
+`PUT /api/v1/integrations/google-calendar/me/booking-calendar`. Scope: `integrations:write`. Member: `open`. Changes: `integrations`.
+
+Choose the Google calendar your new bookings go to
+
+- `calendar_row_id` (body, string uuid, required): The connected calendar your new bookings go to, by its `id` in `calendars`. Null for none
+
+### google_calendar_set_my_busy_check
+
+`PATCH /api/v1/integrations/google-calendar/me/calendars/{calendarRowId}`. Scope: `integrations:write`. Member: `open`. Changes: `integrations`.
+
+Choose whether one of your Google calendars blocks bookings
+
+- `calendarRowId` (path, string uuid, required): A connected calendar, by its `id` in `calendars` of `google_calendar_get_team_member`
+- `checks_busy` (body, boolean, required): Whether the busy times of the calendar block your bookings
 
 ### google_calendar_sync
 

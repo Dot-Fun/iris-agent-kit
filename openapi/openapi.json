@@ -49066,9 +49066,20 @@
     },
     "/api/v1/integrations/google-calendar/me/calendars": {
       "get": {
-        "description": "The calendars in your own connected Google account. Send one `id` to `google_calendar_choose_my_calendar`. Answers 403 when you are not a bookable team member.",
+        "description": "The calendars in one Google account you connected: the first, or the one `calendar_row_id` names. Send one `id` to `google_calendar_choose_my_calendar`. Answers 403 when you are not a bookable team member.",
         "operationId": "google_calendar_list_my_calendars",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "calendar_row_id",
+            "required": false,
+            "in": "query",
+            "description": "The connected calendar whose Google account to list, by its `id` in `calendars`. Without it, the one connected first",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
@@ -49137,7 +49148,7 @@
     },
     "/api/v1/integrations/google-calendar/me/calendar": {
       "put": {
-        "description": "Iris reads your busy times from this calendar instead. Only you choose your own.\nRead your current `calendarId` with `google_calendar_get_team_member` and the choices with `google_calendar_list_my_calendars` first.",
+        "description": "One connected calendar changes to this Google calendar: the one you connected first, or the one `calendar_row_id` names. Only you choose your own.\nRead your current `calendarId` with `google_calendar_get_team_member` and the choices with `google_calendar_list_my_calendars` first.",
         "operationId": "google_calendar_choose_my_calendar",
         "parameters": [],
         "requestBody": {
@@ -49146,6 +49157,124 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/GoogleCalendarChoiceInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicGoogleTeamMemberCalendarDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`calendar_read_only`: you can only read that calendar, so new bookings cannot go to it. Nothing changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not carry the `integrations:write` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`calendar_already_connected`: another of your connected calendars is this one. Nothing changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Choose which of your Google calendars Iris reads",
+        "tags": [
+          "Integrations",
+          "Public API"
+        ],
+        "x-iris-changes": [
+          "integrations"
+        ],
+        "x-iris-reverse": {
+          "irreversible": "The calendar answers no updated_at for an undo to check. Read calendarId with google_calendar_get_team_member first, and choose it again."
+        },
+        "x-iris-scope": "integrations:write",
+        "x-member-access": "open"
+      }
+    },
+    "/api/v1/integrations/google-calendar/me/calendars/{calendarRowId}": {
+      "patch": {
+        "description": "With `checks_busy` false, Iris stops reading the calendar and deletes the busy times it read from it, so they no longer block your bookings. With true, Iris reads it again. Your other calendars do not change.\nRead `calendars` with `google_calendar_get_team_member` first. Answers the status after the change.",
+        "operationId": "google_calendar_set_my_busy_check",
+        "parameters": [
+          {
+            "name": "calendarRowId",
+            "required": true,
+            "in": "path",
+            "description": "A connected calendar, by its `id` in `calendars` of `google_calendar_get_team_member`",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleCalendarBusyCheckInputDto"
               }
             }
           }
@@ -49191,6 +49320,16 @@
               }
             }
           },
+          "404": {
+            "description": "Not one of your own connected calendars.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
           "429": {
             "description": "More than 600 requests in 60 seconds from this client address",
             "content": {
@@ -49207,7 +49346,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Choose which of your Google calendars Iris reads",
+        "summary": "Choose whether one of your Google calendars blocks bookings",
         "tags": [
           "Integrations",
           "Public API"
@@ -49216,7 +49355,124 @@
           "integrations"
         ],
         "x-iris-reverse": {
-          "irreversible": "The calendar answers no updated_at for an undo to check. Read calendarId with google_calendar_get_team_member first, and choose it again."
+          "irreversible": "The calendar answers no updated_at for an undo to check. Send the earlier checks_busy to put it back."
+        },
+        "x-iris-scope": "integrations:write",
+        "x-member-access": "open"
+      }
+    },
+    "/api/v1/integrations/google-calendar/me/booking-calendar": {
+      "put": {
+        "description": "Iris adds each booking you get from now on to this calendar. Null: to none. Earlier bookings stay where they are.\nPick a calendar with `canTakeBookings` true in `calendars` of `google_calendar_get_team_member`. Answers the status after the change.",
+        "operationId": "google_calendar_set_my_booking_calendar",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleBookingCalendarInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicGoogleTeamMemberCalendarDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`calendar_read_only`: you can only read that calendar, so new bookings cannot go to it. Nothing changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not carry the `integrations:write` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not one of your own connected calendars.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`google_write_access_needed`: Google lets Iris only read this calendar. Nothing changed. The person approves it once in Google, from the dashboard’s Calendar and email settings.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Choose the Google calendar your new bookings go to",
+        "tags": [
+          "Integrations",
+          "Public API"
+        ],
+        "x-iris-changes": [
+          "integrations"
+        ],
+        "x-iris-reverse": {
+          "irreversible": "Bookings made after the change stay on the calendar they went to. Send the earlier calendar_row_id for the bookings that follow."
         },
         "x-iris-scope": "integrations:write",
         "x-member-access": "open"
@@ -49224,7 +49480,7 @@
     },
     "/api/v1/integrations/google-calendar/team-members/{teamMemberId}": {
       "get": {
-        "description": "Whether the team member connected their own calendar, its last error, and what you may do with it. A MEMBER reads only their own.",
+        "description": "The team member’s own connected calendars in `calendars`, their last error, and what you may do with them. A MEMBER reads only their own.",
         "operationId": "google_calendar_get_team_member",
         "parameters": [
           {
@@ -49314,7 +49570,7 @@
         "x-member-access": "open"
       },
       "delete": {
-        "description": "Ends the connection and deletes the busy times Iris read from it. The person, or an OWNER or ADMIN, may do it.\nRead `canDisconnect` with `google_calendar_get_team_member` first, and ask the user. Answers the status after the change.",
+        "description": "Disconnects every calendar of the person and deletes the busy times Iris read from them. The person, or an OWNER or ADMIN, may do it.\nRead `canDisconnect` with `google_calendar_get_team_member` first, and ask the user. Answers the status after the change.",
         "operationId": "google_calendar_disconnect_team_member",
         "parameters": [
           {
@@ -49396,6 +49652,115 @@
           }
         ],
         "summary": "Disconnect a team member’s own Google Calendar",
+        "tags": [
+          "Integrations",
+          "Public API"
+        ],
+        "x-iris-changes": [
+          "integrations"
+        ],
+        "x-iris-confirm": true,
+        "x-iris-reverse": {
+          "irreversible": "Iris cannot reconnect a person’s calendar. Only that person connects it again, in the dashboard."
+        },
+        "x-iris-scope": "integrations:write",
+        "x-member-access": "open"
+      }
+    },
+    "/api/v1/integrations/google-calendar/team-members/{teamMemberId}/calendars/{calendarRowId}": {
+      "delete": {
+        "description": "Ends one connection and deletes the busy times Iris read from it. The person’s other calendars stay. The person, or an OWNER or ADMIN, may do it.\nRead `calendars` with `google_calendar_get_team_member` first, and ask the user. Answers the status after the change, also when the calendar was already gone.",
+        "operationId": "google_calendar_disconnect_team_member_calendar",
+        "parameters": [
+          {
+            "name": "teamMemberId",
+            "required": true,
+            "in": "path",
+            "description": "A team member `id` from `locations_booking_options`",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "calendarRowId",
+            "required": true,
+            "in": "path",
+            "description": "A connected calendar, by its `id` in `calendars` of `google_calendar_get_team_member`",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicGoogleTeamMemberCalendarDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not carry the `integrations:write` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not answered for an unknown team member: it reads as one with no Google calendar, as on the dashboard.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Disconnect one of a team member’s own Google calendars",
         "tags": [
           "Integrations",
           "Public API"
@@ -104273,10 +104638,85 @@
           "calendar_id": {
             "type": "string",
             "description": "The `id` of one of your own calendars from `google_calendar_list_my_calendars`"
+          },
+          "calendar_row_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The connected calendar to change, by its `id` in `calendars`. Without it, the one connected first"
           }
         },
         "required": [
           "calendar_id"
+        ]
+      },
+      "PublicTeamMemberCalendarDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The connection, not the Google calendar id"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "google"
+            ]
+          },
+          "calendarId": {
+            "type": "string",
+            "nullable": true,
+            "description": "The person’s own read only",
+            "x-iris-untrusted-text": false
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "description": "The person’s own read only",
+            "x-iris-untrusted-text": "business_note"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "error"
+            ]
+          },
+          "lastError": {
+            "type": "string",
+            "nullable": true,
+            "x-iris-untrusted-text": false
+          },
+          "lastSynced": {
+            "type": "string",
+            "nullable": true,
+            "description": "The person’s own read only",
+            "x-iris-untrusted-text": false
+          },
+          "checksBusy": {
+            "type": "boolean",
+            "description": "Whether its busy times block bookings"
+          },
+          "takesNewBookings": {
+            "type": "boolean",
+            "description": "Whether Iris adds the person’s new bookings to it"
+          },
+          "canTakeBookings": {
+            "type": "boolean",
+            "description": "Whether Google lets Iris add bookings to it"
+          }
+        },
+        "required": [
+          "id",
+          "provider",
+          "calendarId",
+          "name",
+          "status",
+          "lastError",
+          "lastSynced",
+          "checksBusy",
+          "takesNewBookings",
+          "canTakeBookings"
         ]
       },
       "PublicGoogleTeamMemberCalendarDto": {
@@ -104325,6 +104765,13 @@
           "canChooseCalendar": {
             "type": "boolean",
             "description": "Only the person chooses another of their calendars"
+          },
+          "calendars": {
+            "description": "Every connected calendar, oldest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicTeamMemberCalendarDto"
+            }
           }
         },
         "required": [
@@ -104337,7 +104784,34 @@
           "isSelf",
           "canConnect",
           "canDisconnect",
-          "canChooseCalendar"
+          "canChooseCalendar",
+          "calendars"
+        ]
+      },
+      "GoogleCalendarBusyCheckInputDto": {
+        "type": "object",
+        "properties": {
+          "checks_busy": {
+            "type": "boolean",
+            "description": "Whether the busy times of the calendar block your bookings"
+          }
+        },
+        "required": [
+          "checks_busy"
+        ]
+      },
+      "GoogleBookingCalendarInputDto": {
+        "type": "object",
+        "properties": {
+          "calendar_row_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The connected calendar your new bookings go to, by its `id` in `calendars`. Null for none"
+          }
+        },
+        "required": [
+          "calendar_row_id"
         ]
       },
       "MailboxListEntryDto": {

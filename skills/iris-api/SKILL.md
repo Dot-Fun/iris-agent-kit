@@ -3116,13 +3116,19 @@ These follow the same rules. Their parameters are in `references/endpoints.md`.
   writes.
 - Google Calendar: `google_calendar_get_status`, `google_calendar_sync` and
   `google_calendar_disconnect` for a location's calendar. `google_calendar_get_team_member`,
-  `google_calendar_list_my_calendars`, `google_calendar_choose_my_calendar` and
-  `google_calendar_disconnect_team_member` for a team member's own calendar. The user connects a
-  calendar in the dashboard. `google_calendar_sync` answers `success: false` when the location has
+  `google_calendar_list_my_calendars`, `google_calendar_choose_my_calendar`,
+  `google_calendar_set_my_busy_check`, `google_calendar_set_my_booking_calendar`,
+  `google_calendar_disconnect_team_member_calendar` (one) and `google_calendar_disconnect_team_member`
+  (all) for a team member's own calendars. A person can connect several. Read `calendars` first: its
+  `id` is the `calendar_row_id` the writes name. `google_calendar_set_my_booking_calendar` answers 409
+  `google_write_access_needed` when `canTakeBookings` is false: the person approves it in the
+  dashboard. It answers 400 `calendar_read_only` for a calendar the person can only read: pick
+  another one. So does `google_calendar_choose_my_calendar` when that connection takes new bookings,
+  and it answers 409 `calendar_already_connected` for a calendar that another connection reads. The user connects a calendar in the dashboard. `google_calendar_sync` answers `success: false` when the location has
   no calendar, and 409 `google_calendar_sync_running` while Iris already syncs it: nothing ran, so
   retry in a minute with the same `idempotency_key`. Only an owner, an admin or a manager with the `location_settings` power
-  disconnects a location's calendar. Only the person lists or chooses their own calendars. The
-  person, or an owner or admin, disconnects one. Ask the user before a disconnect: rewind cannot
+  disconnects a location's calendar. Only the person lists, chooses or changes their own calendars.
+  The person, or an owner or admin, disconnects one. Ask the user before a disconnect: rewind cannot
   undo it. An
   organization key gets 403 `no_acting_user` on the disconnects and the team member operations.
   `google_calendar_disconnect` answers 409 when the location's connection was replaced during
