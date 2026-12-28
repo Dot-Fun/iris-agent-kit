@@ -829,6 +829,7 @@ A key carries scopes, one read and one write per noun:
 | `tasks:read` | read tasks with their type, status, assignees, due date, subtasks and links |
 | `tasks:write` | create, update, transition, assign, reclassify, link, unlink, archive and restore tasks (a member's or manager's credential at its own locations or with no location) |
 | `changes:read` | read who changed a record, when and why, together with the record's own read scope (`contacts:read` for a contact), and list the changes of the whole organization (owner, admin or organization key, Pro plan) |
+| `dashboards:read` | read the dashboard numbers of the business or of yourself for a date range (the amounts also need `proposals:read`) |
 | `staff:read` | read the staff members, with or without a login, archived ones included, and where each works |
 | `staff:write`         | add staff, read and change their notification settings and login, activate, deactivate, and set services, hours, time off                                                                                   |
 | `payments:read`       | read recorded payments, their allocations and their refunds and returns. Without `payment.details`, payments show null for every amount, `reference`, `staff_note`, `dedupe_key` and `void_reason`. Returns show null for every amount, `reason`, `failure_reason`, `dedupe_key` and `execution_dedupe_key`. |
@@ -2846,6 +2847,19 @@ Each item gives the record, the action, the actor, `changed_keys` and `committed
 values and no reason. For those on a contact, call `changes_list`. A MEMBER or MANAGER gets 403
 `insufficient_role`. A plan without the audit log answers 403 `plan_feature_locked`. Changes to
 members, roles, field permissions, API keys and invitations are on the audit log page only.
+
+### 52d. Say how the business is doing
+
+1. Check with `me_get` that the key holds `dashboards:read`. The amounts also need `proposals:read`.
+2. For this month so far, call `dashboards_get_numbers` with no dates. `compare` holds the same days of last month.
+3. For other days, send `from` and `to` as `YYYY-MM-DD`. Both days count, in the `time_zone` of the answer, and a
+   range has at most 366 days. To compare, also send `compare_from` and `compare_to`.
+4. Send `scope=mine` for the person behind the credential. A key that acts for no person gets 400
+   `scope_mine_unavailable`. Then use `scope=company` and say that the numbers are of the whole business.
+5. For one location, send its `location_id`. A key limited to locations counts only those, so say so.
+
+Amounts are in minor units of `currency`. A null amount means that the key may not see it. It does not mean zero.
+`open_pipeline_minor` is the value of the deals open at the end of the range, at the value each deal has now.
 
 ### 53. Read the staff
 

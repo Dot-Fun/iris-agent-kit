@@ -2628,6 +2628,21 @@ Resume with a fresh period on the resume date, now by default, or schedule that 
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
 - `resume_at` (body, string date-time): Fresh period start. Defaults to the database clock.
 
+## Dashboards
+
+### dashboards_get_numbers
+
+`GET /api/v1/dashboards/numbers`. Scope: `dashboards:read`. Member: `open`.
+
+Get new leads, meetings booked, open pipeline, closed won and receptionist calls for a date range
+
+- `scope` (query, string, one of `mine`, `company`): Whose records count. `mine` needs a credential that acts for a person. `company` is the whole business, whatever the role.
+- `location_id` (query, string uuid): Only this location. Leave out for every location.
+- `from` (query, string date): The first day, in the time zone of the business. Leave out `from` and `to` for this month to date, compared with the same days of last month.
+- `to` (query, string date): The last day, which counts. At most 366 days in all.
+- `compare_from` (query, string date): The first day to compare with. Needs `from` and `to`.
+- `compare_to` (query, string date): The last day to compare with, which counts.
+
 ## Discovery
 
 ### discovery_get_progress

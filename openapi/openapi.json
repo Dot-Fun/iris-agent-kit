@@ -77125,6 +77125,162 @@
         "x-member-access": "deny"
       }
     },
+    "/api/v1/dashboards/numbers": {
+      "get": {
+        "description": "The numbers of the cards on Your day. Days are whole days in the time zone of the business, and both ends count.\nWith no dates it answers this month to date and, under `compare`, the same days of last month. With `from` and\n`to` it compares only when `compare_from` and `compare_to` are sent. A range has at most 366 days.\n\n`company` counts the whole business for any role. `mine` counts the contacts the person owns, and the\nappointments, the deals and the calls of the clients of the staff member linked to their login. With no linked\nstaff member those three are 0. A key limited to locations counts only its locations.\n\nThe amounts are null without `proposals:read`.",
+        "operationId": "dashboards_get_numbers",
+        "parameters": [
+          {
+            "name": "scope",
+            "required": false,
+            "in": "query",
+            "description": "Whose records count. `mine` needs a credential that acts for a person. `company` is the whole business, whatever the role.",
+            "schema": {
+              "default": "company",
+              "type": "string",
+              "enum": [
+                "mine",
+                "company"
+              ]
+            }
+          },
+          {
+            "name": "location_id",
+            "required": false,
+            "in": "query",
+            "description": "Only this location. Leave out for every location.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "The first day, in the time zone of the business. Leave out `from` and `to` for this month to date, compared with the same days of last month.",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "The last day, which counts. At most 366 days in all.",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "compare_from",
+            "required": false,
+            "in": "query",
+            "description": "The first day to compare with. Needs `from` and `to`.",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "compare_to",
+            "required": false,
+            "in": "query",
+            "description": "The last day to compare with, which counts.",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDashboardNumbersDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A date is not valid, a pair of days is not complete, or a range has more than 366 days. `scope_mine_unavailable`: `scope=mine` from a credential that acts for no person",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not carry the `dashboards:read` scope; `required` names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such active location in this organization, or the credential does not reach it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Get new leads, meetings booked, open pipeline, closed won and receptionist calls for a date range",
+        "tags": [
+          "Dashboards",
+          "Public API"
+        ],
+        "x-iris-scope": "dashboards:read",
+        "x-member-access": "open"
+      }
+    },
     "/api/v1/mcp": {
       "post": {
         "description": "The Iris MCP server, over stateless Streamable HTTP. Point an MCP client at this URL with\nthe key as a bearer token. Every other operation in this document is a tool named by its\noperationId, and `tools/list` shows only the tools the key’s scopes allow (and, for a\nmember’s credential, only the tools a member may call). A tool call runs\nthe REST operation, so it answers what the REST call answers. A failing call has\n`isError: true` and the REST error body as its text. Send\n`Accept: application/json, text/event-stream`. Answers 404 while the organization does\nnot have the MCP server turned on.",
@@ -82731,6 +82887,7 @@
                 "work_types:read",
                 "work_types:write",
                 "changes:read",
+                "dashboards:read",
                 "offerings:write",
                 "staff:read",
                 "payments:read",
@@ -82917,6 +83074,7 @@
                 "work_types:read",
                 "work_types:write",
                 "changes:read",
+                "dashboards:read",
                 "offerings:write",
                 "staff:read",
                 "payments:read",
@@ -83072,6 +83230,7 @@
               "work_types:read",
               "work_types:write",
               "changes:read",
+              "dashboards:read",
               "offerings:write",
               "staff:read",
               "payments:read",
@@ -118034,6 +118193,122 @@
           "record_kinds",
           "data",
           "next_cursor"
+        ]
+      },
+      "PublicDashboardNumberSetDto": {
+        "type": "object",
+        "properties": {
+          "new_leads": {
+            "type": "integer",
+            "description": "Contacts added in the range. A merged contact counts once, and an archived one counts."
+          },
+          "meetings_booked": {
+            "type": "integer",
+            "description": "Appointments booked in Iris in the range, by the time of the booking. A repeating booking counts once, and a cancelled one does not count."
+          },
+          "open_pipeline_minor": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Value of the deals open at the end of the range. A deal counts at the value it has now. In minor units of `currency`. Null without the `proposals:read` scope."
+          },
+          "closed_won_minor": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Value of the deals won in the range. In minor units of `currency`. Null without the `proposals:read` scope."
+          },
+          "receptionist_calls": {
+            "type": "integer",
+            "description": "Calls that the Iris phone agents took in the range."
+          }
+        },
+        "required": [
+          "new_leads",
+          "meetings_booked",
+          "open_pipeline_minor",
+          "closed_won_minor",
+          "receptionist_calls"
+        ]
+      },
+      "PublicDashboardNumbersCompareDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "numbers": {
+            "$ref": "#/components/schemas/PublicDashboardNumberSetDto"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "numbers"
+        ]
+      },
+      "PublicDashboardNumbersDto": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "mine",
+              "company"
+            ]
+          },
+          "location_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The `location_id` asked for, or null for every location the credential reaches here."
+          },
+          "time_zone": {
+            "type": "string",
+            "x-iris-untrusted-text": false,
+            "description": "The IANA time zone of the business. Its days bound the range."
+          },
+          "currency": {
+            "type": "string",
+            "x-iris-untrusted-text": false,
+            "description": "ISO 4217 code of the amounts. A deal in another currency is not counted."
+          },
+          "from": {
+            "type": "string",
+            "format": "date",
+            "description": "The first day of the range."
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "description": "The last day of the range, which counts."
+          },
+          "numbers": {
+            "$ref": "#/components/schemas/PublicDashboardNumberSetDto"
+          },
+          "compare": {
+            "nullable": true,
+            "description": "The numbers of the range to compare with. Null when the call sends dates and none to compare with.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicDashboardNumbersCompareDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "scope",
+          "location_id",
+          "time_zone",
+          "currency",
+          "from",
+          "to",
+          "numbers",
+          "compare"
         ]
       },
       "ApprovalDecisionDto": {
