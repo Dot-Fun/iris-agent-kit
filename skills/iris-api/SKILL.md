@@ -2025,6 +2025,22 @@ The archetype is the kind of business, and it decides which topics and fields ap
 `options`. A MEMBER can list facts and links. Every other context engine operation needs an owner
 or admin.
 
+### 32a. Find who covers a sales region
+
+1. Call `context_engine_list_facts`. Find the `sales_region.area` or `sales_region.name` fact whose
+   `value` names the place, such as Boulder.
+2. Read the `sales_region.team` fact with the same `entity_id`. Its `value` is the name of the team.
+   With no match, tell the user that no sales region covers the place. Do not guess a team.
+3. To add a region, call `context_engine_write_fact` with `slot_id` `sales_region.name`, the
+   `value`, `entity_type_id` `sales_region` and an `idempotency_key`, and no `entity_id`. The answer
+   names the new record's `entity_id`.
+4. Send that `entity_id` with `sales_region.area`, then with `sales_region.team`. A write without it
+   makes another region.
+
+Competitors work the same way, with `competitor.name` and `competitor.notes`. These fields apply to
+a B2B business. A territory is a different record: `territories_list` reads the postal code areas
+that a home services business covers, and who covers each one.
+
 ### 33. Freeze an agent's facts and set what it may read
 
 1. Call `context_access_get_summary`. Each card names an agent by `principal_id`, and lists what
