@@ -5392,7 +5392,7 @@ Replace the locations a service is offered at
 
 - `offeringId` (path, string uuid, required)
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
-- `location_ids` (body, array of string uuid, required): The complete set of open locations this service is offered at
+- `location_ids` (body, array of string uuid, required): The complete set of locations this service is offered at
 
 ### offerings_set_options
 

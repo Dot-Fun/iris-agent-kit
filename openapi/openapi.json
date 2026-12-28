@@ -11399,7 +11399,7 @@
     },
     "/api/v1/offerings/{offeringId}/locations": {
       "put": {
-        "description": "Send the complete set. Every id must be an open location of this organization, or the call answers 404 and changes nothing. Members cannot write.",
+        "description": "Send the complete set. Every id must be an open location of this organization, or a location that the service is offered at already, which may stay after it closes. Any other id answers 404 and changes nothing. Members cannot write.",
         "operationId": "offerings_set_locations",
         "parameters": [
           {
@@ -85326,7 +85326,7 @@
         "properties": {
           "location_ids": {
             "maxItems": 500,
-            "description": "The complete set of open locations this service is offered at",
+            "description": "The complete set of locations this service is offered at",
             "type": "array",
             "items": {
               "type": "string",
@@ -105182,7 +105182,7 @@
             "description": "When the staff member was archived, or null. An archived staff member stays listed and readable, with their id and history."
           },
           "offering_ids": {
-            "description": "The services (offerings) the staff member handles, by offering id. `staff_set_offerings` replaces them.",
+            "description": "The services (offerings) the staff member handles, by offering id, without archived ones. `staff_set_offerings` replaces them.",
             "type": "array",
             "items": {
               "type": "string",
