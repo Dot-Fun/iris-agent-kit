@@ -62093,7 +62093,7 @@
     },
     "/api/v1/tasks": {
       "get": {
-        "description": "A task has a type, a status in one of four categories (`not_started`, `in_progress`, `completed`, `cancelled`), its assignees from the type’s assignee field, an optional due date, location and parent task, and links to records such as contacts. Archived tasks are excluded unless `include_archived` is true. Filter by `work_record_id` for tasks linked to a readable work record. Do not combine it with `record_kind` or `record_id`. `record_kind=work_record` is refused with 400. Use `work_record_id` instead. Pages by cursor: pass `next_cursor` back as `cursor` until it is null. `assignee=me` lists the tasks of the staff member linked to the person the credential acts for. A member’s or manager’s credential reads the tasks at its own locations, and a location-limited key those at the key’s locations. Where the organization has an `assigned` rule for the role, a member or manager also reads the tasks assigned to them, with no location or inside their locations unless the rule says otherwise. An own-records member reads only those. Any other task answers 404 `not_found`. A link to a record such a credential cannot reach comes back as `restricted`, with no `record_id`.",
+        "description": "A task has a type, a status in one of four categories (`not_started`, `in_progress`, `completed`, `cancelled`), its assignees from the type’s assignee field, an optional due date, location and parent task, and links to records such as contacts. When the caller may not view the assignment field of the task type, `assignees` is empty, `restricted_fields` names the field and `fields` holds null for it, whether or not somebody is assigned. `fields` then leaves out the assignment fields of the other task types. To know that key, read `assignment_field_id` with `task_types_get` and its `key` with `fields_get`. Archived tasks are excluded unless `include_archived` is true. Filter by `work_record_id` for tasks linked to a readable work record. Do not combine it with `record_kind` or `record_id`. `record_kind=work_record` is refused with 400. Use `work_record_id` instead. Pages by cursor: pass `next_cursor` back as `cursor` until it is null. `assignee=me` lists the tasks of the staff member linked to the person the credential acts for. A member’s or manager’s credential reads the tasks at its own locations, and a location-limited key those at the key’s locations. Where the organization has an `assigned` rule for the role, a member or manager also reads the tasks assigned to them, with no location or inside their locations unless the rule says otherwise. An own-records member reads only those. Any other task answers 404 `not_found`. A link to a record such a credential cannot reach comes back as `restricted`, with no `record_id`.",
         "operationId": "tasks_list",
         "parameters": [
           {
@@ -62155,7 +62155,7 @@
             "name": "assignee",
             "required": false,
             "in": "query",
-            "description": "A staff id: tasks whose assignee field names that staff member. `me`: the staff member linked to the person the credential acts for (an organization key has none). `unassigned`: tasks with no assignee.",
+            "description": "A staff id: tasks whose assignee field names that staff member. `me`: the staff member linked to the person the credential acts for (an organization key has none). `unassigned`: tasks with no assignee. A staff id and `unassigned` need view access to the assignment field of `task_type_id`, or of every task type without that filter (422 `field_not_searchable`).",
             "schema": {
               "type": "string"
             }
@@ -62302,7 +62302,7 @@
             }
           },
           "422": {
-            "description": "`assignee_me_unavailable`: `assignee=me` from a credential that acts for no person",
+            "description": "`assignee_me_unavailable`: `assignee=me` from a credential that acts for no person. `field_not_searchable`: `assignee` is a staff id or `unassigned`, and the caller may not view the assignment field of `task_type_id`, or of one of the task types without that filter",
             "content": {
               "application/json": {
                 "schema": {
@@ -62392,7 +62392,7 @@
             }
           },
           "403": {
-            "description": "`action_not_allowed`: a machine actor has no rule to create a task in a closed status, or the caller may not approve reviewed work and creates it in a completed status\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `tasks:write` scope; `required` names it",
+            "description": "`action_not_allowed`: a machine actor has no rule to create a task in a closed status, or the caller may not approve reviewed work and creates it in a completed status. `field_not_editable`: the caller may not edit the assignment field of the type, and `assignee_ids` is not empty or the caller is a member limited to their own records\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `tasks:write` scope; `required` names it",
             "content": {
               "application/json": {
                 "schema": {
@@ -62465,7 +62465,7 @@
     },
     "/api/v1/tasks/{taskId}": {
       "get": {
-        "description": "One task of the organization, archived or not. A task has a type, a status in one of four categories (`not_started`, `in_progress`, `completed`, `cancelled`), its assignees from the type’s assignee field, an optional due date, location and parent task, and links to records such as contacts. A member’s or manager’s credential reads the tasks at its own locations, and a location-limited key those at the key’s locations. Where the organization has an `assigned` rule for the role, a member or manager also reads the tasks assigned to them, with no location or inside their locations unless the rule says otherwise. An own-records member reads only those. Any other task answers 404 `not_found`. A link to a record such a credential cannot reach comes back as `restricted`, with no `record_id`.",
+        "description": "One task of the organization, archived or not. A task has a type, a status in one of four categories (`not_started`, `in_progress`, `completed`, `cancelled`), its assignees from the type’s assignee field, an optional due date, location and parent task, and links to records such as contacts. When the caller may not view the assignment field of the task type, `assignees` is empty, `restricted_fields` names the field and `fields` holds null for it, whether or not somebody is assigned. `fields` then leaves out the assignment fields of the other task types. To know that key, read `assignment_field_id` with `task_types_get` and its `key` with `fields_get`. A member’s or manager’s credential reads the tasks at its own locations, and a location-limited key those at the key’s locations. Where the organization has an `assigned` rule for the role, a member or manager also reads the tasks assigned to them, with no location or inside their locations unless the rule says otherwise. An own-records member reads only those. Any other task answers 404 `not_found`. A link to a record such a credential cannot reach comes back as `restricted`, with no `record_id`.",
         "operationId": "tasks_get",
         "parameters": [
           {
@@ -62841,7 +62841,7 @@
     },
     "/api/v1/tasks/{taskId}/assignees": {
       "post": {
-        "description": "Replaces the staff assigned to a task. A MEMBER adds or removes only their own staff id, on a task that other people hold too: send everybody who is on the task, in the same order, with or without yourself. A task type without an assignment field refuses non-empty staff_ids with 422 task_assignment_field_required.",
+        "description": "Replaces the staff assigned to a task. A MEMBER adds or removes only their own staff id, on a task that other people hold too: send everybody who is on the task, in the same order, with or without yourself. Every change of the assignees, an empty list too, needs edit access to the assignment field of the task type. A task type without an assignment field refuses non-empty staff_ids with 422 task_assignment_field_required.",
         "operationId": "tasks_set_assignees",
         "parameters": [
           {
@@ -62906,7 +62906,7 @@
             }
           },
           "403": {
-            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `tasks:write` scope; `required` names it",
+            "description": "`field_not_editable`: the caller may not edit the assignment field of the task type\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `tasks:write` scope; `required` names it",
             "content": {
               "application/json": {
                 "schema": {
@@ -62979,7 +62979,7 @@
     },
     "/api/v1/tasks/{taskId}/reclassify": {
       "post": {
-        "description": "Reclassifies a task into an active type and status. A target type without an assignment field refuses non-empty staff_ids with 422 task_assignment_field_required. A change into a completed status is an approval when the task leaves needs_manager_review or the target type has that status. Only an owner, an admin or a manager changes the type of a task whose type has that status, in any status.",
+        "description": "Reclassifies a task into an active type and status. A `staff_ids` list, an empty one too, needs edit access to the assignment field of the new type, and of the old type when the task has assignees. Without `staff_ids` the task keeps its assignees. A move to a type with another assignment field then needs edit access to the new field when the task has assignees, or when the new field still holds somebody from an earlier type. When the two types use different assignment fields the caller must always be able to view both. A target type without an assignment field refuses non-empty staff_ids with 422 task_assignment_field_required. A change into a completed status is an approval when the task leaves needs_manager_review or the target type has that status. Only an owner, an admin or a manager changes the type of a task whose type has that status, in any status.",
         "operationId": "tasks_reclassify",
         "parameters": [
           {
@@ -63044,7 +63044,7 @@
             }
           },
           "403": {
-            "description": "`action_not_allowed`: a machine actor has no rule to reclassify into a closed status, or the caller may not approve reviewed work or take a task out of a type that needs review. `task_approval_own_work`: the caller is assigned to this task, so another manager or an owner approves it\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `tasks:write` scope; `required` names it",
+            "description": "`action_not_allowed`: a machine actor has no rule to reclassify into a closed status, or the caller may not approve reviewed work or take a task out of a type that needs review. `task_approval_own_work`: the caller is assigned to this task, so another manager or an owner approves it. `field_not_editable`: the caller lacks the field access this move needs\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `tasks:write` scope; `required` names it",
             "content": {
               "application/json": {
                 "schema": {
@@ -63673,7 +63673,7 @@
     },
     "/api/v1/tasks/{taskId}/history": {
       "get": {
-        "description": "Lists task changes newest first.",
+        "description": "Lists task changes newest first. When the caller may not view the assignment field of a task type, a change that only sets the assignees is left out, and `changed_keys` of the other changes does not name the field.",
         "operationId": "tasks_list_history",
         "parameters": [
           {
@@ -110837,7 +110837,7 @@
             "nullable": true
           },
           "assignees": {
-            "description": "Empty when the task is unassigned.",
+            "description": "Empty when the task is unassigned. When the caller may not view the assignment field of the task type, `assignees` is empty, `restricted_fields` names the field and `fields` holds null for it, whether or not somebody is assigned. `fields` then leaves out the assignment fields of the other task types. To know that key, read `assignment_field_id` with `task_types_get` and its `key` with `fields_get`.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/TaskAssigneeDto"
@@ -110846,7 +110846,7 @@
           "fields": {
             "type": "object",
             "additionalProperties": true,
-            "description": "The task’s field values by field key: the value of a scalar field, the id array of a relationship field (the assignee field too). A field that is archived or has no value is left out."
+            "description": "The task’s field values by field key: the value of a scalar field, the id array of a relationship field (the assignee field too). A field that is archived or has no value is left out. A field the caller may not view holds null."
           },
           "restricted_fields": {
             "description": "Field keys hidden from this reader.",
@@ -110995,7 +110995,7 @@
             "description": "Makes the task a subtask of this task. A task tree holds at most 10 levels."
           },
           "assignee_ids": {
-            "description": "Staff ids for the type’s assignee field. A type with one assignee takes one (422 `assignee_limit`). An id that names no staff member, archived staff, or staff who cannot access the task location is refused with 422 `assignee_cannot_access`. A MEMBER may assign only their own staff record.",
+            "description": "Staff ids for the type’s assignee field. A type with one assignee takes one (422 `assignee_limit`). An id that names no staff member, archived staff, or staff who cannot access the task location is refused with 422 `assignee_cannot_access`. A MEMBER may assign only their own staff record. A list that is not empty needs edit access to that field (403 `field_not_editable`). A member limited to their own records needs it for every create.",
             "type": "array",
             "items": {
               "type": "string",
@@ -111138,6 +111138,7 @@
             "format": "uuid"
           },
           "staff_ids": {
+            "description": "The new assignees. Leave it out to keep the current ones. A list, an empty one too, needs edit access to the assignment field of the new type, and of the old type when the task has assignees.",
             "type": "array",
             "items": {
               "type": "string",

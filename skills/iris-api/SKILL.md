@@ -2626,7 +2626,10 @@ A task records a piece of work for the business's staff, such as calling a custo
 2. Call `tasks_create` with a `title`, the contact as a link
    (`links: [{"record_kind": "contact", "record_id": "<contact id>"}]`), a `due_at` and, when you
    know who does it, `assignee_ids` with one staff id. Leave out `status_id`: the task starts in
-   the type's initial status.
+   the type's initial status. 403 `field_not_editable` means the credential may not set assignees
+   on this type: send the create again without `assignee_ids`. If that answers the same 403, the
+   credential acts for a member limited to their own records, who could not read the task. Do not
+   retry.
 3. Send a `dedupe_key` of your own. It shares one organization key space across API credentials, voice and SMS. If
    the call times out, send it again with the same key and the same fields: you get the first task
    back and no second one. The same key with other fields answers 409 `idempotency_conflict`; pick
@@ -2657,6 +2660,9 @@ Choose staff who can access that location. The refusal writes no task or assigne
    as `assignee` instead.
 2. Read `items`. Each task has its `status` with its `category`, its `due_at` and its `links`.
    Pass `next_cursor` back as `cursor` until it is null.
+   When `assignees` is empty, look at `restricted_fields` before you call the task unassigned. If it
+   names the assignment field of the type, say that the assignee is hidden from this credential. To
+   know the key, read `assignment_field_id` with `task_types_get` and its `key` with `fields_get`.
 3. Call `tasks_get` with the `taskId` for one task. A task of another organization answers 404.
    `created.actor_label` names the agent or sequence that made the task. When
    `created.conversation_key` is set, read `voice:<id>` with `calls_get` (scope `calls:read`) or
@@ -2669,6 +2675,10 @@ business has not turned it on. A task it cannot reach answers 404, the same as o
 exist. A link to a record it cannot reach, such as a contact at another location, comes back with
 `restricted: true` and a null `record_id`: say a record is linked that the user cannot see, and do
 not look it up. A `record_kind` and `record_id` filter on a record it cannot reach answers 404.
+
+A staff id or `unassigned` as `assignee` answers 422 `field_not_searchable` when the credential may
+not view the assignment field of `task_type_id`, or of any task type without that filter.
+`assignee=me` still works.
 
 `assignee=unassigned` lists the tasks nobody holds, and `record_kind=contact&record_id=<id>` the
 tasks linked to a contact, merged contacts included.
@@ -2701,6 +2711,7 @@ A scoped credential gets 404 when it cannot read the work record.
    order, plus the member's own staff id. To leave it, send the list without that id. Any other
    change gets 422 `assignee_cannot_access`, and so does a staff member whose login cannot reach
    the task. A type that takes one assignee answers 422 `assignee_limit` to a second one.
+   403 `field_not_editable` means the credential may not change assignees on this type. Do not retry.
 5. Call `tasks_reclassify` with the new `task_type_id`, `status_id`, optional `staff_ids` and the
    revision. The type must be active and the status must belong to it. A machine actor needs a
    `task.close` rule to reclassify into a closed status, or the call answers 403
@@ -2708,6 +2719,12 @@ A scoped credential gets 404 when it cannot read the work record.
    step 3, when the task leaves `needs_manager_review` or the new type has that status. Only an
    owner, an admin or a manager changes the type of a task whose type has that status, in any
    status: a member who puts a task in such a type cannot take it out again.
+   A `staff_ids` list, an empty one too, needs edit access to the assignment field of the new type,
+   and of the old type when the task has assignees. Leave `staff_ids` out to keep the assignees. A
+   move to a type with another assignment field then needs edit access to the new field when the
+   task has assignees, or when the new field still holds somebody from an earlier type. The
+   credential must be able to view both fields when they differ. If not, the call answers 403
+   `field_not_editable`.
    Reclassification checks archived, location and MEMBER assignee rules, including assignments carried from the previous type.
    For 422 `assignee_cannot_access`, remove or replace the ineligible assignee with `tasks_set_assignees`, then retry with the returned revision.
 
@@ -2718,7 +2735,9 @@ A scoped credential gets 404 when it cannot read the work record.
 2. Call `tasks_unlink` with the same link fields and revision. A restricted link is not removable
    through that read and answers 404.
 3. Call `tasks_list_history` with the task id and optional `cursor`. For older entries, send
-   `next_cursor` back unchanged as `cursor`. History uses `tasks:read`.
+   `next_cursor` back unchanged as `cursor`. History uses `tasks:read`. For a caller who may not
+   view the assignment field it leaves out assignee changes, so do not read a missing one as proof
+   that nobody was assigned.
 4. Call `tasks_archive` or `tasks_restore` with the current revision. Both accept
    `expected_updated_at`; archive is limited by the task action and restore reverses it.
 

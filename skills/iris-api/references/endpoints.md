@@ -7149,7 +7149,7 @@ Create a task
 - `due_all_day` (body, boolean): The task is due on the day of `due_at`, at no set time.
 - `location_id` (body, string uuid): A location of the organization. Left out, the task belongs to the whole organization.
 - `parent_task_id` (body, string uuid): Makes the task a subtask of this task. A task tree holds at most 10 levels.
-- `assignee_ids` (body, array of string uuid): Staff ids for the type’s assignee field. A type with one assignee takes one (422 `assignee_limit`). An id that names no staff member, archived staff, or staff who cannot access the task location is refused with 422 `assignee_cannot_access`. A MEMBER may assign only their own staff record.
+- `assignee_ids` (body, array of string uuid): Staff ids for the type’s assignee field. A type with one assignee takes one (422 `assignee_limit`). An id that names no staff member, archived staff, or staff who cannot access the task location is refused with 422 `assignee_cannot_access`. A MEMBER may assign only their own staff record. A list that is not empty needs edit access to that field (403 `field_not_editable`). A member limited to their own records needs it for every create.
 - `links` (body, array of TaskLinkDto): Records the task names, such as the contact to call back.
   - `record_kind` (body, string, required): The registered kind of the record, such as `contact`, `appointment` or `location`. A subtask uses `parent_task_id`.
   - `record_id` (body, string uuid, required): The record. A link to a contact merged into another reads as the surviving contact.
@@ -7197,7 +7197,7 @@ List tasks, newest first, with filters
 - `task_type_id` (query, string uuid): Only tasks of this task type.
 - `status_id` (query, string uuid): Only tasks in this status.
 - `category` (query, string, one of `not_started`, `in_progress`, `completed`, `cancelled`): Only tasks whose status is in this category.
-- `assignee` (query, string): A staff id: tasks whose assignee field names that staff member. `me`: the staff member linked to the person the credential acts for (an organization key has none). `unassigned`: tasks with no assignee.
+- `assignee` (query, string): A staff id: tasks whose assignee field names that staff member. `me`: the staff member linked to the person the credential acts for (an organization key has none). `unassigned`: tasks with no assignee. A staff id and `unassigned` need view access to the assignment field of `task_type_id`, or of every task type without that filter (422 `field_not_searchable`).
 - `due_before` (query, string date-time): Only tasks due before this time (exclusive). Give `Z` or an offset.
 - `due_after` (query, string date-time): Only tasks due at or after this time. Give `Z` or an offset.
 - `location_id` (query, string uuid): Only tasks at this location.
@@ -7243,7 +7243,7 @@ Move a task to another task type
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
 - `task_type_id` (body, string uuid, required)
 - `status_id` (body, string uuid, required)
-- `staff_ids` (body, array of string uuid)
+- `staff_ids` (body, array of string uuid): The new assignees. Leave it out to keep the current ones. A list, an empty one too, needs edit access to the assignment field of the new type, and of the old type when the task has assignees.
 - `expected_revision` (body, number, required)
 
 ### tasks_restore
