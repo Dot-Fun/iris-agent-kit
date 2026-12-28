@@ -1783,10 +1783,12 @@ own location. Only an owner or admin changes the chat widget. Any other caller g
 ### 22. Teach the business from a note
 
 1. Call `business_notes_create` with `body`, an optional `title` and an `idempotency_key`.
-2. To find a note, call `business_notes_list`, or `business_notes_get` with its id. To fix a
-   note, call `business_notes_update` with the new `body` and the note's `updated_at` as
-   `expected_updated_at`. A 409 means the note is mined, or it changed since you read it.
-3. Call `business_notes_mine`. It reads every note not yet mined and answers the new suggestions.
+2. `business_notes_list` returns notes, files and links. Use `kind=note` for notes only. To find a
+   note, call `business_notes_list`, or `business_notes_get` with its id. To fix a note, call
+   `business_notes_update` with the new `body` and the note's `updated_at` as `expected_updated_at`.
+   A 409 means the note is mined, Teach Iris reads it, or it changed since you read it.
+3. Call `business_notes_mine`. It reads new notes that Teach Iris does not already read and answers
+   the new suggestions.
    A mined note can no longer be edited. For 409 `credits_feature_off` ("Learn from calls and chats"), see [Errors](#errors).
 4. Show the user `business_notes_list_suggestions` and `business_notes_list_fact_suggestions`. On
    the user's choice, review each field suggestion with `business_notes_accept_suggestion`,
@@ -1800,7 +1802,9 @@ own location. Only an owner or admin changes the chat widget. Any other caller g
    For 422 `field_definition_invalid`, remove characters PostgreSQL cannot store, such as the null character.
    A missing suggestion or entity type returns 404 `not_found`. A reviewed suggestion or an existing label returns 409 `Conflict`.
    Accepting a fact suggestion writes its values, and `failed_slots` names any it could not write.
-5. Ask the user before `business_notes_delete`. A deleted note cannot be restored.
+5. Ask the user before `business_notes_delete`.
+   `business_notes_delete` removes the source and its pending suggestions. Accepted facts stay. A
+   deleted note cannot be restored.
 
 Every business note operation needs an owner or admin. A MEMBER or MANAGER gets 403
 `insufficient_role`: tell the user, and do not retry.

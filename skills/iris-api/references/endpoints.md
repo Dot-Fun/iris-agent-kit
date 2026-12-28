@@ -908,6 +908,7 @@ List the organization’s business notes
 
 - `cursor` (query, string): The `next_cursor` of the page before. Leave out for the first page.
 - `limit` (query, integer)
+- `kind` (query, string, one of `note`): Return only notes, not files or links.
 
 ### business_notes_list_fact_suggestions
 
