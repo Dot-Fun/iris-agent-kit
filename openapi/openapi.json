@@ -77127,7 +77127,7 @@
     },
     "/api/v1/dashboards/numbers": {
       "get": {
-        "description": "The numbers of the cards on Your day. Days are whole days in the time zone of the business, and both ends count.\nWith no dates it answers this month to date and, under `compare`, the same days of last month. With `from` and\n`to` it compares only when `compare_from` and `compare_to` are sent. A range has at most 366 days.\n\n`company` counts the whole business for any role. `mine` counts the contacts the person owns, and the\nappointments, the deals and the calls of the clients of the staff member linked to their login. With no linked\nstaff member those three are 0. A key limited to locations counts only its locations.\n\nThe amounts are null without `proposals:read`.",
+        "description": "The numbers of the cards on Your day. Days are whole days in the time zone of the business, and both ends count.\nWith no dates it answers this month to date and, under `compare`, the same days of last month. With `from` and\n`to` it compares only when `compare_from` and `compare_to` are sent. A range has at most 366 days.\n\n`company` counts the whole business for any role. `mine` counts the contacts the person owns, and the\nappointments, the deals and the calls of the clients of the staff member linked to their login. With no linked\nstaff member those three are 0. A key limited to locations counts only its locations.\n\nThe amounts are null without `proposals:read`.\n\n`include` adds blocks for the range: `leads_by_source` (the new leads by first source and by channel group),\n`calls` (by day, agent and outcome) and `texts` (received and sent). `team_member_id` keeps the calls and the\ntexts of the clients of one staff member, and `agent_id` the calls of one agent. Neither changes the numbers.\n\nThe numbers and the leads of `company` are the whole business for any role. `calls` and `texts` are not: a MEMBER\ngets those of their own clients at their locations, or zeros with no linked staff member, and a MANAGER those at\ntheir locations. So `calls.total` can be lower than `receptionist_calls`.\n\nIn `mine`, `calls` and `texts` are those of the clients of the person at every location, also one the person is not\nassigned to. `calls_list` does not show a MEMBER or a MANAGER the calls there. With no `agent_id`, `calls.total`\nequals `receptionist_calls`. A `location_id` or a key limited to locations still limits every part.",
         "operationId": "dashboards_get_numbers",
         "parameters": [
           {
@@ -77193,6 +77193,43 @@
               "format": "date",
               "type": "string"
             }
+          },
+          {
+            "name": "include",
+            "required": false,
+            "in": "query",
+            "description": "The blocks to add beside `numbers`, separated by commas or repeated. `leads_by_source` also adds `leads_by_channel_group`. The blocks count the range and never the days to compare with. Leave out for the numbers only, which is the fastest answer.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "leads_by_source",
+                  "calls",
+                  "texts"
+                ]
+              }
+            }
+          },
+          {
+            "name": "team_member_id",
+            "required": false,
+            "in": "query",
+            "description": "Only the `calls` and `texts` of the clients of this staff member. It changes no number and no lead. A MEMBER may name only the staff member linked to their login. With `scope=mine` it may name only that same person. A staff member the credential does not reach answers 404, also without the blocks. An inactive one counts.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "agent_id",
+            "required": false,
+            "in": "query",
+            "description": "Only the `calls` that this Iris agent took. It changes no number, no lead and no text. An agent that is not in the business answers 404, also without the block.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -77207,7 +77244,7 @@
             }
           },
           "400": {
-            "description": "A date is not valid, a pair of days is not complete, or a range has more than 366 days. `scope_mine_unavailable`: `scope=mine` from a credential that acts for no person",
+            "description": "A date is not valid, a pair of days is not complete, a range has more than 366 days, `include` names a block that does not exist, or `team_member_id` names another person with `scope=mine`. `scope_mine_unavailable`: `scope=mine` from a credential that acts for no person",
             "content": {
               "application/json": {
                 "schema": {
@@ -77237,7 +77274,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `dashboards:read` scope; `required` names it",
+            "description": "`insufficient_role`: `team_member_id` from a MEMBER names another person\n\nThe key does not carry the `dashboards:read` scope; `required` names it",
             "content": {
               "application/json": {
                 "schema": {
@@ -77247,7 +77284,7 @@
             }
           },
           "404": {
-            "description": "No such active location in this organization, or the credential does not reach it",
+            "description": "No such active location, staff member or agent in this organization, or the credential does not reach it",
             "content": {
               "application/json": {
                 "schema": {
@@ -118250,6 +118287,245 @@
           "numbers"
         ]
       },
+      "PublicDashboardLeadSourceDto": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "paid_search",
+              "paid_social",
+              "organic_search",
+              "organic_social",
+              "email",
+              "sequence",
+              "referral",
+              "direct",
+              "import",
+              "inbound_call",
+              "web_chat",
+              "text",
+              "unknown"
+            ],
+            "description": "How the leads first came in. `unknown` when nothing names a source."
+          },
+          "channel_group": {
+            "type": "string",
+            "enum": [
+              "paid",
+              "organic",
+              "outbound",
+              "referral",
+              "direct",
+              "inbound"
+            ],
+            "nullable": true,
+            "description": "The channel group of the source. Null for `unknown`."
+          },
+          "count": {
+            "type": "integer",
+            "description": "The new leads of this source."
+          }
+        },
+        "required": [
+          "source",
+          "channel_group",
+          "count"
+        ]
+      },
+      "PublicDashboardLeadChannelGroupDto": {
+        "type": "object",
+        "properties": {
+          "channel_group": {
+            "type": "string",
+            "enum": [
+              "paid",
+              "organic",
+              "outbound",
+              "referral",
+              "direct",
+              "inbound",
+              "unknown"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "description": "The new leads of this channel group."
+          }
+        },
+        "required": [
+          "channel_group",
+          "count"
+        ]
+      },
+      "PublicDashboardCallDayDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "description": "All the calls. Those that did not go through are the total less `went_through` and `unclear`."
+          },
+          "went_through": {
+            "type": "integer",
+            "description": "The calls that did what the caller needed."
+          },
+          "unclear": {
+            "type": "integer",
+            "description": "The calls whose outcome Iris could not tell."
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "The day the calls started, in `time_zone`."
+          }
+        },
+        "required": [
+          "total",
+          "went_through",
+          "unclear",
+          "date"
+        ]
+      },
+      "PublicDashboardCallAgentDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "description": "All the calls. Those that did not go through are the total less `went_through` and `unclear`."
+          },
+          "went_through": {
+            "type": "integer",
+            "description": "The calls that did what the caller needed."
+          },
+          "unclear": {
+            "type": "integer",
+            "description": "The calls whose outcome Iris could not tell."
+          },
+          "agent_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The Iris agent, also one that is switched off or deleted. Null when the calls name no agent of Iris."
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "description": "Its name. Null when the agent is deleted, or when `agent_id` is null.",
+            "x-iris-untrusted-text": "business_fact"
+          },
+          "average_seconds": {
+            "type": "integer",
+            "description": "The average length of the calls of this row in seconds."
+          }
+        },
+        "required": [
+          "total",
+          "went_through",
+          "unclear",
+          "agent_id",
+          "name",
+          "average_seconds"
+        ]
+      },
+      "PublicDashboardCallOutcomeDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "description": "All the calls. Those that did not go through are the total less `went_through` and `unclear`."
+          },
+          "went_through": {
+            "type": "integer",
+            "description": "The calls that did what the caller needed."
+          },
+          "unclear": {
+            "type": "integer",
+            "description": "The calls whose outcome Iris could not tell."
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "success",
+              "failure",
+              "unknown"
+            ]
+          }
+        },
+        "required": [
+          "total",
+          "went_through",
+          "unclear",
+          "outcome"
+        ]
+      },
+      "PublicDashboardCallNumbersDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "description": "All the calls. Those that did not go through are the total less `went_through` and `unclear`."
+          },
+          "went_through": {
+            "type": "integer",
+            "description": "The calls that did what the caller needed."
+          },
+          "unclear": {
+            "type": "integer",
+            "description": "The calls whose outcome Iris could not tell."
+          },
+          "average_seconds": {
+            "type": "integer",
+            "description": "The average length of a call in seconds, and 0 with no call."
+          },
+          "by_day": {
+            "description": "Only the days with calls, first day first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicDashboardCallDayDto"
+            }
+          },
+          "by_agent": {
+            "description": "Only the agents with calls. An agent that was switched off and on again can have more than one row, with the same `agent_id`.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicDashboardCallAgentDto"
+            }
+          },
+          "by_outcome": {
+            "description": "All three outcomes, also those with no call.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicDashboardCallOutcomeDto"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "went_through",
+          "unclear",
+          "average_seconds",
+          "by_day",
+          "by_agent",
+          "by_outcome"
+        ]
+      },
+      "PublicDashboardTextNumbersDto": {
+        "type": "object",
+        "properties": {
+          "received": {
+            "type": "integer",
+            "description": "Texts that people sent to the business."
+          },
+          "sent": {
+            "type": "integer",
+            "description": "Texts that the business sent."
+          }
+        },
+        "required": [
+          "received",
+          "sent"
+        ]
+      },
       "PublicDashboardNumbersDto": {
         "type": "object",
         "properties": {
@@ -118289,6 +118565,10 @@
           "numbers": {
             "$ref": "#/components/schemas/PublicDashboardNumberSetDto"
           },
+          "open_deals": {
+            "type": "integer",
+            "description": "The deals open at the end of the range, for the same `scope` and `location_id` as `numbers`. It also counts a deal that `open_pipeline_minor` leaves out, because it has no amount or is in another currency."
+          },
           "compare": {
             "nullable": true,
             "description": "The numbers of the range to compare with. Null when the call sends dates and none to compare with.",
@@ -118296,6 +118576,36 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/PublicDashboardNumbersCompareDto"
+              }
+            ]
+          },
+          "leads_by_source": {
+            "description": "Only with `include=leads_by_source`. Each source with leads. The counts add up to `new_leads`.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicDashboardLeadSourceDto"
+            }
+          },
+          "leads_by_channel_group": {
+            "description": "Only with `include=leads_by_source`. The same leads by channel group: all six groups in their order, then `unknown` when it has leads.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicDashboardLeadChannelGroupDto"
+            }
+          },
+          "calls": {
+            "description": "Only with `include=calls`. With `scope=mine`, the calls of the clients of the person at every location. With `scope=company`, the calls that the credential reaches: a MEMBER gets those of their own clients at their locations and a MANAGER those at their locations. For them in `company`, or with `team_member_id` or `agent_id`, the total can be lower than `receptionist_calls`. Else the two are equal.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicDashboardCallNumbersDto"
+              }
+            ]
+          },
+          "texts": {
+            "description": "Only with `include=texts`. The texts by the same rule as `calls`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicDashboardTextNumbersDto"
               }
             ]
           }
@@ -118308,6 +118618,7 @@
           "from",
           "to",
           "numbers",
+          "open_deals",
           "compare"
         ]
       },

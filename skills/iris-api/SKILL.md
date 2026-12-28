@@ -829,7 +829,7 @@ A key carries scopes, one read and one write per noun:
 | `tasks:read` | read tasks with their type, status, assignees, due date, subtasks and links |
 | `tasks:write` | create, update, transition, assign, reclassify, link, unlink, archive and restore tasks (a member's or manager's credential at its own locations or with no location) |
 | `changes:read` | read who changed a record, when and why, together with the record's own read scope (`contacts:read` for a contact), and list the changes of the whole organization (owner, admin or organization key, Pro plan) |
-| `dashboards:read` | read the dashboard numbers of the business or of yourself for a date range (the amounts also need `proposals:read`) |
+| `dashboards:read` | read the dashboard numbers of the business or of yourself for a date range, and on request the leads by source and the call and text numbers (the amounts also need `proposals:read`) |
 | `staff:read` | read the staff members, with or without a login, archived ones included, and where each works |
 | `staff:write`         | add staff, read and change their notification settings and login, activate, deactivate, and set services, hours, time off                                                                                   |
 | `payments:read`       | read recorded payments, their allocations and their refunds and returns. Without `payment.details`, payments show null for every amount, `reference`, `staff_note`, `dedupe_key` and `void_reason`. Returns show null for every amount, `reason`, `failure_reason`, `dedupe_key` and `execution_dedupe_key`. |
@@ -2857,9 +2857,19 @@ members, roles, field permissions, API keys and invitations are on the audit log
 4. Send `scope=mine` for the person behind the credential. A key that acts for no person gets 400
    `scope_mine_unavailable`. Then use `scope=company` and say that the numbers are of the whole business.
 5. For one location, send its `location_id`. A key limited to locations counts only those, so say so.
+6. For more detail, send `include` with one or more of `leads_by_source`, `calls` and `texts`, separated by commas. An
+   absent block was not asked for. It does not mean zero.
+7. Send `team_member_id` for the calls and the texts of one staff member's clients, or `agent_id` for the calls of one
+   agent. Neither changes the numbers or the leads. A wrong id answers 404.
+
+With `scope=company`, the numbers and the leads are the whole business for any role. `calls` and `texts` are not. A
+MEMBER gets those of their own clients at their locations and a MANAGER those at their locations. Say so when
+`calls.total` is lower than `receptionist_calls`. With `scope=mine`, `calls` and `texts` are those of the person's clients
+at every location, also one they are not assigned to, so `calls_list` can show fewer calls than `calls.total`.
 
 Amounts are in minor units of `currency`. A null amount means that the key may not see it. It does not mean zero.
-`open_pipeline_minor` is the value of the deals open at the end of the range, at the value each deal has now.
+`open_pipeline_minor` is the value of the deals open at the end of the range, at the value each deal has now. `open_deals` counts those
+deals, and also the open deals with no amount or in another currency.
 
 ### 53. Read the staff
 

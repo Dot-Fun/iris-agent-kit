@@ -2642,6 +2642,9 @@ Get new leads, meetings booked, open pipeline, closed won and receptionist calls
 - `to` (query, string date): The last day, which counts. At most 366 days in all.
 - `compare_from` (query, string date): The first day to compare with. Needs `from` and `to`.
 - `compare_to` (query, string date): The last day to compare with, which counts.
+- `include` (query, array of string, one of `leads_by_source`, `calls`, `texts`): The blocks to add beside `numbers`, separated by commas or repeated. `leads_by_source` also adds `leads_by_channel_group`. The blocks count the range and never the days to compare with. Leave out for the numbers only, which is the fastest answer.
+- `team_member_id` (query, string uuid): Only the `calls` and `texts` of the clients of this staff member. It changes no number and no lead. A MEMBER may name only the staff member linked to their login. With `scope=mine` it may name only that same person. A staff member the credential does not reach answers 404, also without the blocks. An inactive one counts.
+- `agent_id` (query, string uuid): Only the `calls` that this Iris agent took. It changes no number, no lead and no text. An agent that is not in the business answers 404, also without the block.
 
 ## Discovery
 
