@@ -40301,7 +40301,7 @@
     },
     "/api/v1/context-engine/access/summary": {
       "get": {
-        "description": "One card per agent: the facts it reads and writes, those its sensitivity ceiling hides, and those never granted.\nSend `principal_id` for one agent. A `principal_id` is what the other context_access operations take.",
+        "description": "One card per agent: the facts it reads and writes, those its sensitivity ceiling hides, and those never granted.\n`readable_facts` of `total_facts` says how many facts an agent reads, in all and for each topic. They count as `fact_count` of `context_engine_get_coverage` does, while `readable` has one item per field.\nSend `principal_id` for one agent. A `principal_id` is what the other context_access operations take.",
         "operationId": "context_access_get_summary",
         "parameters": [
           {
@@ -100832,6 +100832,14 @@
               "write",
               "read_write"
             ]
+          },
+          "readable_facts": {
+            "type": "integer",
+            "description": "Fields only: the facts of this field that the agent can read. All fields add up to the card"
+          },
+          "blocked_facts": {
+            "type": "integer",
+            "description": "Fields only: the facts of this field with a read grant, but above its ceiling. All fields add up to the card"
           }
         },
         "required": [
@@ -100842,6 +100850,28 @@
           "display_name",
           "sensitivity",
           "access"
+        ]
+      },
+      "ContextAccessTopicDto": {
+        "type": "object",
+        "properties": {
+          "domain_id": {
+            "type": "string",
+            "x-iris-untrusted-text": false
+          },
+          "readable_facts": {
+            "type": "integer",
+            "description": "For the topic of `pinned_snapshot`, the facts of the snapshot, so it can be above `total_facts`"
+          },
+          "total_facts": {
+            "type": "integer",
+            "description": "All facts of the topic now"
+          }
+        },
+        "required": [
+          "domain_id",
+          "readable_facts",
+          "total_facts"
         ]
       },
       "ContextAccessPinnedSnapshotDto": {
@@ -100914,6 +100944,25 @@
               "$ref": "#/components/schemas/ContextAccessItemDto"
             }
           },
+          "readable_facts": {
+            "type": "integer",
+            "description": "Facts the agent can read, the sum over `topics`"
+          },
+          "writable_facts": {
+            "type": "integer",
+            "description": "Live facts whose grant and level let the agent change them. The write channel is not checked"
+          },
+          "blocked_facts": {
+            "type": "integer",
+            "description": "Live facts it has a read grant for, but above its sensitivity ceiling"
+          },
+          "topics": {
+            "description": "Every topic, also one with no facts",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContextAccessTopicDto"
+            }
+          },
           "agent_id": {
             "type": "string",
             "nullable": true,
@@ -100958,6 +101007,10 @@
           "writable",
           "blocked_by_ceiling",
           "not_granted",
+          "readable_facts",
+          "writable_facts",
+          "blocked_facts",
+          "topics",
           "agent_id",
           "agent_name",
           "agent_status",
@@ -100974,10 +101027,15 @@
             "items": {
               "$ref": "#/components/schemas/ContextAccessCardDto"
             }
+          },
+          "total_facts": {
+            "type": "integer",
+            "description": "All facts of the business, as an owner counts them"
           }
         },
         "required": [
-          "principals"
+          "principals",
+          "total_facts"
         ]
       },
       "ContextAccessTargetDto": {

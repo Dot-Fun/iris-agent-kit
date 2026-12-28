@@ -2049,7 +2049,10 @@ that a home services business covers, and who covers each one.
 ### 33. Freeze an agent's facts and set what it may read
 
 1. Call `context_access_get_summary`. Each card names an agent by `principal_id`, and lists what
-   it reads, writes and cannot read.
+   it reads, writes and cannot read. To say how much an agent knows, use `readable_facts` of
+   `total_facts`, for the agent or for each topic in `topics`. `writable_facts` and `blocked_facts` say how many
+   its grant and level let it change (the write channel is not checked), and how many it has a read grant for but sit above its ceiling. The
+   lists hold fields, not facts: each field has its own `readable_facts` and `blocked_facts`.
 2. Call `context_access_set_grant` with `principal_id`, `access` (`read`, `read_write` or `none`),
    and `domain_id` for a whole topic or `target` for one field. Send one of the two.
 3. Call `context_access_set_ceiling` to set the most sensitive facts the agent may read.
