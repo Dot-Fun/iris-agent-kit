@@ -2089,7 +2089,9 @@ Every context access operation needs an owner or admin, and its own `context_acc
    records matched and the fields in `differs`. Send the user's answers with
    `crm_imports_answer_matches`: `merge: false` adds a record as a new contact, and `file` in a
    `keep_` field takes the value in the CRM. With no answer each match merges and Iris keeps its own
-   value. A row already linked to its person takes no answer.
+   value, except on a phone or an email: that clash stays in review, and neither side changes.
+   `phone_differs` and `email_differs` count the merged rows with such a clash, answered or not.
+   A row already linked to its person takes no answer.
    Ask the user, and ask whether the new contacts are new leads or people they already work with.
    Then call `crm_imports_load` with `treat_as_new_leads` and the job's `updated_at` as
    `expected_updated_at`. New leads start the business's new-lead sequences.

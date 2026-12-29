@@ -46713,7 +46713,7 @@
     },
     "/api/v1/integrations/hubspot/status": {
       "get": {
-        "description": "Whether HubSpot is connected, the approved locations, the contact mappings, the latest assessment and the sync state.\nStart here: `locationApproval` and `assessment.stage` say what the sync needs next. A `ready` assessment `id` starts the sync.",
+        "description": "Whether HubSpot is connected, the approved locations, the contact mappings, the latest assessment and the sync state.\nStart here: `locationApproval` and `assessment.stage` say what the sync needs next. A `ready` assessment `id` starts the sync.\n`assessment` is null when the mappings changed after it.",
         "operationId": "hubspot_get_status",
         "parameters": [],
         "responses": {
@@ -54735,7 +54735,7 @@
     },
     "/api/v1/crm-imports/jobs/{jobId}/load": {
       "post": {
-        "description": "Turns a `completed` dry run of an external CRM (`mode: \"dry_run\"`) into the import itself, on the same job,\nso it writes contacts and, with `companies`, accounts. It reads the CRM again, so records changed since the\ndry run come in as they are now. Ask the user first, and ask whether new contacts count as new leads\n(`treat_as_new_leads`, required). Read `crm_imports_get` for `dry_run_summary` and send\nits `updated_at` as `expected_updated_at`. File-upload jobs (`provider: \"file\"`) answer 400.",
+        "description": "Turns a `completed` dry run of an external CRM (`mode: \"dry_run\"`) into the import itself, on the same job,\nso it writes contacts and, with `companies`, accounts. It reads the CRM again, so records changed since the\ndry run come in as they are now. A phone or an email clash that nobody answered stays in review, and neither\nside changes. Ask the user first, and ask whether new contacts count as new leads\n(`treat_as_new_leads`, required). Read `crm_imports_get` for `dry_run_summary` and send\nits `updated_at` as `expected_updated_at`. File-upload jobs (`provider: \"file\"`) answer 400.",
         "operationId": "crm_imports_load",
         "parameters": [
           {
@@ -55683,7 +55683,7 @@
     },
     "/api/v1/crm-imports/lists/{jobId}/rows": {
       "get": {
-        "description": "Each row’s dry run `outcome` (`new`, `match`, `need_a_look`, `will_skip`) with its `reason`, the person it\nmatched and the columns that differ, and its `result` after the load (`created`, `updated`, `unchanged`,\n`skipped`, `failed`, or `pending` before). Page with `limit` and `offset`.\nIt also takes the job of a CRM dry run (`crm_imports_start` with `dry_run`) and lists its contacts, for an owner\nor admin, until `crm_imports_load`. After that `crm_imports_list_contacts` says what landed.\nAn `offset` past the last row answers 200 with no items and the real `total`.",
+        "description": "Each row’s dry run `outcome` (`new`, `match`, `need_a_look`, `will_skip`) with its `reason`, the person it\nmatched and the columns that differ, and its `result` after the load (`created`, `updated`, `unchanged`,\n`skipped`, `failed`, or `pending` before). Page with `limit` and `offset`.\nIt also takes the job of a CRM dry run (`crm_imports_start` with `dry_run`) and lists its contacts, for an owner\nor admin, until `crm_imports_load`. After that `crm_imports_list_contacts` says what landed. In a CRM dry run, a\nphone or an email in `differs` that nobody answers stays in review, and neither side changes.\nAn `offset` past the last row answers 200 with no items and the real `total`.",
         "operationId": "crm_imports_list_rows",
         "parameters": [
           {
@@ -55821,7 +55821,7 @@
     },
     "/api/v1/crm-imports/lists/{jobId}/matches": {
       "post": {
-        "description": "A matched row merges into the person by default. Ask the owner first, then send `all` for every matched\nrow or `rows` for some. `merge: false` makes the row a new contact. `keep_phone`, `keep_email` and\n`keep_columns` say whose value wins where both hold one. Only a finished dry run takes answers.\nIt also takes the job of a CRM dry run, for an owner or admin: `file` then means the value in the CRM, a row\nthat is already linked to its person takes no answer, and `crm_imports_load` follows the answers.",
+        "description": "A matched row merges into the person by default. Ask the owner first, then send `all` for every matched\nrow or `rows` for some. `merge: false` makes the row a new contact. `keep_phone`, `keep_email` and\n`keep_columns` say whose value wins where both hold one. Only a finished dry run takes answers.\nIt also takes the job of a CRM dry run, for an owner or admin: `file` then means the value in the CRM, a row\nthat is already linked to its person takes no answer, and `crm_imports_load` follows the answers. In a CRM dry\nrun, a phone or an email clash that nobody answered stays in review, and neither side changes.",
         "operationId": "crm_imports_answer_matches",
         "parameters": [
           {
@@ -106440,7 +106440,7 @@
           },
           "matches": {
             "type": "number",
-            "description": "Records that match a contact Iris holds"
+            "description": "Records that match a contact Iris holds. A phone or an email clash on one that nobody answers stays in review and changes neither side."
           },
           "need_a_look": {
             "type": "number",
@@ -107964,12 +107964,12 @@
           "phone_differs": {
             "type": "number",
             "nullable": true,
-            "description": "Merged rows whose phone differs"
+            "description": "Merged rows whose phone differs, answered or not. In a CRM dry run, each of them that nobody answered stays in review and changes neither side."
           },
           "email_differs": {
             "type": "number",
             "nullable": true,
-            "description": "Merged rows whose email differs"
+            "description": "Merged rows whose email differs, answered or not. In a CRM dry run, each of them that nobody answered stays in review and changes neither side."
           },
           "columns": {
             "type": "array",
