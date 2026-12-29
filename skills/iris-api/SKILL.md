@@ -1788,6 +1788,8 @@ own location. Only an owner or admin changes the chat widget. Any other caller g
    note, call `business_notes_list`, or `business_notes_get` with its id. To fix a note, call
    `business_notes_update` with the new `body` and the note's `updated_at` as `expected_updated_at`.
    A 409 means the note is mined, Teach Iris reads it, or it changed since you read it.
+   A note that waits for a privacy check is left out of the list and answers 404. An owner or admin
+   checks it in the dashboard.
 3. Call `business_notes_mine`. It reads new notes that Teach Iris does not already read and answers
    the new suggestions.
    A mined note can no longer be edited. For 409 `credits_feature_off` ("Learn from calls and chats"), see [Errors](#errors).

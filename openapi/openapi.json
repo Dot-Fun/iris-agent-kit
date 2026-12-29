@@ -35898,7 +35898,7 @@
     },
     "/api/v1/business-notes": {
       "get": {
-        "description": "Lists notes, files and links, newest first. Use `kind=note` for notes only. Send `next_cursor` as `cursor` for the next page.",
+        "description": "Lists notes, files and links, newest first. Use `kind=note` for notes only. Send `next_cursor` as `cursor` for the next page.\nA note, file or link that waits for a privacy check is left out.",
         "operationId": "business_notes_list",
         "parameters": [
           {
@@ -36123,7 +36123,7 @@
     },
     "/api/v1/business-notes/mine": {
       "post": {
-        "description": "The AI reads the new notes that Teach Iris does not already read, and proposes new custom fields and values for existing fields.\nReview them with `business_notes_list_suggestions` and `business_notes_list_fact_suggestions`.\nEach note read is marked mined and can no longer be edited. `reason` says why nothing was mined.\nA 409 `credits_feature_off` means the business switched \"Learn from calls and chats\" off: tell the user and do not retry.",
+        "description": "The AI reads the new notes that Teach Iris does not already read, and proposes new custom fields and values for existing fields.\nA note that waits for a privacy check is left out.\nReview them with `business_notes_list_suggestions` and `business_notes_list_fact_suggestions`.\nEach note read is marked mined and can no longer be edited. `reason` says why nothing was mined.\nA 409 `credits_feature_off` means the business switched \"Learn from calls and chats\" off: tell the user and do not retry.",
         "operationId": "business_notes_mine",
         "parameters": [],
         "responses": {
@@ -36946,7 +36946,7 @@
     },
     "/api/v1/business-notes/{noteId}": {
       "get": {
-        "description": "The note with its `updated_at`, which `business_notes_update` and `business_notes_delete` take as `expected_updated_at`.",
+        "description": "The note with its `updated_at`, which `business_notes_update` and `business_notes_delete` take as `expected_updated_at`.\nA note that waits for a privacy check is left out.",
         "operationId": "business_notes_get",
         "parameters": [
           {
@@ -37123,7 +37123,7 @@
             }
           },
           "409": {
-            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.\n\nThe note was mined, or Teach Iris reads it, so it can no longer be edited. Without `expected_updated_at`, a note of another organization also answers this 409.",
+            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.\n\nThe note was mined, or Teach Iris reads it, so it can no longer be edited. Without `expected_updated_at`, a note of another organization, or one that waits for a privacy check, also answers this 409.",
             "content": {
               "application/json": {
                 "schema": {
@@ -37168,7 +37168,7 @@
         "x-member-access": "deny"
       },
       "delete": {
-        "description": "Deletes the source text and its pending fact and field suggestions. Accepted facts stay. You cannot undo this.\nAsk the user first. A deleted note answers 404, so a repeat changes nothing.",
+        "description": "Deletes the source text and its pending fact and field suggestions. Accepted facts stay. You cannot undo this.\nAsk the user first. A deleted note answers 404, so a repeat changes nothing.\nWith `expected_updated_at`, a note that waits for a privacy check also answers 404 and stays.",
         "operationId": "business_notes_delete",
         "parameters": [
           {
