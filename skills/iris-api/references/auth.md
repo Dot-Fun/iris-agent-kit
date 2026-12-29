@@ -126,14 +126,14 @@ Call `me_get` to see the organization, the key's scopes and the full scope catal
 | `knowledge_base:write` | Add and delete knowledge base documents, and generate suggestions |
 | `business_data:read` | Read a website re-scrape or agent resync job. Owners and admins can also check website reads. |
 | `business_data:write` | Re-scrape the website, and resync the business data to every phone agent |
-| `integrations:read` | Read GoHighLevel, HubSpot, Zapier, Google Calendar and your own mailbox, plus connected provider accounts and bindings. A MANAGER may grant this scope. MANAGER and MEMBER keys pass `open` and `scoped` route checks, subject to location and acting-user requirements. Both get 403 on `deny` reads. |
+| `integrations:read` | Read GoHighLevel, HubSpot, Zapier, Google Calendar, Outlook and your own mailbox, plus connected provider accounts and bindings. A MANAGER may grant this scope. MANAGER and MEMBER keys pass `open` and `scoped` route checks, subject to location and acting-user requirements. Both get 403 on `deny` reads. |
 | `integrations:write` | Run the integrations, and connect, test and disconnect your own mailbox |
 | `phone_lines:read` | Read the phone lines and the locations each one answers for |
 | `phone_lines:write` | Add, route, disconnect, reconnect, retry and delete phone lines |
 | `call_forwarding:read` | Read the numbers the phone agents may transfer a call to |
 | `call_forwarding:write` | Add, change and delete call forwarding numbers |
 | `staff:write` | Read and change a staff member's notification settings, and your own |
-| `assistant:write` | Delete your own private Assistant note |
+| `assistant:write` | Delete everything Ask Iris remembers about you |
 | `feedback:write` | Send product feedback to Iris as yourself |
 | `context_engine:read` | Read the business's facts, links, archetype, suggested links and snapshots |
 | `context_engine:write` | Add and write facts, set the archetype, change links, review suggested links, and capture and publish snapshots |

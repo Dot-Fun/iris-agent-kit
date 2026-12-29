@@ -532,7 +532,7 @@ Withdraw an approval request created by this credential
 
 `DELETE /api/v1/assistant/note`. Scope: `assistant:write`. Member: `open`. Confirm: required. Changes: `assistant`.
 
-Delete your private Assistant note
+Delete everything Ask Iris remembers about you
 
 ## Audiences
 
@@ -2387,6 +2387,9 @@ Run the import of a finished CRM dry run
 - `jobId` (path, string uuid, required)
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
 - `treat_as_new_leads` (body, boolean, required): True: each contact the import creates counts as a new lead, and Lead created sequences start. A contact opted out in the CRM starts none. Ask the owner. There is no default.
+- `owner_answers` (body, array of PublicCrmImportOwnerAnswerDto): HubSpot only. A GoHighLevel load that sends an answer gets 400 `owner_answers_hubspot_only`. Who gets the contacts of each owner in `dry_run_summary.open_owners`. Ask the owner. Contacts of an owner left out load with no owner.
+  - `id` (body, string, required): The `id` of the owner in `dry_run_summary.open_owners`
+  - `owner_id` (body, string uuid, required): The team member who gets the contacts, as in a contact’s `owner_id`
 
 ### crm_imports_load_list
 
@@ -2495,7 +2498,7 @@ Start a CRM import
 
 - `idempotency_key` (body, string): Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`.
 - `provider` (body, string, required, one of `zapier`, `hubspot`, `mcp`, `ghl`): The CRM to import from. `hubspot` and `ghl` (GoHighLevel, contacts only) import today.
-- `connection_id` (body, string uuid): The active connection to import through. It must be this organization’s, for the same provider.
+- `connection_id` (body, string uuid): The active connection to import through. It must be this organization’s, for the same provider. Required for `hubspot`: send `connectionId` of `hubspot_get_status`. Without it a HubSpot start answers 409 `connection_required`. A `ghl` import without it reads every connected location that syncs.
 - `object_types` (body, array of string, one of `contacts`, `companies`, `deals`): The record kinds to import, in this order: contacts, companies, deals. Defaults to contacts.
 - `merge_policy` (body, string, one of `iris_wins`, `source_wins`, `newest_wins`): The merge policy of this import only. Defaults to the organization’s, from `crm_imports_get_settings`. `iris_wins` keeps what Iris holds and only fills blanks. `source_wins` takes the provider’s value. `newest_wins` takes it only when the provider’s record is newer than the contact. Email and phone are never overwritten.
 - `dry_run` (body, boolean): True starts a dry run: Iris reads the CRM and records what the import would do with each record, and writes nothing. `crm_imports_load` then runs the import on the same job.
@@ -2503,7 +2506,7 @@ Start a CRM import
   - `key` (body, string, required): The CRM’s own name of the contact field: a HubSpot property name such as `renewal_month`, or a GoHighLevel field such as `companyName`
   - `use` (body, boolean): False leaves the field out of the import and of the sync after it. `email` and `phone` stay in.
   - `iris` (body, string): HubSpot only. The Iris field it fills: `display_name`, or `field:<key>` for a field from `hubspot_get_mapping_catalog`. Left out, Iris picks the field.
-  - `new_field_label` (body, string): HubSpot only, with no `iris`. The name of the new Iris field the load makes for it.
+  - `new_field_label` (body, string): HubSpot only, with no `iris`. The name of the new Iris field the load makes for it. Iris uses an existing field instead when the HubSpot field already fills one, or Iris has a field of this name. `existing_fields_used` in the answer names it.
   - `type` (body, string, one of `text`, `number`, `bool`, `date`): The type of the Iris field, needed when it is not text
 
 ### crm_imports_stop_list
@@ -4680,7 +4683,7 @@ Change the opportunity, note and task settings of a mapping
 
 `PUT /api/v1/integrations/google-calendar/me/calendar`. Scope: `integrations:write`. Member: `open`. Changes: `integrations`.
 
-Choose which of your Google calendars Iris reads
+Choose which of your Google or Outlook calendars Iris reads
 
 - `calendar_id` (body, string, required): The `id` of one of your own calendars from `google_calendar_list_my_calendars`
 - `calendar_row_id` (body, string uuid): The connected calendar to change, by its `id` in `calendars`. Without it, the one connected first
@@ -4689,7 +4692,7 @@ Choose which of your Google calendars Iris reads
 
 `DELETE /api/v1/integrations/google-calendar/locations/{locationId}`. Scope: `integrations:write`. Member: `deny`. Manager power: `location_settings`. Confirm: required. Changes: `integrations`.
 
-Disconnect a location’s Google Calendar
+Disconnect a location’s Google or Outlook calendar
 
 - `locationId` (path, string uuid, required): An Iris location `id`
 
@@ -4697,7 +4700,7 @@ Disconnect a location’s Google Calendar
 
 `DELETE /api/v1/integrations/google-calendar/team-members/{teamMemberId}`. Scope: `integrations:write`. Member: `open`. Confirm: required. Changes: `integrations`.
 
-Disconnect a team member’s own Google Calendar
+Disconnect every calendar of a team member, Google and Outlook
 
 - `teamMemberId` (path, string uuid, required): A team member `id` from `locations_booking_options`
 
@@ -4705,7 +4708,7 @@ Disconnect a team member’s own Google Calendar
 
 `DELETE /api/v1/integrations/google-calendar/team-members/{teamMemberId}/calendars/{calendarRowId}`. Scope: `integrations:write`. Member: `open`. Confirm: required. Changes: `integrations`.
 
-Disconnect one of a team member’s own Google calendars
+Disconnect one of a team member’s own Google or Outlook calendars
 
 - `teamMemberId` (path, string uuid, required): A team member `id` from `locations_booking_options`
 - `calendarRowId` (path, string uuid, required): A connected calendar, by its `id` in `calendars` of `google_calendar_get_team_member`
@@ -4714,7 +4717,7 @@ Disconnect one of a team member’s own Google calendars
 
 `GET /api/v1/integrations/google-calendar/locations/{locationId}`. Scope: `integrations:read`. Member: `scoped`.
 
-Get a location’s Google Calendar connection
+Get a location’s Google or Outlook calendar connection
 
 - `locationId` (path, string uuid, required): An Iris location `id`
 
@@ -4722,7 +4725,7 @@ Get a location’s Google Calendar connection
 
 `GET /api/v1/integrations/google-calendar/team-members/{teamMemberId}`. Scope: `integrations:read`. Member: `open`.
 
-Get a team member’s own Google Calendar connection
+Get a team member’s own Google and Outlook calendar connections
 
 - `teamMemberId` (path, string uuid, required): A team member `id` from `locations_booking_options`
 
@@ -4730,15 +4733,15 @@ Get a team member’s own Google Calendar connection
 
 `GET /api/v1/integrations/google-calendar/me/calendars`. Scope: `integrations:read`. Member: `open`.
 
-List your own Google calendars
+List your own Google or Outlook calendars
 
-- `calendar_row_id` (query, string uuid): The connected calendar whose Google account to list, by its `id` in `calendars`. Without it, the one connected first
+- `calendar_row_id` (query, string uuid): The connected calendar whose account to list, by its `id` in `calendars`. Without it, the one connected first
 
 ### google_calendar_set_my_booking_calendar
 
 `PUT /api/v1/integrations/google-calendar/me/booking-calendar`. Scope: `integrations:write`. Member: `open`. Changes: `integrations`.
 
-Choose the Google calendar your new bookings go to
+Choose the Google or Outlook calendar your new bookings go to
 
 - `calendar_row_id` (body, string uuid, required): The connected calendar your new bookings go to, by its `id` in `calendars`. Null for none
 
@@ -4746,7 +4749,7 @@ Choose the Google calendar your new bookings go to
 
 `PATCH /api/v1/integrations/google-calendar/me/calendars/{calendarRowId}`. Scope: `integrations:write`. Member: `open`. Changes: `integrations`.
 
-Choose whether one of your Google calendars blocks bookings
+Choose whether one of your Google or Outlook calendars blocks bookings
 
 - `calendarRowId` (path, string uuid, required): A connected calendar, by its `id` in `calendars` of `google_calendar_get_team_member`
 - `checks_busy` (body, boolean, required): Whether the busy times of the calendar block your bookings
@@ -4755,7 +4758,7 @@ Choose whether one of your Google calendars blocks bookings
 
 `POST /api/v1/integrations/google-calendar/locations/{locationId}/sync`. Scope: `integrations:write`. Member: `scoped`. Changes: `integrations`, `calendar`. Idempotent: send `idempotency_key`.
 
-Sync a location’s Google Calendar now
+Sync a location’s Google or Outlook calendar now
 
 - `locationId` (path, string uuid, required): An Iris location `id`
 - `idempotency_key` (body, string): Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`.
@@ -4865,7 +4868,7 @@ List provider sync status and sanitized unresolved binding issues
 
 - `page` (query, integer): 1-based page number
 - `limit` (query, integer): Page size (capped at 100)
-- `provider` (query, string, one of `google_calendar`, `hubspot`, `zapier`, `ghl`, `elevenlabs`, `gmail`, `twilio`, `email_provider`, `stripe`)
+- `provider` (query, string, one of `google_calendar`, `microsoft_calendar`, `hubspot`, `zapier`, `ghl`, `elevenlabs`, `gmail`, `twilio`, `email_provider`, `stripe`)
 - `status` (query, string, one of `active`, `account_unknown`, `paused`, `disconnected`)
 
 ### integrations_list_bindings
@@ -4876,7 +4879,7 @@ List the external objects linked to Iris records
 
 - `page` (query, integer): 1-based page number
 - `limit` (query, integer): Page size (capped at 100)
-- `provider` (query, string, one of `google_calendar`, `hubspot`, `zapier`, `ghl`, `elevenlabs`, `gmail`, `twilio`, `email_provider`, `stripe`)
+- `provider` (query, string, one of `google_calendar`, `microsoft_calendar`, `hubspot`, `zapier`, `ghl`, `elevenlabs`, `gmail`, `twilio`, `email_provider`, `stripe`)
 - `status` (query, string, one of `active`, `account_unknown`, `paused`, `disconnected`)
 - `record_kind` (query, string)
 - `record_id` (query, string uuid)
@@ -5476,7 +5479,7 @@ Replace the staff and asset quantities a service needs
 
 `PATCH /api/v1/offerings/{offeringId}`. Scope: `offerings:write`. Member: `deny`. Changes: `offerings`.
 
-Change a service name, description, duration or buffers
+Change a service name, description, duration, buffers or where it happens
 
 - `offeringId` (path, string uuid, required)
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
@@ -5485,6 +5488,8 @@ Change a service name, description, duration or buffers
 - `duration_minutes` (body, number): Customer-visible length in minutes. Leave it out to keep it. Null clears it, which also deactivates the service.
 - `buffer_before_minutes` (body, number): Minutes blocked before the appointment. Customers do not see it.
 - `buffer_after_minutes` (body, number): Minutes blocked after the appointment. Customers do not see it.
+- `meeting_place` (body, string, one of `phone`, `in_person`): Where a booking of this service happens. With phone, each booking gives the guest a link to call. Leave it out to keep it. Null clears it. Null or in_person also clears call_phone.
+- `call_phone` (body, string): The E.164 number a guest calls to join a phone booking. Leave it out to keep it. Null clears it, and guests then call the main number of the booked location. A number answers 400 unless meeting_place is phone, sent or stored.
 
 ### offerings_update_pricing
 
@@ -7481,6 +7486,7 @@ Create a work record
   - `record_id` (body, string uuid, required)
 - `expected_close_date` (body, string date): Use YYYY-MM-DD with a year from 2000 to 2100, inclusive. null clears the close date.
 - `owner_id` (body, string uuid): The staff id of the owner, stored as the value of the work type’s owner field. null clears it. A type with no owner field answers 400 work_type_has_no_owner_field; an id that is not an active staff member answers 400 owner_not_staff.
+- `sale_type` (body, string): The type of the sale: the key of an option of the field sale_type on work records. fields_list with subject work_record lists the options. The built-in keys are new_logo, renewal, upsell and cross_sell, and a type the business added has its own key. null means no type. The app does not show a type on a project. A key that is not an active option answers 400 sale_type_invalid. On a pipeline that sells, a create without the key stores new_logo.
 
 ### work_records_get
 
@@ -7638,6 +7644,7 @@ Update work record details
 - `customer_group_id` (body, string uuid)
 - `expected_close_date` (body, string date): Use YYYY-MM-DD with a year from 2000 to 2100, inclusive. null clears the close date.
 - `owner_id` (body, string uuid): The staff id of the owner, stored as the value of the work type’s owner field. null clears it. A type with no owner field answers 400 work_type_has_no_owner_field; an id that is not an active staff member answers 400 owner_not_staff.
+- `sale_type` (body, string): The type of the sale: the key of an option of the field sale_type on work records. fields_list with subject work_record lists the options. The built-in keys are new_logo, renewal, upsell and cross_sell, and a type the business added has its own key. null means no type. The app does not show a type on a project. A key that is not an active option answers 400 sale_type_invalid. An update without the key keeps the type.
 
 ## Work types
 

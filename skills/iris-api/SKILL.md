@@ -794,14 +794,14 @@ A key carries scopes, one read and one write per noun:
 | `knowledge_base:write` | add a text or web page document to a phone agent's knowledge base, delete one, and generate suggestions |
 | `business_data:read` | read a website re-scrape or agent resync job, or check website reads (owner or admin only) |
 | `business_data:write` | re-scrape the organization's website, and resync the business data to every phone agent |
-| `integrations:read` | read the GoHighLevel connection (location pairs, sync status, conflicts, transfer runs, held work and what each pair syncs), the HubSpot sync, the Zapier settings, the Google Calendar connections and the Slack connection with its channels. Also read connected provider accounts and their external bindings |
-| `integrations:write` | run the GoHighLevel connection (pair a location, start, pause, reconnect or disconnect its sync, change what it syncs, settle conflicts and held work, and run a migration cutover), run the HubSpot sync, change the Zapier settings, sync or disconnect a Google calendar, and disconnect Slack |
+| `integrations:read` | read the GoHighLevel connection (location pairs, sync status, conflicts, transfer runs, held work and what each pair syncs), the HubSpot sync, the Zapier settings, the Google and Outlook calendar connections and the Slack connection with its channels. Also read connected provider accounts and their external bindings |
+| `integrations:write` | run the GoHighLevel connection (pair a location, start, pause, reconnect or disconnect its sync, change what it syncs, settle conflicts and held work, and run a migration cutover), run the HubSpot sync, change the Zapier settings, sync or disconnect a Google or Outlook calendar, and disconnect Slack |
 | `phone_lines:read` | read the organization's phone lines and the locations each one answers for |
 | `phone_lines:write` | add a Twilio or SIP trunk line, route a line to locations, and disconnect, reconnect, retry or delete a line |
 | `call_forwarding:read` | read the numbers the phone agents may transfer a call to |
 | `call_forwarding:write` | add, change and delete the numbers the phone agents may transfer a call to |
 | `staff:write` | read and change where a staff member hears about their appointments, and your own |
-| `assistant:write` | delete your own private Assistant note |
+| `assistant:write` | delete everything Ask Iris remembers about you |
 | `feedback:write` | send product feedback to Iris as yourself |
 | `context_engine:read` | read the facts Iris knows about the business, one fact at a time or all of them, the links between its records, the archetype, the suggested links and the snapshots |
 | `context_engine:write` | add, write, remove and restore facts and their sharing, set the archetype, add, change and delete links, run and review suggested links, and capture and publish snapshots |
@@ -1948,10 +1948,11 @@ Only an owner or admin reads or changes another person's settings. Any role chan
 its own credential: an organization key gets 403 `no_acting_user`. A 404 on your own settings
 means your login is linked to no staff member. Tell the user, and do not retry.
 
-### 30. Forget the Assistant note, or send feedback
+### 30. Forget what Ask Iris remembers, or send feedback
 
-1. Ask the user before `assistant_delete_note`. It deletes their own note with every copy rewind
-   keeps, so nothing brings it back. `deleted` is false when there was no note.
+1. Ask the user before `assistant_delete_note`. It deletes everything Ask Iris remembers
+   about them with every copy rewind keeps, so nothing brings it back. `deleted` is false when it
+   remembered nothing.
 2. To pass on what the user thinks of Iris, call `feedback_submit` with `comment`, an optional
    `rating` from 1 to 5, the `page_context` it is about and an `idempotency_key`. Feedback cannot
    be taken back, so send only what the user asked to send.
@@ -1960,8 +1961,8 @@ Both act as the person behind the credential: an organization key gets 403 `no_a
 
 ### 31. Run the HubSpot contact sync
 
-1. Call `hubspot_get_status`. When HubSpot is not connected, tell the user to connect it in the
-   dashboard. You cannot connect it.
+1. Call `hubspot_get_status`. When `status` is `disconnected` or `reconnect_required`, tell the
+   user to connect HubSpot in the dashboard. You cannot connect it.
 2. Call `hubspot_approve_locations` with the `location_ids` whose contacts sync. Read the choices
    with `hubspot_get_mapping_catalog`, then save the field pairs with `hubspot_update_mappings`.
    Each write replaces the saved set.
@@ -1978,6 +1979,10 @@ Both act as the person behind the credential: an organization key gets 403 `no_a
 6. Read problems with `hubspot_list_issues`, and settle one with `hubspot_resolve_issue` and its
    `version`. A 409 means the issue changed: read it again.
 7. Ask the user before `hubspot_disconnect`. Only they can connect HubSpot again.
+
+`hubspot_get_mapping_catalog`, `hubspot_update_mappings` and `hubspot_resolve_issue` answer 429
+with `Retry-After` when HubSpot is busy. Nothing changed. Send the same request again after that
+many seconds.
 
 Rewind cannot undo a HubSpot write. Only an owner or admin calls these, and a MEMBER or MANAGER
 gets 403 `insufficient_role`. An organization key gets 403 `no_acting_user` on
@@ -2078,14 +2083,18 @@ Every context access operation needs an owner or admin, and its own `context_acc
    `crm_imports_list` and `crm_imports_get`. File jobs with the same `file_set_id` are the files of
    one dashboard import, such as an accounts file and a contacts file.
 3. Ask the user, then call `crm_imports_start` with `provider`, optional `object_types` and an
-   `idempotency_key`. The import writes contacts, and nothing takes them back. A 503 with no
-   `error` field (the rate limiter) or with `error` set to `idempotency_unavailable` means the
-   call did not run. Retry later with the same `idempotency_key`. Any other 503 means the provider
+   `idempotency_key`. For `hubspot`, also send `connection_id`: the `connectionId` that
+   `hubspot_get_status` gives. A 409 `connection_required` means it is missing or is not the current
+   HubSpot connection. For `ghl`, leave it out. The import writes contacts, and nothing takes them
+   back. A 503 with no `error` field (the rate limiter) or with `error` set to
+   `idempotency_unavailable` means the call did not run. Retry later with the same `idempotency_key`. Any other 503 means the provider
    has no import source. Tell the user and do not retry. To check first, send `dry_run` true: the
    job reads the CRM and writes nothing. While it runs, `dry_run_summary.processed_rows` of
    `total_rows` shows how far it has read. With `dry_run` you can send `columns`: which contact
    fields of the CRM come in, and for HubSpot which Iris field each one fills or the name of the new
    field. Ask the user before you leave a field out, because the choice stays on for the sync. When
+   the answer has `existing_fields_used`, Iris does not make those new fields: tell the user which
+   `iris` field gets the values of each `key`. When
    the job is `completed`, show the user `dry_run_summary`. When `matches` is above 0, call
    `crm_imports_list_rows` with the job `id` and `outcome: match`, and show the user the people the
    records matched and the fields in `differs`. Send the user's answers with
@@ -2094,6 +2103,18 @@ Every context access operation needs an owner or admin, and its own `context_acc
    value, except on a phone or an email: that clash stays in review, and neither side changes.
    `phone_differs` and `email_differs` count the merged rows with such a clash, answered or not.
    A row already linked to its person takes no answer.
+   A HubSpot contact gets the team member with the email of its HubSpot owner. When
+   `dry_run_summary.open_owners` is not empty, ask the user who gets the contacts of each owner in
+   it. `look_alike` is the team member with the same name and another email: ask before you use it.
+   Send the picks to `crm_imports_load` as `owner_answers`, each with the `id` of the HubSpot owner
+   and the `owner_id` of the team member. Contacts of an owner left out load with no owner. When
+   `owners_left_out` is above 0, tell the user that many more owners are not in the list and their
+   contacts load with no owner. When `owners_unreadable` is true, no contact gets an owner: tell the
+   user to connect HubSpot again on the HubSpot page in Settings, then start a new dry run. Send
+   `owner_answers` only for `hubspot`: a GoHighLevel load answers 400 `owner_answers_hubspot_only`. A
+   contact that has another owner in Iris shows `owner` in `differs` and keeps that owner, unless
+   you send `owner: file` in `all.keep_columns`. A 400 `import_owner_not_on_team` means a picked
+   person is not an active team member: ask the user for another one.
    Ask the user, and ask whether the new contacts are new leads or people they already work with.
    Then call `crm_imports_load` with `treat_as_new_leads` and the job's `updated_at` as
    `expected_updated_at`. New leads start the business's new-lead sequences.
@@ -2123,6 +2144,10 @@ Every context access operation needs an owner or admin, and its own `context_acc
    To read those contacts as whole rows, call `contacts_search` with `import_job_id` set to the job
    `id`. It needs `contacts:read`, not the import right, and keeps the credential's reach. After an
    undo it still lists the contacts the import changed and the ones it made that the undo kept.
+
+`crm_imports_start` and `crm_imports_load` answer 429 with `Retry-After` when HubSpot is busy.
+Nothing changed. Send the same request again after that many seconds, with the same
+`idempotency_key` for `crm_imports_start`.
 
 GoHighLevel (`provider` `"ghl"`) imports contacts only. The job reads every location that syncs
 with Iris. A `ghl` load does not write contacts itself: it hands each contact to the GoHighLevel
@@ -2980,7 +3005,10 @@ A new service is inactive and has no duration, so customers cannot book it until
    service and does not make a second one.
 2. Call `offerings_update` with `duration_minutes`, and a `description` or buffers if the user gave
    them. It changes only the fields sent. Null `duration_minutes` clears the duration and turns the
-   service off.
+   service off. Send `meeting_place` `phone` or `in_person` to say where a booking happens. With
+   `phone`, each booking gives the guest a link to call `call_phone`, an E.164 number. A null
+   `call_phone` uses the main number of the booked location. A `meeting_place` of `in_person` or null
+   clears `call_phone`. A number with a place that is not `phone` answers 400 and changes nothing.
 3. Call `offerings_update_pricing` with `price_kind`, `price_minor` and `price_currency`.
    `price_minor_exponent` applies to `price_currency`, or to the organization default when `price_currency` is null.
    A price write must send `price_currency`.
@@ -3121,14 +3149,14 @@ These follow the same rules. Their parameters are in `references/endpoints.md`.
   answer 404 without one. With no connection, a test event reaches no Zap. Ask the user before a test event, which runs the subscribed Zaps, before a rotation, which
   stops the old secret at once, and before a disconnect. Any role reads. Only an owner or admin
   writes.
-- Google Calendar: `google_calendar_get_status`, `google_calendar_sync` and
+- Google and Outlook calendars, told apart by `provider` (`microsoft` is Outlook): `google_calendar_get_status`, `google_calendar_sync` and
   `google_calendar_disconnect` for a location's calendar. `google_calendar_get_team_member`,
   `google_calendar_list_my_calendars`, `google_calendar_choose_my_calendar`,
   `google_calendar_set_my_busy_check`, `google_calendar_set_my_booking_calendar`,
   `google_calendar_disconnect_team_member_calendar` (one) and `google_calendar_disconnect_team_member`
   (all) for a team member's own calendars. A person can connect several. Read `calendars` first: its
   `id` is the `calendar_row_id` the writes name. `google_calendar_set_my_booking_calendar` answers 409
-  `google_write_access_needed` when `canTakeBookings` is false: the person approves it in the
+  `google_write_access_needed`, or `calendar_write_access_needed` for Outlook, when `canTakeBookings` is false: the person approves it in the
   dashboard. It answers 400 `calendar_read_only` for a calendar the person can only read: pick
   another one. So does `google_calendar_choose_my_calendar` when that connection takes new bookings,
   and it answers 409 `calendar_already_connected` for a calendar that another connection reads. The user connects a calendar in the dashboard. `google_calendar_sync` answers `success: false` when the location has
@@ -3364,7 +3392,7 @@ or `refund`. Archive a non-default policy through `booking_policies_update` with
 For update, move, archive, restore or a relationship replacement, pass `expected_updated_at` from `groups_get` to check the current group revision. A stale revision answers 409 `stale_revision` without writing. Read the group again before deciding. Relationship replacements do not move the group timestamp, so this check cannot detect other relationship changes.
 
 1. Check that `me_get` grants `integrations:read`. These two operations return 403 for MANAGER and MEMBER keys.
-2. Call `integrations_list` to read account status, masked account labels, mode and sync timestamps. Google Calendar rows include deployment environment, first failure time, and a sanitized error code.
+2. Call `integrations_list` to read account status, masked account labels, mode and sync timestamps. Google Calendar rows and Outlook rows (`microsoft_calendar`) include deployment environment, first failure time, and a sanitized error code.
 3. Call `integrations_list_bindings` with `provider`, `status`, `record_kind`, `record_id` or `external_type` to narrow the linked objects.
 4. Read every page using `page` and `limit`. Compare the result count with `total`.
 5. For `integrations_list`, read `items`, `total` and `issues`. Track the requested `page` and `limit` yourself.
@@ -3524,7 +3552,7 @@ If the request is rejected or expires, nothing closes. The agent may ask again.
    Records with no value (no close date, no customer the caller sees, no owner, no location, an open deal for
    `closed_at`) come last in both directions. Pass `next_cursor` unchanged with the same filters and sort. A cursor
    from another sort returns 400.
-4. Read `expected_close_date`, `owner`, `status_entered_at` and `can_close` on each record. A won or lost deal also
+4. Read `expected_close_date`, `owner`, `sale_type`, `status_entered_at` and `can_close` on each record. A won or lost deal also
    carries `close_reason` (the lost reason) and `closed_from_status_id` (the stage it left); both are null otherwise.
    `work_records_list_history` shows each stage move as a row with `status_change` `{from, to, reason}`.
    `can_close` is true for an owner, admin or manager. For a member it is true for any record they can read, unless
@@ -3543,6 +3571,15 @@ If the request is rejected or expires, nothing closes. The agent may ask again.
    A member may change the owner of any record in their location and own-records reach, unless
    `member_close_own_only` is true. Then only of a record they own. Either way the new owner must keep the record in the member's reach. Otherwise the write returns
    403 `action_not_allowed` and changes nothing.
+   `sale_type` is the kind of sale, answered as `{key, label}`, or null when there is none or when
+   `restricted_fields` has `sale_type`. To set it, send the option key as a string.
+   `fields_list` with `subject=work_record` lists the options of the field `sale_type`. The built-in keys are `new_logo`,
+   `renewal`, `upsell` and `cross_sell`; a type the business added has its own key. null clears the type.
+   A create without `sale_type` on a pipeline that sells stores `new_logo`; send null for no type. A key that is not an
+   active option returns 400 `sale_type_invalid`, and 403 `field_not_editable` means the caller may not edit the field
+   (send no `sale_type`, and a create still stores the default). To add a type, call `fields_update` with one more
+   option, and choose its `key` yourself; the key stays the same for good. A change of the built-in types returns 422
+   `sale_type_field_locked`, and `message` says what cannot change.
 6. A record may name both `customer_group_id` and `customer_contact_id`. When the contact is not a current member of that account, the write returns 400 `contact_not_in_account`.
 7. To set win chances, call `work_types_set_workflow` with `win_chance` on each status: a whole number from 0 to 100,
    or null to clear it. A status that omits it keeps its stored value. Task types take no `win_chance`.

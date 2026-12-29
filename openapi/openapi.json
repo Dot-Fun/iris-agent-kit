@@ -507,7 +507,7 @@
     },
     "/api/v1/integrations": {
       "get": {
-        "description": "Returns items, total and issues for this organization in this deployment. Accounts are grouped and ordered by provider, account and mode. Account labels are masked and error codes contain no provider text. Google Calendar health uses calendar bindings only. Paused status takes precedence over active, account_unknown and disconnected. Each unresolved binding issue contains id, provider, binding_id, kind, created_at and reason. reason is null for an unknown category. Five reasons are Google Calendar review items, and only they also contain google_review: recovery_conflict (an appointment booked or changed during a sync outage conflicted with Google), google_time_conflict (a move in Google to a taken time), google_held_edit (a move in Google that Iris cannot take), series_instance_change (one date of a series changed in Google) and google_event_import_failed (Iris could not copy an event after three tries). google_review names the appointment, its start and location, the cause, the times in Google, what takes that time, and whether other changes were held. It never contains a title, a guest or a Google event id. Private evidence stays on the server. issues is empty when none match. Only provider filters issues. Issues are ordered newest first and limited to 100 rows after the provider filter. Account status, page and limit do not filter or paginate issues. total counts accounts only, so an empty account page can still contain issues. OWNER and ADMIN staff acknowledge issues in the dashboard, including Stripe collection cap issues. Acknowledging a recovery_conflict also keeps its appointment as it is in Needs attention, and keeping the appointment there closes the issue. Stripe collection_revert_failed issues stay open while Iris retries cleanup. The staff route answers 409 binding_issue_retrying. Connecting and authority configuration remain owner actions in the browser.",
+        "description": "Returns items, total and issues for this organization in this deployment. Accounts are grouped and ordered by provider, account and mode. Account labels are masked and error codes contain no provider text. `microsoft_calendar` is Outlook. Google Calendar and Outlook health uses calendar bindings only. Paused status takes precedence over active, account_unknown and disconnected. Each unresolved binding issue contains id, provider, binding_id, kind, created_at and reason. reason is null for an unknown category. Five reasons are Google Calendar review items, and only they also contain google_review: recovery_conflict (an appointment booked or changed during a sync outage conflicted with Google), google_time_conflict (a move in Google to a taken time), google_held_edit (a move in Google that Iris cannot take), series_instance_change (one date of a series changed in Google) and google_event_import_failed (Iris could not copy an event after three tries). google_review names the appointment, its start and location, the cause, the times in Google, what takes that time, and whether other changes were held. It never contains a title, a guest or a Google event id. Private evidence stays on the server. issues is empty when none match. Only provider filters issues. Issues are ordered newest first and limited to 100 rows after the provider filter. Account status, page and limit do not filter or paginate issues. total counts accounts only, so an empty account page can still contain issues. OWNER and ADMIN staff acknowledge issues in the dashboard, including Stripe collection cap issues. Acknowledging a recovery_conflict also keeps its appointment as it is in Needs attention, and keeping the appointment there closes the issue. Stripe collection_revert_failed issues stay open while Iris retries cleanup. The staff route answers 409 binding_issue_retrying. Connecting and authority configuration remain owner actions in the browser.",
         "operationId": "integrations_list",
         "parameters": [
           {
@@ -541,6 +541,7 @@
               "type": "string",
               "enum": [
                 "google_calendar",
+                "microsoft_calendar",
                 "hubspot",
                 "zapier",
                 "ghl",
@@ -669,6 +670,7 @@
               "type": "string",
               "enum": [
                 "google_calendar",
+                "microsoft_calendar",
                 "hubspot",
                 "zapier",
                 "ghl",
@@ -10919,7 +10921,7 @@
     },
     "/api/v1/offerings/{offeringId}": {
       "patch": {
-        "description": "Changes only the fields sent. Leave `duration_minutes` out to keep it. Null clears it, which also deactivates the service. A service needs a duration before `offerings_activate`. Members cannot write.",
+        "description": "Changes only the fields sent. Leave `duration_minutes` out to keep it. Null clears it, which also deactivates the service. A service needs a duration before `offerings_activate`. `meeting_place` says where a booking happens. With `phone`, each booking gives the guest a link to call `call_phone`, or the main number of the booked location when `call_phone` is null. Members cannot write.",
         "operationId": "offerings_update",
         "parameters": [
           {
@@ -11029,7 +11031,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Change a service name, description, duration or buffers",
+        "summary": "Change a service name, description, duration, buffers or where it happens",
         "tags": [
           "Offerings",
           "Public API"
@@ -11048,6 +11050,12 @@
               "description"
             ]
           },
+          "together": [
+            [
+              "meeting_place",
+              "call_phone"
+            ]
+          ],
           "noUndo": {
             "duration_minutes": "A null duration also deactivates the service, and putting the duration back does not turn it on again. Set the duration yourself, then call offerings_activate if it should be bookable."
           }
@@ -12176,7 +12184,7 @@
     },
     "/api/v1/calendars": {
       "get": {
-        "description": "One calendar per location with an active Google calendar connection. Pass its `id` as `calendar_id` to `appointments_create`. A member’s credential lists its own locations’ calendars only.",
+        "description": "One calendar per location with an active Google or Outlook calendar connection. Pass its `id` as `calendar_id` to `appointments_create`. A member’s credential lists its own locations’ calendars only.",
         "operationId": "calendars_list",
         "parameters": [],
         "responses": {
@@ -46916,7 +46924,7 @@
             }
           },
           "429": {
-            "description": "More than 600 requests in 60 seconds from this client address",
+            "description": "HubSpot is busy. Nothing changed. Send the same request again after the seconds in the Retry-After header.\n\nMore than 600 requests in 60 seconds from this client address",
             "content": {
               "application/json": {
                 "schema": {
@@ -46997,7 +47005,7 @@
             }
           },
           "429": {
-            "description": "More than 600 requests in 60 seconds from this client address",
+            "description": "HubSpot is busy. Nothing changed. Send the same request again after the seconds in the Retry-After header.\n\nMore than 600 requests in 60 seconds from this client address",
             "content": {
               "application/json": {
                 "schema": {
@@ -47754,7 +47762,7 @@
             }
           },
           "429": {
-            "description": "More than 600 requests in 60 seconds from this client address",
+            "description": "HubSpot is busy. Nothing changed. Send the same request again after the seconds in the Retry-After header.\n\nMore than 600 requests in 60 seconds from this client address",
             "content": {
               "application/json": {
                 "schema": {
@@ -48736,7 +48744,7 @@
     },
     "/api/v1/integrations/google-calendar/locations/{locationId}": {
       "get": {
-        "description": "Whether the location reads and writes a Google calendar, which one, and its last sync and error. Read it before `google_calendar_sync` or `google_calendar_disconnect`.",
+        "description": "Whether the location reads and writes a Google or Outlook calendar, which one, and its last sync and error. Read it before `google_calendar_sync` or `google_calendar_disconnect`.",
         "operationId": "google_calendar_get_status",
         "parameters": [
           {
@@ -48792,7 +48800,7 @@
             }
           },
           "404": {
-            "description": "A location the credential may not reach. An unknown location reads as one with no Google calendar, as on the dashboard.",
+            "description": "A location the credential may not reach. An unknown location reads as one with no calendar, as on the dashboard.",
             "content": {
               "application/json": {
                 "schema": {
@@ -48817,7 +48825,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Get a location’s Google Calendar connection",
+        "summary": "Get a location’s Google or Outlook calendar connection",
         "tags": [
           "Integrations",
           "Public API"
@@ -48826,7 +48834,7 @@
         "x-member-access": "scoped"
       },
       "delete": {
-        "description": "Ends the location’s Google calendar connection: Iris stops reading and writing it. Answers the status after the change.\nRead `google_calendar_get_status` first, and ask the user: only they can connect it again, in the dashboard.",
+        "description": "Ends the location’s calendar connection, Google or Outlook: Iris stops reading and writing it. Answers the status after the change.\nRead `google_calendar_get_status` first, and ask the user: only they can connect it again, in the dashboard.",
         "operationId": "google_calendar_disconnect",
         "parameters": [
           {
@@ -48882,7 +48890,7 @@
             }
           },
           "404": {
-            "description": "A location the credential may not reach. An unknown location reads as one with no Google calendar, as on the dashboard.",
+            "description": "A location the credential may not reach. An unknown location reads as one with no calendar, as on the dashboard.",
             "content": {
               "application/json": {
                 "schema": {
@@ -48892,7 +48900,7 @@
             }
           },
           "409": {
-            "description": "`Conflict`: the location’s Google connection was replaced during every disconnect attempt. Nothing was disconnected, and the newer connection stays. Read `google_calendar_get_status`, then ask the user before you try again.",
+            "description": "`Conflict`: the location’s calendar connection was replaced during every disconnect attempt. Nothing was disconnected, and the newer connection stays. Read `google_calendar_get_status`, then ask the user before you try again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -48917,7 +48925,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Disconnect a location’s Google Calendar",
+        "summary": "Disconnect a location’s Google or Outlook calendar",
         "tags": [
           "Integrations",
           "Public API"
@@ -48927,7 +48935,7 @@
         ],
         "x-iris-confirm": true,
         "x-iris-reverse": {
-          "irreversible": "Iris cannot reconnect Google Calendar for the user. They connect it again in the dashboard’s calendar settings."
+          "irreversible": "Iris cannot reconnect a calendar for the user. They connect it again in the dashboard’s calendar settings."
         },
         "x-iris-scope": "integrations:write",
         "x-manager-power": "location_settings",
@@ -48936,7 +48944,7 @@
     },
     "/api/v1/integrations/google-calendar/locations/{locationId}/sync": {
       "post": {
-        "description": "Copies the calendar changes since the last sync, at once rather than on the schedule. Answers how many events changed.\n`success` is false when the location has no Google calendar: read `google_calendar_get_status` first.\nAnswers 409 `google_calendar_sync_running` when Iris is already syncing the calendar: retry in a minute.",
+        "description": "Copies the calendar changes since the last sync, at once rather than on the schedule. Answers how many events changed.\n`success` is false when the location has no calendar: read `google_calendar_get_status` first.\nAnswers 409 `google_calendar_sync_running` when Iris is already syncing the calendar: retry in a minute.",
         "operationId": "google_calendar_sync",
         "parameters": [
           {
@@ -49002,7 +49010,7 @@
             }
           },
           "404": {
-            "description": "A location the credential may not reach. An unknown location reads as one with no Google calendar, as on the dashboard.",
+            "description": "A location the credential may not reach. An unknown location reads as one with no calendar, as on the dashboard.",
             "content": {
               "application/json": {
                 "schema": {
@@ -49047,7 +49055,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Sync a location’s Google Calendar now",
+        "summary": "Sync a location’s Google or Outlook calendar now",
         "tags": [
           "Integrations",
           "Public API"
@@ -49058,7 +49066,7 @@
         ],
         "x-iris-idempotent": true,
         "x-iris-reverse": {
-          "irreversible": "A sync copies changes between Iris and Google, and Iris keeps no earlier state to put back. Change an event itself to undo it."
+          "irreversible": "A sync copies changes between Iris and Google or Outlook, and Iris keeps no earlier state to put back. Change an event itself to undo it."
         },
         "x-iris-scope": "integrations:write",
         "x-member-access": "scoped"
@@ -49066,14 +49074,14 @@
     },
     "/api/v1/integrations/google-calendar/me/calendars": {
       "get": {
-        "description": "The calendars in one Google account you connected: the first, or the one `calendar_row_id` names. Send one `id` to `google_calendar_choose_my_calendar`. Answers 403 when you are not a bookable team member.",
+        "description": "The calendars in one Google or Outlook account you connected: the first, or the one `calendar_row_id` names. Send one `id` to `google_calendar_choose_my_calendar`. Answers 403 when you are not a bookable team member.",
         "operationId": "google_calendar_list_my_calendars",
         "parameters": [
           {
             "name": "calendar_row_id",
             "required": false,
             "in": "query",
-            "description": "The connected calendar whose Google account to list, by its `id` in `calendars`. Without it, the one connected first",
+            "description": "The connected calendar whose account to list, by its `id` in `calendars`. Without it, the one connected first",
             "schema": {
               "format": "uuid",
               "type": "string"
@@ -49137,7 +49145,7 @@
             "apiKey": []
           }
         ],
-        "summary": "List your own Google calendars",
+        "summary": "List your own Google or Outlook calendars",
         "tags": [
           "Integrations",
           "Public API"
@@ -49148,7 +49156,7 @@
     },
     "/api/v1/integrations/google-calendar/me/calendar": {
       "put": {
-        "description": "One connected calendar changes to this Google calendar: the one you connected first, or the one `calendar_row_id` names. Only you choose your own.\nRead your current `calendarId` with `google_calendar_get_team_member` and the choices with `google_calendar_list_my_calendars` first.",
+        "description": "One connected calendar changes to this calendar of the same account: the one you connected first, or the one `calendar_row_id` names. Only you choose your own.\nRead your current `calendarId` with `google_calendar_get_team_member` and the choices with `google_calendar_list_my_calendars` first.",
         "operationId": "google_calendar_choose_my_calendar",
         "parameters": [],
         "requestBody": {
@@ -49238,7 +49246,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Choose which of your Google calendars Iris reads",
+        "summary": "Choose which of your Google or Outlook calendars Iris reads",
         "tags": [
           "Integrations",
           "Public API"
@@ -49255,7 +49263,7 @@
     },
     "/api/v1/integrations/google-calendar/me/calendars/{calendarRowId}": {
       "patch": {
-        "description": "With `checks_busy` false, Iris stops reading the calendar and deletes the busy times it read from it, so they no longer block your bookings. With true, Iris reads it again. Your other calendars do not change.\nRead `calendars` with `google_calendar_get_team_member` first. Answers the status after the change.",
+        "description": "With `checks_busy` false, Iris stops using the calendar’s busy times and deletes the busy times it read from it, so they no longer block your bookings. With true, Iris reads them again. Your other calendars do not change.\nRead `calendars` with `google_calendar_get_team_member` first. Answers the status after the change.",
         "operationId": "google_calendar_set_my_busy_check",
         "parameters": [
           {
@@ -49346,7 +49354,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Choose whether one of your Google calendars blocks bookings",
+        "summary": "Choose whether one of your Google or Outlook calendars blocks bookings",
         "tags": [
           "Integrations",
           "Public API"
@@ -49438,7 +49446,7 @@
             }
           },
           "409": {
-            "description": "`google_write_access_needed`: Google lets Iris only read this calendar. Nothing changed. The person approves it once in Google, from the dashboard’s Calendar and email settings.",
+            "description": "`google_write_access_needed`, or `calendar_write_access_needed` for an Outlook calendar: Iris may only read this calendar. Nothing changed. The person approves it once with Google or Microsoft, from the dashboard’s Calendar and email settings.",
             "content": {
               "application/json": {
                 "schema": {
@@ -49463,7 +49471,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Choose the Google calendar your new bookings go to",
+        "summary": "Choose the Google or Outlook calendar your new bookings go to",
         "tags": [
           "Integrations",
           "Public API"
@@ -49536,7 +49544,7 @@
             }
           },
           "404": {
-            "description": "Not answered for an unknown team member: it reads as one with no Google calendar, as on the dashboard.",
+            "description": "Not answered for an unknown team member: it reads as one with no calendar, as on the dashboard.",
             "content": {
               "application/json": {
                 "schema": {
@@ -49561,7 +49569,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Get a team member’s own Google Calendar connection",
+        "summary": "Get a team member’s own Google and Outlook calendar connections",
         "tags": [
           "Integrations",
           "Public API"
@@ -49626,7 +49634,7 @@
             }
           },
           "404": {
-            "description": "Not answered for an unknown team member: it reads as one with no Google calendar, as on the dashboard.",
+            "description": "Not answered for an unknown team member: it reads as one with no calendar, as on the dashboard.",
             "content": {
               "application/json": {
                 "schema": {
@@ -49651,7 +49659,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Disconnect a team member’s own Google Calendar",
+        "summary": "Disconnect every calendar of a team member, Google and Outlook",
         "tags": [
           "Integrations",
           "Public API"
@@ -49735,7 +49743,7 @@
             }
           },
           "404": {
-            "description": "Not answered for an unknown team member: it reads as one with no Google calendar, as on the dashboard.",
+            "description": "Not answered for an unknown team member: it reads as one with no calendar, as on the dashboard.",
             "content": {
               "application/json": {
                 "schema": {
@@ -49760,7 +49768,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Disconnect one of a team member’s own Google calendars",
+        "summary": "Disconnect one of a team member’s own Google or Outlook calendars",
         "tags": [
           "Integrations",
           "Public API"
@@ -53782,7 +53790,7 @@
     },
     "/api/v1/assistant/note": {
       "delete": {
-        "description": "Deletes the note the Assistant keeps about you in this organization, with the copies rewind keeps\nof it. `deleted` is false when you had no note. It needs a person behind the credential, so an\norganization key gets 403 `no_acting_user`.",
+        "description": "Deletes every memory Ask Iris, the in-app Assistant, keeps about you in this organization, with the\ncopies rewind keeps of them. `deleted` is false when it remembered nothing about you. It needs a\nperson behind the credential, so an organization key gets 403 `no_acting_user`.",
         "operationId": "assistant_delete_note",
         "parameters": [],
         "responses": {
@@ -53842,7 +53850,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Delete your private Assistant note",
+        "summary": "Delete everything Ask Iris remembers about you",
         "tags": [
           "Assistant",
           "Public API"
@@ -53852,7 +53860,7 @@
         ],
         "x-iris-confirm": true,
         "x-iris-reverse": {
-          "irreversible": "The note is deleted with every copy rewind keeps of it, so no rewind can bring it back. Write it again in the Assistant."
+          "irreversible": "Everything the Assistant remembers about you is deleted with every copy rewind keeps of it, so no rewind can bring it back. Tell the Assistant again what it should remember."
         },
         "x-iris-scope": "assistant:write",
         "x-member-access": "open"
@@ -54052,7 +54060,7 @@
         "x-member-access": "deny"
       },
       "post": {
-        "description": "Starts a background job that copies the CRM’s records into contacts under the merge policy. A HubSpot import\nwith `companies` also makes accounts and puts contacts on them, for a business that keeps accounts. It can\nwrite many contacts, so ask the user first. Read `crm_imports_get_settings` for the policy and `crm_imports_list` for an import already running.\n`crm_imports_get` shows the progress, and `crm_imports_pause` stops it. With `dry_run`, `columns` says which\ncontact fields come in and where they go. Then read `crm_imports_list_rows` and send the owner’s answers with\n`crm_imports_answer_matches` before `crm_imports_load`.",
+        "description": "Starts a background job that copies the CRM’s records into contacts under the merge policy. A HubSpot import\nwith `companies` also makes accounts and puts contacts on them, for a business that keeps accounts. It can\nwrite many contacts, so ask the user first. A HubSpot import needs `connection_id`, the `connectionId` of\n`hubspot_get_status`. Read `crm_imports_get_settings` for the policy and `crm_imports_list` for an import already running.\n`crm_imports_get` shows the progress, and `crm_imports_pause` stops it. With `dry_run`, `columns` says which\ncontact fields come in and where they go. `existing_fields_used` names each `new_field_label` that Iris does not\nuse, because an existing field gets the values. Tell the owner. Then read `crm_imports_list_rows` and send the owner’s answers with\n`crm_imports_answer_matches` before `crm_imports_load`.",
         "operationId": "crm_imports_start",
         "parameters": [],
         "requestBody": {
@@ -54120,7 +54128,7 @@
             }
           },
           "409": {
-            "description": "An import of this provider is already queued, running or paused, the CRM refused the import, the HubSpot grant cannot read companies, or `columns` names a field that the CRM or Iris does not have, or pairs two types (`invalid_columns`).\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
+            "description": "`connection_required`: a HubSpot import with no `connection_id`, or with one that is not the current HubSpot connection. Also an import of this provider is already queued, running or paused, the CRM refused the import, the HubSpot grant cannot read companies, or `columns` names a field that the CRM or Iris does not have, or pairs two types (`invalid_columns`).\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -54130,7 +54138,7 @@
             }
           },
           "429": {
-            "description": "More than 600 requests in 60 seconds from this client address",
+            "description": "HubSpot is busy. Nothing changed. Send the same request again after the seconds in the Retry-After header.\n\nMore than 600 requests in 60 seconds from this client address",
             "content": {
               "application/json": {
                 "schema": {
@@ -54735,7 +54743,7 @@
     },
     "/api/v1/crm-imports/jobs/{jobId}/load": {
       "post": {
-        "description": "Turns a `completed` dry run of an external CRM (`mode: \"dry_run\"`) into the import itself, on the same job,\nso it writes contacts and, with `companies`, accounts. It reads the CRM again, so records changed since the\ndry run come in as they are now. A phone or an email clash that nobody answered stays in review, and neither\nside changes. Ask the user first, and ask whether new contacts count as new leads\n(`treat_as_new_leads`, required). Read `crm_imports_get` for `dry_run_summary` and send\nits `updated_at` as `expected_updated_at`. File-upload jobs (`provider: \"file\"`) answer 400.",
+        "description": "Turns a `completed` dry run of an external CRM (`mode: \"dry_run\"`) into the import itself, on the same job,\nso it writes contacts and, with `companies`, accounts. It reads the CRM again, so records changed since the\ndry run come in as they are now. A phone or an email clash that nobody answered stays in review, and neither\nside changes. Ask the user first, and ask whether new contacts count as new leads\n(`treat_as_new_leads`, required). Each contact gets the team member with the email of its HubSpot owner.\nAsk who gets the contacts of each owner in `dry_run_summary.open_owners`, and send `owner_answers`. A contact\nthat has an owner in Iris keeps it unless `keep_columns.owner` of `crm_imports_answer_matches` is `file`.\nRead `crm_imports_get` for `dry_run_summary` and send\nits `updated_at` as `expected_updated_at`. File-upload jobs (`provider: \"file\"`) answer 400.",
         "operationId": "crm_imports_load",
         "parameters": [
           {
@@ -54780,7 +54788,7 @@
             }
           },
           "400": {
-            "description": "External CRM imports only. File-upload jobs (provider \"file\") cannot be paused, resumed, or retried through this endpoint. Also a body with no `treat_as_new_leads`."
+            "description": "External CRM imports only. File-upload jobs (provider \"file\") cannot be paused, resumed, or retried through this endpoint. Also a body with no `treat_as_new_leads`. import_owner_not_on_team: an `owner_id` in `owner_answers` is not an active team member. owner_answers_hubspot_only: `owner_answers` on an import that is not from HubSpot."
           },
           "401": {
             "description": "Missing, malformed, unknown, revoked or expired API key",
@@ -54833,7 +54841,7 @@
             }
           },
           "429": {
-            "description": "More than 600 requests in 60 seconds from this client address",
+            "description": "HubSpot is busy. Nothing changed. Send the same request again after the seconds in the Retry-After header.\n\nMore than 600 requests in 60 seconds from this client address",
             "content": {
               "application/json": {
                 "schema": {
@@ -61082,7 +61090,7 @@
         "x-member-access": "action"
       },
       "patch": {
-        "description": "OWNER and ADMIN only, including access_class changes. Send expected_revision and changed properties. Set on_record_page to show the field on its record page. Type, format, subject and key stay fixed. Keep option keys and archive removed options. A restricted class requires calendar sync off in the same update. Class increases and sync-off edits remove synced calendar rows atomically. Contact edits refresh agents. Errors: 422 field_type_immutable or field_archived; 409 revision_conflict. Widening a designated custom owner field to many values answers 409 field_designated until you clear the designation with fields_update_object. The built-in account owner stays single-valued (422 builtin_group_field_cardinality_immutable) even if cleared, so keep its designation. Contact keys or labels matching built-in Name, Phone or Email spellings answer 422 field_builtin_contact_name. The message identifies the key or label clash. Change a clashing label. For an active legacy contact field with a clashing key, resubmitting label, key or subject without changing key or subject can trigger the name check before the revision check. Changing key or subject skips that first check. A stale revision returns 409. At the current revision, widening a built-in account field can return 422 builtin_group_field_cardinality_immutable first. For a naming change on the resulting active contact field, a built-in name clash returns 422 field_builtin_contact_name before immutability checks. If the update reaches those checks, a changed subject returns 422 field_subject_immutable. With the subject unchanged, a changed key returns 422 field_key_immutable. Other valid properties remain editable.",
+        "description": "OWNER and ADMIN only, including access_class changes. Send expected_revision and changed properties. Set on_record_page to show the field on its record page. Type, format, subject and key stay fixed. Keep option keys and archive removed options. A restricted class requires calendar sync off in the same update. Class increases and sync-off edits remove synced calendar rows atomically. Contact edits refresh agents. Errors: 422 field_type_immutable or field_archived; 409 revision_conflict. Widening a designated custom owner field to many values answers 409 field_designated until you clear the designation with fields_update_object. The built-in account owner stays single-valued (422 builtin_group_field_cardinality_immutable) even if cleared, so keep its designation. Contact keys or labels matching built-in Name, Phone or Email spellings answer 422 field_builtin_contact_name. The message identifies the key or label clash. Change a clashing label. For an active legacy contact field with a clashing key, resubmitting label, key or subject without changing key or subject can trigger the name check before the revision check. Changing key or subject skips that first check. A stale revision returns 409. At the current revision, widening a built-in account field can return 422 builtin_group_field_cardinality_immutable first. For a naming change on the resulting active contact field, a built-in name clash returns 422 field_builtin_contact_name before immutability checks. If the update reaches those checks, a changed subject returns 422 field_subject_immutable. With the subject unchanged, a changed key returns 422 field_key_immutable. Other valid properties remain editable. The built-in field sale_type of work records keeps its four built-in types and one value for each record: a change or an archive of them answers 422 sale_type_field_locked. Add a type of your own as a new option.",
         "operationId": "fields_update",
         "parameters": [
           {
@@ -61177,7 +61185,7 @@
             }
           },
           "422": {
-            "description": "field_builtin_contact_name (message identifies the key or label clash), field_type_immutable, field_archived, builtin_group_field_cardinality_immutable, or invalid field configuration",
+            "description": "field_builtin_contact_name (message identifies the key or label clash), field_type_immutable, field_archived, builtin_group_field_cardinality_immutable, sale_type_field_locked (a built-in type, or the cardinality, of the sale_type field), or invalid field configuration",
             "content": {
               "application/json": {
                 "schema": {
@@ -61312,7 +61320,7 @@
     },
     "/api/v1/fields/{fieldId}/archive": {
       "post": {
-        "description": "OWNER and ADMIN only. Reversible with fields_restore. An owner or assignment field answers 409 field_designated. An optional expected_revision refuses stale writes with 409 revision_conflict. Contact edits refresh agents.",
+        "description": "OWNER and ADMIN only. Reversible with fields_restore. An owner or assignment field answers 409 field_designated. An optional expected_revision refuses stale writes with 409 revision_conflict. Contact edits refresh agents. The built-in field sale_type of work records cannot be archived and answers 422 sale_type_field_locked.",
         "operationId": "fields_archive",
         "parameters": [
           {
@@ -61398,6 +61406,16 @@
           },
           "409": {
             "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.\n\nfield_designated or revision_conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "sale_type_field_locked: the field sale_type is built in",
             "content": {
               "application/json": {
                 "schema": {
@@ -64899,7 +64917,7 @@
     },
     "/api/v1/work-records": {
       "get": {
-        "description": "Lists work records newest by updated_at, or in the order of sort (updated_at, created_at, expected_close_date, amount, title, customer, work_type, status, owner, location or closed_at, - for descending; records with no value come last). Filter by owner (me or a staff id), q (the title, the reached account name or the readable contact name contains it, without regard to case), customer_contact_id or customer_group_id. closed_since keeps only records in a completed or cancelled status that closed at or after it. Each row carries expected_close_date, owner {id, name}, status_entered_at, close_reason and closed_from_status_id (the reason and the stage left on the move into a closed status, else null), can_close (null for an organization key with no person), and the pipeline amount: amount_minor, one_time_minor, monthly_minor and currency. customer_group_id adds totals across the matching records. include_child_groups adds the accounts below it that the reader reaches. Set category=open for work not started or in progress. For a contact, this includes totals across all matching pages: open_count, and open_minor with its currency. The value of a record is its pipeline amount, the sum of its line items. Any member of the organization lists every record of it, at every location and whoever owns it; the location and own-records reach limit only writes. Money fields need proposals:read, whatever the role, and are null without it; sort=amount without it answers 403 amounts_not_visible. Use ready_to_close to find work with no open links.",
+        "description": "Lists work records newest by updated_at, or in the order of sort (updated_at, created_at, expected_close_date, amount, title, customer, work_type, status, owner, location or closed_at, - for descending; records with no value come last). Filter by owner (me or a staff id), q (the title, the reached account name or the readable contact name contains it, without regard to case), customer_contact_id or customer_group_id. closed_since keeps only records in a completed or cancelled status that closed at or after it. Each row carries expected_close_date, owner {id, name}, sale_type {key, label}, status_entered_at, close_reason and closed_from_status_id (the reason and the stage left on the move into a closed status, else null), can_close (null for an organization key with no person), and the pipeline amount: amount_minor, one_time_minor, monthly_minor and currency. customer_group_id adds totals across the matching records. include_child_groups adds the accounts below it that the reader reaches. Set category=open for work not started or in progress. For a contact, this includes totals across all matching pages: open_count, and open_minor with its currency. The value of a record is its pipeline amount, the sum of its line items. Any member of the organization lists every record of it, at every location and whoever owns it; the location and own-records reach limit only writes. Money fields need proposals:read, whatever the role, and are null without it; sort=amount without it answers 403 amounts_not_visible. Use ready_to_close to find work with no open links.",
         "operationId": "work_records_list",
         "parameters": [
           {
@@ -65164,7 +65182,7 @@
         "x-member-access": "action"
       },
       "post": {
-        "description": "Creates an open work record of a work type and its initial status. It may name a contact, an account, or an account and one contact who is a current member of it (else 400 contact_not_in_account). expected_close_date and owner_id set the deal close date and owner (400 work_type_has_no_owner_field, 400 owner_not_staff).",
+        "description": "Creates an open work record of a work type and its initial status. It may name a contact, an account, or an account and one contact who is a current member of it (else 400 contact_not_in_account). expected_close_date and owner_id set the deal close date and owner (400 work_type_has_no_owner_field, 400 owner_not_staff). sale_type sets the type of the sale, an option key from fields_list (400 sale_type_invalid, or 403 field_not_editable for a caller who may not edit the field). Without it, a record on a pipeline that sells gets new_logo, a project gets no type, and null means no type.",
         "operationId": "work_records_create",
         "parameters": [],
         "requestBody": {
@@ -65189,7 +65207,7 @@
             }
           },
           "400": {
-            "description": "",
+            "description": "Invalid input, contact_not_in_account, work_type_has_no_owner_field, owner_not_staff, or `sale_type_invalid`: the type is not an active option of the field sale_type",
             "content": {
               "application/json": {
                 "schema": {
@@ -65219,7 +65237,7 @@
             }
           },
           "403": {
-            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `work_records:write` scope; `required` names it",
+            "description": "`field_not_editable`: the caller sent sale_type or owner_id and may not edit the field that holds it\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `work_records:write` scope; `required` names it",
             "content": {
               "application/json": {
                 "schema": {
@@ -65484,7 +65502,7 @@
     },
     "/api/v1/work-records/{workRecordId}": {
       "get": {
-        "description": "Answers the record with expected_close_date, owner {id, name}, status_entered_at, close_reason and closed_from_status_id (the reason and the stage left on the move into a completed or cancelled status, else null) and can_close (null for an organization key with no person, false on a record out of the person’s location or own-records reach). Any member reads every record of the organization; a record of another organization or an unknown id answers 404. The amounts need proposals:read and are null without it.",
+        "description": "Answers the record with expected_close_date, owner {id, name}, sale_type {key, label} (null when none is set), status_entered_at, close_reason and closed_from_status_id (the reason and the stage left on the move into a completed or cancelled status, else null) and can_close (null for an organization key with no person, false on a record out of the person’s location or own-records reach). Any member reads every record of the organization; a record of another organization or an unknown id answers 404. The amounts need proposals:read and are null without it.",
         "operationId": "work_records_get",
         "parameters": [
           {
@@ -65574,7 +65592,7 @@
         "x-member-access": "action"
       },
       "patch": {
-        "description": "Updates the given keys. expected_close_date (YYYY-MM-DD) and owner_id (a staff id) set the deal close date and owner, and null clears each. A type with no owner field answers 400 work_type_has_no_owner_field, an id that is not an active staff member 400 owner_not_staff, and an account with a contact who is not a current member of it 400 contact_not_in_account. A change of expected_close_date adds a history row with expected_close_date_change.",
+        "description": "Updates the given keys. expected_close_date (YYYY-MM-DD) and owner_id (a staff id) set the deal close date and owner, and null clears each. A type with no owner field answers 400 work_type_has_no_owner_field, an id that is not an active staff member 400 owner_not_staff, and an account with a contact who is not a current member of it 400 contact_not_in_account. sale_type sets the type of the sale, an option key from fields_list, and null clears it. A key that is not an active option answers 400 sale_type_invalid, and a caller who may not edit the field gets 403 field_not_editable. A change of expected_close_date adds a history row with expected_close_date_change.",
         "operationId": "work_records_update",
         "parameters": [
           {
@@ -65609,7 +65627,7 @@
             }
           },
           "400": {
-            "description": "",
+            "description": "Invalid input, contact_not_in_account, work_type_has_no_owner_field, owner_not_staff, or `sale_type_invalid`: the type is not an active option of the field sale_type",
             "content": {
               "application/json": {
                 "schema": {
@@ -65639,7 +65657,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `work_records:write` scope; `required` names it",
+            "description": "`field_not_editable`: the caller sent sale_type or owner_id and may not edit the field that holds it\n\nThe key does not carry the `work_records:write` scope; `required` names it",
             "content": {
               "application/json": {
                 "schema": {
@@ -78635,6 +78653,7 @@
             "type": "string",
             "enum": [
               "google_calendar",
+              "microsoft_calendar",
               "hubspot",
               "zapier",
               "ghl",
@@ -78863,6 +78882,7 @@
             "type": "string",
             "enum": [
               "google_calendar",
+              "microsoft_calendar",
               "hubspot",
               "zapier",
               "ghl",
@@ -78877,7 +78897,9 @@
             "type": "string"
           },
           "external_id": {
-            "type": "string"
+            "type": "string",
+            "nullable": true,
+            "description": "Null for microsoft_calendar"
           },
           "record_kind": {
             "type": "string"
@@ -85718,6 +85740,21 @@
               "disabled"
             ]
           },
+          "meeting_place": {
+            "type": "string",
+            "enum": [
+              "phone",
+              "in_person"
+            ],
+            "nullable": true,
+            "description": "Where a booking of this service happens. Null means nobody chose, and bookings carry no place."
+          },
+          "call_phone": {
+            "type": "string",
+            "nullable": true,
+            "description": "The E.164 number a guest calls to join a phone booking. Null with meeting_place phone means guests call the main number of the booked location.",
+            "x-iris-untrusted-text": false
+          },
           "requirements": {
             "type": "array",
             "items": {
@@ -85837,6 +85874,8 @@
           "buffer_after_minutes",
           "customer_staff_choice",
           "staff_choice",
+          "meeting_place",
+          "call_phone",
           "requirements",
           "bookable_groups",
           "price_minor_exponent",
@@ -85879,6 +85918,22 @@
             "type": "number",
             "minimum": 0,
             "description": "Minutes blocked after the appointment. Customers do not see it."
+          },
+          "meeting_place": {
+            "type": "string",
+            "enum": [
+              "phone",
+              "in_person"
+            ],
+            "nullable": true,
+            "description": "Where a booking of this service happens. With phone, each booking gives the guest a link to call. Leave it out to keep it. Null clears it. Null or in_person also clears call_phone."
+          },
+          "call_phone": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^\\+[1-9]\\d{6,14}$",
+            "example": "+15125550150",
+            "description": "The E.164 number a guest calls to join a phone booking. Leave it out to keep it. Null clears it, and guests then call the main number of the booked location. A number answers 400 unless meeting_place is phone, sent or stored."
           }
         }
       },
@@ -86199,7 +86254,7 @@
           },
           "name": {
             "type": "string",
-            "description": "The Google calendar’s name, or its id when Google does not answer"
+            "description": "The calendar’s name in Google or Outlook, or its id when the provider does not answer"
           }
         },
         "required": [
@@ -86222,7 +86277,7 @@
           },
           "calendar_tool_effective": {
             "type": "boolean",
-            "description": "Whether agents get the tool now: enabled and the Google calendar is not in error."
+            "description": "Whether agents get the tool now: enabled and the connected calendar is not in error."
           },
           "integration_status": {
             "type": "string",
@@ -86233,7 +86288,7 @@
               "paused"
             ],
             "nullable": true,
-            "description": "The status of the organization’s Google calendar connection, null when there is none."
+            "description": "The status of the organization’s Google or Outlook calendar connection, null when there is none."
           },
           "time_zone": {
             "type": "string",
@@ -103920,6 +103975,14 @@
             "type": "string",
             "nullable": true
           },
+          "importIsScan": {
+            "type": "boolean",
+            "description": "True when `importJobId` is a scan that the sync started by itself and that did not fail, not an import that a person started"
+          },
+          "initialScanComplete": {
+            "type": "boolean",
+            "description": "True once the sync read all of HubSpot for the first time"
+          },
           "counts": {
             "type": "object",
             "additionalProperties": {
@@ -103953,6 +104016,8 @@
           "lastSyncedAt",
           "lastError",
           "importJobId",
+          "importIsScan",
+          "initialScanComplete",
           "counts",
           "assessment"
         ]
@@ -104584,9 +104649,18 @@
           "connected": {
             "type": "boolean"
           },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "google",
+              "microsoft"
+            ],
+            "nullable": true,
+            "description": "Whose calendar it is. `microsoft` is Outlook. Null when the location has none"
+          },
           "calendarId": {
             "type": "string",
-            "description": "The Google calendar the location reads and writes"
+            "description": "The calendar the location reads and writes"
           },
           "status": {
             "type": "string",
@@ -104615,7 +104689,8 @@
           }
         },
         "required": [
-          "connected"
+          "connected",
+          "provider"
         ]
       },
       "PublicGoogleCalendarSyncStatsDto": {
@@ -104647,7 +104722,7 @@
         "properties": {
           "success": {
             "type": "boolean",
-            "description": "False when the location has no Google calendar"
+            "description": "False when the location has no calendar"
           },
           "stats": {
             "$ref": "#/components/schemas/PublicGoogleCalendarSyncStatsDto"
@@ -104713,13 +104788,15 @@
           "id": {
             "type": "string",
             "format": "uuid",
-            "description": "The connection, not the Google calendar id"
+            "description": "The connection, not the calendar id at Google or Microsoft"
           },
           "provider": {
             "type": "string",
             "enum": [
-              "google"
-            ]
+              "google",
+              "microsoft"
+            ],
+            "description": "`microsoft` is Outlook"
           },
           "calendarId": {
             "type": "string",
@@ -104732,6 +104809,12 @@
             "nullable": true,
             "description": "The person’s own read only",
             "x-iris-untrusted-text": "business_note"
+          },
+          "accountEmail": {
+            "type": "string",
+            "nullable": true,
+            "description": "The address of the Outlook account. The person’s own read only",
+            "x-iris-untrusted-text": false
           },
           "status": {
             "type": "string",
@@ -104761,7 +104844,7 @@
           },
           "canTakeBookings": {
             "type": "boolean",
-            "description": "Whether Google lets Iris add bookings to it"
+            "description": "Whether Google or Microsoft lets Iris add bookings to it"
           }
         },
         "required": [
@@ -104769,6 +104852,7 @@
           "provider",
           "calendarId",
           "name",
+          "accountEmail",
           "status",
           "lastError",
           "lastSynced",
@@ -104824,6 +104908,10 @@
             "type": "boolean",
             "description": "Only the person chooses another of their calendars"
           },
+          "outlookAvailable": {
+            "type": "boolean",
+            "description": "Whether the person can connect an Outlook calendar in this environment"
+          },
           "calendars": {
             "description": "Every connected calendar, oldest first",
             "type": "array",
@@ -104843,6 +104931,7 @@
           "canConnect",
           "canDisconnect",
           "canChooseCalendar",
+          "outlookAvailable",
           "calendars"
         ]
       },
@@ -106360,7 +106449,7 @@
         "properties": {
           "deleted": {
             "type": "boolean",
-            "description": "false: you had no note"
+            "description": "false: Ask Iris remembered nothing about you"
           }
         },
         "required": [
@@ -106431,6 +106520,66 @@
           "created_at"
         ]
       },
+      "PublicCrmImportListOwnerLookAlikeDto": {
+        "type": "object",
+        "properties": {
+          "owner_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The team member, as in a contact’s `owner_id`"
+          },
+          "name": {
+            "type": "string",
+            "x-iris-untrusted-text": "activity_text"
+          }
+        },
+        "required": [
+          "owner_id",
+          "name"
+        ]
+      },
+      "PublicCrmImportOpenOwnerDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The id of the owner in the CRM. Send it as `id` in `owner_answers`",
+            "x-iris-untrusted-text": false
+          },
+          "name": {
+            "type": "string",
+            "description": "The name in the CRM",
+            "x-iris-untrusted-text": "activity_text"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true,
+            "description": "The email in the CRM, which nobody on the team has",
+            "x-iris-untrusted-text": false
+          },
+          "contacts": {
+            "type": "number",
+            "description": "Contacts of this owner that land with no owner in Iris"
+          },
+          "look_alike": {
+            "nullable": true,
+            "description": "The one team member with the same name and another email. Ask the owner before you use it.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicCrmImportListOwnerLookAlikeDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "contacts",
+          "look_alike"
+        ]
+      },
       "PublicCrmImportDryRunSummaryDto": {
         "type": "object",
         "properties": {
@@ -106469,6 +106618,21 @@
             },
             "nullable": true,
             "description": "A CRM import with companies: the companies by what the import would do (made, matched, unchanged, unclear, no_name, limit, refused, archived, archived_in_hubspot). Null otherwise."
+          },
+          "open_owners": {
+            "description": "HubSpot owners whose email nobody on the team has, most contacts first. Answer with `owner_answers` on the load. The load never waits for them.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicCrmImportOpenOwnerDto"
+            }
+          },
+          "owners_left_out": {
+            "type": "integer",
+            "description": "How many more HubSpot owners the dry run found and does not list in `open_owners`: past 500, or not listed by HubSpot. Their contacts load with no owner."
+          },
+          "owners_unreadable": {
+            "type": "boolean",
+            "description": "True when the HubSpot connection may not read owners, so contacts load with no owner. To bring owners in, a person connects HubSpot again on the HubSpot page in Settings."
           }
         },
         "required": [
@@ -106479,7 +106643,35 @@
           "opted_out",
           "total_rows",
           "processed_rows",
-          "companies"
+          "companies",
+          "open_owners",
+          "owners_left_out",
+          "owners_unreadable"
+        ]
+      },
+      "PublicCrmImportExistingFieldDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The HubSpot field, as `key` in `columns`",
+            "x-iris-untrusted-text": false
+          },
+          "new_field_label": {
+            "type": "string",
+            "description": "The name asked for. The load makes no field of this name for it.",
+            "x-iris-untrusted-text": "business_fact"
+          },
+          "iris": {
+            "type": "string",
+            "description": "The Iris field that gets the values: `email`, `phone_number`, `display_name` or `field:<key>`",
+            "x-iris-untrusted-text": false
+          }
+        },
+        "required": [
+          "key",
+          "new_field_label",
+          "iris"
         ]
       },
       "PublicCrmImportOutcomesDto": {
@@ -106670,6 +106862,13 @@
               }
             ]
           },
+          "existing_fields_used": {
+            "description": "Each HubSpot field whose `new_field_label` is not used, because its values go to an existing Iris field. Absent when there is none.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicCrmImportExistingFieldDto"
+            }
+          },
           "object_types": {
             "type": "array",
             "items": {
@@ -106840,7 +107039,7 @@
           "new_field_label": {
             "type": "string",
             "maxLength": 200,
-            "description": "HubSpot only, with no `iris`. The name of the new Iris field the load makes for it."
+            "description": "HubSpot only, with no `iris`. The name of the new Iris field the load makes for it. Iris uses an existing field instead when the HubSpot field already fills one, or Iris has a field of this name. `existing_fields_used` in the answer names it."
           },
           "type": {
             "type": "string",
@@ -106879,7 +107078,7 @@
           "connection_id": {
             "type": "string",
             "format": "uuid",
-            "description": "The active connection to import through. It must be this organization’s, for the same provider."
+            "description": "The active connection to import through. It must be this organization’s, for the same provider. Required for `hubspot`: send `connectionId` of `hubspot_get_status`. Without it a HubSpot start answers 409 `connection_required`. A `ghl` import without it reads every connected location that syncs."
           },
           "object_types": {
             "type": "array",
@@ -107037,12 +107236,39 @@
           "next_cursor"
         ]
       },
+      "PublicCrmImportOwnerAnswerDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "The `id` of the owner in `dry_run_summary.open_owners`"
+          },
+          "owner_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The team member who gets the contacts, as in a contact’s `owner_id`"
+          }
+        },
+        "required": [
+          "id",
+          "owner_id"
+        ]
+      },
       "PublicCrmImportLoadDto": {
         "type": "object",
         "properties": {
           "treat_as_new_leads": {
             "type": "boolean",
             "description": "True: each contact the import creates counts as a new lead, and Lead created sequences start. A contact opted out in the CRM starts none. Ask the owner. There is no default."
+          },
+          "owner_answers": {
+            "maxItems": 500,
+            "description": "HubSpot only. A GoHighLevel load that sends an answer gets 400 `owner_answers_hubspot_only`. Who gets the contacts of each owner in `dry_run_summary.open_owners`. Ask the owner. Contacts of an owner left out load with no owner.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicCrmImportOwnerAnswerDto"
+            }
           }
         },
         "required": [
@@ -107521,24 +107747,6 @@
           "affected_rows"
         ]
       },
-      "PublicCrmImportListOwnerLookAlikeDto": {
-        "type": "object",
-        "properties": {
-          "owner_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "The team member, as in a contact’s `owner_id`"
-          },
-          "name": {
-            "type": "string",
-            "x-iris-untrusted-text": "activity_text"
-          }
-        },
-        "required": [
-          "owner_id",
-          "name"
-        ]
-      },
       "PublicCrmImportListOpenOwnerDto": {
         "type": "object",
         "properties": {
@@ -107661,6 +107869,10 @@
               "$ref": "#/components/schemas/PublicCrmImportListOpenOwnerDto"
             }
           },
+          "owners_left_out": {
+            "type": "integer",
+            "description": "How many more owner names the dry run found and does not list in `open_owners`, which holds 500. Their contacts load with no owner."
+          },
           "counts": {
             "description": "Zeros until the load",
             "allOf": [
@@ -107705,6 +107917,7 @@
           "dry_run",
           "value_questions",
           "open_owners",
+          "owners_left_out",
           "counts",
           "last_error",
           "stop_requested_at",
@@ -108212,6 +108425,10 @@
               "$ref": "#/components/schemas/PublicCrmImportListOpenOwnerDto"
             }
           },
+          "owners_left_out": {
+            "type": "integer",
+            "description": "How many more owner names the dry run found and does not list in `open_owners`, which holds 500. Their contacts load with no owner."
+          },
           "counts": {
             "description": "Zeros until the load",
             "allOf": [
@@ -108279,6 +108496,7 @@
           "dry_run",
           "value_questions",
           "open_owners",
+          "owners_left_out",
           "counts",
           "last_error",
           "stop_requested_at",
@@ -112341,6 +112559,25 @@
           "name"
         ]
       },
+      "WorkRecordSaleTypeDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The option key: new_logo, renewal, upsell, cross_sell, or the key of a type the business added, which fields_list gives",
+            "x-iris-untrusted-text": "business_fact"
+          },
+          "label": {
+            "type": "string",
+            "description": "The name of the type. An archived type keeps its name",
+            "x-iris-untrusted-text": "business_fact"
+          }
+        },
+        "required": [
+          "key",
+          "label"
+        ]
+      },
       "WorkRecordListItemDto": {
         "type": "object",
         "properties": {
@@ -112435,6 +112672,16 @@
               }
             ]
           },
+          "sale_type": {
+            "nullable": true,
+            "description": "The type of the sale, such as New logo or Renewal; null when none is set or when restricted_fields has sale_type. The app does not show a type on a project.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkRecordSaleTypeDto"
+              }
+            ]
+          },
           "status_entered_at": {
             "type": "string",
             "format": "date-time",
@@ -112507,6 +112754,7 @@
           "updated_at",
           "expected_close_date",
           "owner",
+          "sale_type",
           "status_entered_at",
           "can_close",
           "can_edit",
@@ -112795,6 +113043,16 @@
               }
             ]
           },
+          "sale_type": {
+            "nullable": true,
+            "description": "The type of the sale, such as New logo or Renewal; null when none is set or when restricted_fields has sale_type. The app does not show a type on a project.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkRecordSaleTypeDto"
+              }
+            ]
+          },
           "status_entered_at": {
             "type": "string",
             "format": "date-time",
@@ -112862,6 +113120,7 @@
           "updated_at",
           "expected_close_date",
           "owner",
+          "sale_type",
           "status_entered_at",
           "can_close",
           "can_edit",
@@ -112947,6 +113206,12 @@
             "format": "uuid",
             "nullable": true,
             "description": "The staff id of the owner, stored as the value of the work type’s owner field. null clears it. A type with no owner field answers 400 work_type_has_no_owner_field; an id that is not an active staff member answers 400 owner_not_staff."
+          },
+          "sale_type": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200,
+            "description": "The type of the sale: the key of an option of the field sale_type on work records. fields_list with subject work_record lists the options. The built-in keys are new_logo, renewal, upsell and cross_sell, and a type the business added has its own key. null means no type. The app does not show a type on a project. A key that is not an active option answers 400 sale_type_invalid. On a pipeline that sells, a create without the key stores new_logo."
           }
         },
         "required": [
@@ -113047,6 +113312,16 @@
               }
             ]
           },
+          "sale_type": {
+            "nullable": true,
+            "description": "The type of the sale, such as New logo or Renewal; null when none is set or when restricted_fields has sale_type. The app does not show a type on a project.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkRecordSaleTypeDto"
+              }
+            ]
+          },
           "status_entered_at": {
             "type": "string",
             "format": "date-time",
@@ -113114,6 +113389,7 @@
           "updated_at",
           "expected_close_date",
           "owner",
+          "sale_type",
           "status_entered_at",
           "amount_minor",
           "one_time_minor",
@@ -113165,6 +113441,12 @@
             "format": "uuid",
             "nullable": true,
             "description": "The staff id of the owner, stored as the value of the work type’s owner field. null clears it. A type with no owner field answers 400 work_type_has_no_owner_field; an id that is not an active staff member answers 400 owner_not_staff."
+          },
+          "sale_type": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200,
+            "description": "The type of the sale: the key of an option of the field sale_type on work records. fields_list with subject work_record lists the options. The built-in keys are new_logo, renewal, upsell and cross_sell, and a type the business added has its own key. null means no type. The app does not show a type on a project. A key that is not an active option answers 400 sale_type_invalid. An update without the key keeps the type."
           }
         },
         "required": [

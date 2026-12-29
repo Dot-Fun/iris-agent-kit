@@ -130,7 +130,8 @@ Before you load, ask the owner these things and wait for the answers.
 3. Owner names, when `open_owners` is not empty. Each entry is a name in the rows that nobody on the
    team has, with its number of `contacts`. When `look_alike` names a person, ask whether the name
    means that person. Ask who gets the contacts of each other name. A name with no answer loads
-   with no owner.
+   with no owner. `owners_left_out` counts the names past the 500 of `open_owners`. Their contacts
+   load with no owner, so tell the owner when it is above 0.
 
 Tell the owner about the `need_a_look` and `will_skip` rows and their reasons too. A row with no
 email whose phone an earlier row has reads "It repeats row N of the file" and is skipped, although
