@@ -389,9 +389,10 @@ become due again.
 1. Call `payments_get` to read the payment's `currency`, `amount_minor`, `returned_minor` and
    `method`. Without `payment.details`, payments show null for every amount, `reference`, `staff_note`, `dedupe_key` and `void_reason`. A `bank_debit` payment refunds only in full.
 2. Call `payments_request_refund` with `amount_minor`, the payment `currency`, a `reason` and a
-   unique `idempotency_key`. Confirm the amount with the user first. Refunds are machine gated, so
-   an API call always files an approval: it answers 202 with `outcome: requested` and an
-   `approval_request_id`, and the amount is reserved. Tell the user a reviewer must approve it.
+   unique `idempotency_key`. Confirm the amount with the user first. Refunds are machine gated:
+   unless an action rule allows it, the call of an API key or a connected AI app files an approval. It
+   answers 202 with `outcome: requested` and an `approval_request_id`, and the amount is reserved. Tell
+   the user a reviewer must approve it.
 3. Once the request is approved (read it with `approvals_get`), call `payments_request_refund`
    again with the same amount and `reason`, the `approval_request_id` and a new `idempotency_key`. `outcome:
    approved` means the refund may go out. Any other `outcome`, such as `payment_disputed`, is a
