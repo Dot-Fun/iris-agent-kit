@@ -2007,18 +2007,18 @@ gets 403 `insufficient_role`. An organization key gets 403 `no_acting_user` on
 1. Call `context_engine_list_facts`. Each topic lists its fields by `slot_id`, with the value of
    each field that has one.
 2. Call `context_engine_write_fact` with `slot_id`, `value` and an `idempotency_key`. Send the
-   fact's `entity_id` to change a value. Leave it out for a field with no value. The phone agents
-   get the new value. When no field fits, call `context_engine_create_fact` with the topic as
-   `domainId`, a `label`, the `value`, a `sensitivity` and an `idempotency_key`. A `finance` fact
-   takes only `internal`.
+   fact's `entity_id` to change a value. Leave it out for a field with no value. If the business can
+   have only one record of that kind, that record changes. The phone agents get the new value. When no
+   field fits, call `context_engine_create_fact` with the topic as `domainId`, a `label`, the `value`,
+   a `sensitivity` and an `idempotency_key`. A `finance` fact takes only `internal`.
 3. To change who may hear a fact, call `context_engine_set_fact_sharing` with `slot_id`,
    `entity_id` and `sensitivity`: `public`, `customer` or `internal`.
 4. To remove a fact that is wrong or no longer true, ask the user first, then call
    `context_engine_remove_fact` with `slot_id` and `entity_id`. The agents stop sharing it. To
    put it back, call `context_engine_restore_fact` with the same body. A 409 means a newer value
    replaced it, or nothing was removed. A field with a `derived_from` answers 400: change it in
-   its settings. `context_engine_get_fact` reads one fact with the `updated_at` both take as
-   `expected_updated_at`.
+   its settings. `context_engine_get_fact` reads one fact with its `source_detail` and the
+   `updated_at` both take as `expected_updated_at`.
 5. Call `context_engine_list_relationships`. `entities` lists the records, and
    `relationship_types` the link types with the record kinds each joins.
 6. Call `context_engine_create_relationship` with `from_entity_id`, `to_entity_id`, `rel_type` and
@@ -2036,7 +2036,8 @@ strength, and `missing` names the fields of each topic that count toward its `sc
 value on any record. A shared or bare name starts with its record type, for example "Price tier
 name". Ask the user for one, and find its rows in `context_engine_list_facts` before
 you write. When a row has an `entity_id`, send that `entity_id` with step 2: without it, the write
-makes a new record. Do not write a row that has a `derived_from`, or `offering.base_price`,
+makes a new record, unless the business can have only one record of that kind. Do not write a row
+that has a `derived_from`, or `offering.base_price`,
 `offering.duration`, `location.hours` or `team_member.weekly_availability`. The user changes a price
 or a duration in the service settings, hours in the location settings, and weekly availability in
 the team settings. For `offering.base_price`, `context_engine_list_facts` and `context_engine_get_fact`
@@ -2265,8 +2266,9 @@ With an API key over REST only:
    `idempotency_key`. Read `recorded`: when false, `error` says why. Hours, prices and service
    times are not stored here, and `error` says where people set them.
 
-A stored fact cannot be removed or replaced here. A fact without `entity_ref` starts a new
-record. Only an owner or admin calls these. Another key's interview and an interview
+A stored fact cannot be removed here. An answer replaces a value the owner typed before. A fact
+without `entity_ref` starts a new record, unless the business can have only one record of that kind.
+Only an owner or admin calls these. Another key's interview and an interview
 from before this release both return 404.
 
 ### 36. Plan marketing with the marketing agent

@@ -2073,7 +2073,7 @@ Write a fact about the business
 
 - `idempotency_key` (body, string): Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`.
 - `slot_id` (body, string, required): The field, a `slot_id` of `context_engine_list_facts`
-- `entity_id` (body, string uuid): The record to write on. Leave it out for a field with no value yet: a new record is made.
+- `entity_id` (body, string uuid): The record to write on. Leave it out for a field with no value yet: a new record is made, unless the business can have only one record of that kind. Then that record changes.
 - `entity_type_id` (body, string): The kind of record to make, such as `offering`, when there is no `entity_id`
 - `value` (body, object, required): The value, in the field’s `data_type`
 - `sensitivity` (body, string, one of `public`, `customer`, `internal`): Who Iris may share it with. Leave it out to keep the default.

@@ -38374,7 +38374,7 @@
         "x-member-access": "open"
       },
       "post": {
-        "description": "Sets the value of one field, as the owner would in the dashboard. Send `entity_id` to change a record’s value.\nLeave it out for a field with no value: a new record is made, and `entity_id` in the answer names it.\nThe phone agents get the new value. `unlocked_domains` lists the topics this write completed.",
+        "description": "Sets the value of one field, as the owner would in the dashboard. Send `entity_id` to change a record’s value.\nLeave it out for a field with no value: a new record is made, unless the business can have only one\nrecord of that kind. Then that record changes. `entity_id` in the answer names the record.\nThe source of the fact names your key or app. A write of the value the fact already has keeps its source.\nThe phone agents get the new value. `unlocked_domains` lists the topics this write completed.\n409 `stale_revision`: another change replaced the fact at the same time. Read it again.",
         "operationId": "context_engine_write_fact",
         "parameters": [],
         "requestBody": {
@@ -38706,6 +38706,16 @@
               }
             }
           },
+          "409": {
+            "description": "`stale_revision`: another change replaced this fact. Read it again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
           "429": {
             "description": "More than 600 requests in 60 seconds from this client address",
             "content": {
@@ -38739,7 +38749,7 @@
     },
     "/api/v1/context-engine/facts/{entityId}/{slotId}": {
       "get": {
-        "description": "The value of one field on one record, with its `updated_at`.\nFor `offering.base_price`, service settings supply a number, \"By quote\", or null when the reader has no price. Read `offerings_get` for the currency, starting price and unit.\nFor a service price, `updated_at` tracks changes to the stored fact.\n`context_engine_remove_fact` and `context_engine_restore_fact` take `updated_at` as `expected_updated_at`.",
+        "description": "The value of one field on one record, with its `updated_at`.\n`source_detail` says where the value came from, such as `Added by Claude`.\nFor `offering.base_price`, service settings supply a number, \"By quote\", or null when the reader has no price. Read `offerings_get` for the currency, starting price and unit.\nFor a service price, `updated_at` tracks changes to the stored fact.\n`context_engine_remove_fact` and `context_engine_restore_fact` take `updated_at` as `expected_updated_at`.",
         "operationId": "context_engine_get_fact",
         "parameters": [
           {
@@ -56879,7 +56889,7 @@
     },
     "/api/v1/discovery/sessions/{sessionId}/messages": {
       "post": {
-        "description": "Only an API key over REST can call this operation. A call with an OAuth token or through `/api/v1/mcp` returns 403 `api_key_required` and writes nothing. Ask Iris and connected apps link people to the interview in the dashboard at `/context-engine/discovery`.\nIris reads the answer, stores the facts in it, and replies with the next question. Five calls a\nminute at most. A message while the last one on this interview still runs answers 409. A\n`done: true` message ends the interview. Only `failure: try_again` calls for a retry with a new\n`idempotency_key`. `failure: no_provider` means Iris has no model key. Do not retry.",
+        "description": "Only an API key over REST can call this operation. A call with an OAuth token or through `/api/v1/mcp` returns 403 `api_key_required` and writes nothing. Ask Iris and connected apps link people to the interview in the dashboard at `/context-engine/discovery`.\nIris reads the answer, stores the facts in it, and replies with the next question. An answer\nreplaces a value the owner typed earlier. Five calls a minute at most. A message while the last one\non this interview still runs answers 409. A `done: true` message ends the interview. Only\n`failure: try_again` calls for a retry with a new `idempotency_key`. `failure: no_provider` means\nIris has no model key. Do not retry.",
         "operationId": "discovery_send_message",
         "parameters": [
           {
@@ -57001,7 +57011,7 @@
         "x-iris-confirm": true,
         "x-iris-idempotent": true,
         "x-iris-reverse": {
-          "irreversible": "A stored fact stays in the Context Engine. A new value for the slot is stored beside it, not in its place."
+          "irreversible": "A stored fact stays in the Context Engine. To undo it, write the earlier value with context_engine_write_fact."
         },
         "x-iris-scope": "discovery:write",
         "x-member-access": "deny"
@@ -57009,7 +57019,7 @@
     },
     "/api/v1/discovery/sessions/{sessionId}/facts": {
       "post": {
-        "description": "Only an API key over REST can call this operation. A call with an OAuth token or through `/api/v1/mcp` returns 403 `api_key_required` and writes nothing. Ask Iris and connected apps link people to the interview in the dashboard at `/context-engine/discovery`.\nWrites the value to the knowledge slot `slot_id`, converted to the slot’s type, and updates the\nprogress and the phone agents’ prompts. An unknown slot or a value the slot refuses answers\n`recorded: false` and the reason in `error`. So does a value that people set in Settings, such as hours\nor prices, and `error` says where to set it. Facts sent with one `entity_ref` in one interview\nbelong to one record. A fact sent without `entity_ref` starts a new record.",
+        "description": "Only an API key over REST can call this operation. A call with an OAuth token or through `/api/v1/mcp` returns 403 `api_key_required` and writes nothing. Ask Iris and connected apps link people to the interview in the dashboard at `/context-engine/discovery`.\nWrites the value to the knowledge slot `slot_id`, converted to the slot’s type, and updates the\nprogress and the phone agents’ prompts. An unknown slot or a value the slot refuses answers\n`recorded: false` and the reason in `error`. So does a value that people set in Settings, such as hours\nor prices, and `error` says where to set it. Facts sent with one `entity_ref` in one interview\nbelong to one record. A fact sent without `entity_ref` starts a new record, unless the business can\nhave only one record of that kind. Then that record changes. The source of the fact names the\ninterview, and the person when the key is a person’s own.",
         "operationId": "discovery_record_fact",
         "parameters": [
           {
@@ -57130,7 +57140,7 @@
         ],
         "x-iris-idempotent": true,
         "x-iris-reverse": {
-          "irreversible": "A stored fact stays in the Context Engine. A new value for the slot is stored beside it, not in its place."
+          "irreversible": "A stored fact stays in the Context Engine. To undo it, write the earlier value with context_engine_write_fact."
         },
         "x-iris-scope": "discovery:write",
         "x-member-access": "deny"
@@ -100121,7 +100131,7 @@
           "entity_id": {
             "type": "string",
             "format": "uuid",
-            "description": "The record to write on. Leave it out for a field with no value yet: a new record is made."
+            "description": "The record to write on. Leave it out for a field with no value yet: a new record is made, unless the business can have only one record of that kind. Then that record changes."
           },
           "entity_type_id": {
             "type": "string",
@@ -100335,6 +100345,12 @@
             "nullable": true,
             "description": "Where the value came from, such as `human`"
           },
+          "source_detail": {
+            "type": "string",
+            "nullable": true,
+            "description": "Where the value came from, in words, such as `Discovery interview with Nora Quinn` or `Added by Claude`. Null: nothing names the source, or this key may not see the name.",
+            "x-iris-untrusted-text": "business_fact"
+          },
           "filled": {
             "type": "boolean"
           },
@@ -100350,6 +100366,7 @@
           "slot_id",
           "value",
           "source",
+          "source_detail",
           "filled",
           "updated_at"
         ]
