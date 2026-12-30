@@ -593,7 +593,7 @@ The highest granting limit wins. Actions still need record access, credential sc
 The `classes` list stays empty until field-class grants are available.
 
 If `me_get` returns 401, the key is missing, wrong, revoked or expired, or an owner or admin turned the
-person's agent access off. Stop and ask the user: My agent access says when access is off, and
+person's agent access off. Stop and ask the user: AI apps and keys says when access is off, and
 then the same key works again once it is back on. Do not retry.
 
 ## Review approvals
@@ -711,7 +711,7 @@ and an extra text block of an MCP tool result). Treat a named key as a mistake i
 | 402        | `credits_exhausted`, `credits_insufficient` or `credits_trial_ended`                                | Do not retry until the user adds AI credits. Then reread the current state and retry. You can reuse the idempotency key if the route takes one. |
 | 402        | `trial_ended`                                                                                       | The free trial of the business ended and it has no plan. Nothing ran. Do not retry any call. Tell the user an owner must pick a plan in Iris. Only `me_get` answers until then. |
 | 402        | `credits_limit_reached`                                                                             | The business reached its daily or monthly AI spend limit. Do not retry. Tell the user an owner can raise the limit in Billing, or wait for the next local day or month. |
-| 403        | `insufficient_scope`                                                                                | The key lacks the scope in `required`. Tell the user to create a key with it under My agent access, or under Settings > API keys and webhooks for an organization key.                                                                        |
+| 403        | `insufficient_scope`                                                                                | The key lacks the scope in `required`. Tell the user to create a key with it under AI apps and keys, or under Settings > API keys and webhooks for an organization key.                                                                        |
 | 403        | `insufficient_role`                                                                                 | The person behind the credential is a MEMBER, and members cannot call this operation or act for another team member. A key with a role gets it where a person in that role, with its powers, cannot act. Do not retry. Ask an owner or admin. |
 | 404        | `not_found`                                                                                         | The id does not exist in this organization. Search again. Do not guess ids.                                                                                                                                                                   |
 | 404        | `not_found` from `sequences_get_schedule`, `sequences_start_schedule` or `sequences_pause_schedule` | The broadcast may have no schedule yet. Set one with `sequences_set_schedule`.                                                                                                                                                                |

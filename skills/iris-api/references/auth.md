@@ -3,7 +3,7 @@
 ## Get a key
 
 1. Sign in to the Iris dashboard at https://iris.dotfun.co.
-2. Open Settings > AI apps and keys. The page that opens has the title My agent access.
+2. Open Settings > AI apps and keys.
 3. Create a key. Pick only the scopes the agent needs.
 4. Copy the key. Iris shows it once and stores only a hash.
 5. Put it in the `IRIS_API_KEY` environment variable of the agent.
@@ -14,7 +14,7 @@ A key looks like `iris_sk_` followed by 32 characters and belongs to one organiz
 two kinds:
 
 - A **personal key** acts for the member who created it, with that member's role and locations
-  now. Any active member creates one under My agent access, and there is no limit on how many.
+  now. Any active member creates one under AI apps and keys, and there is no limit on how many.
   An owner or admin sees every personal key under Settings > API keys and webhooks and can revoke it
   there.
 - An **organization key** acts on the whole organization. Only an owner or admin creates one,
@@ -40,7 +40,7 @@ it. If the agent gets 401 after a team change, ask the user for a new key.
 
 An owner or admin can also turn agent access off, for one person or for everyone in a role. An
 owner's access is always on. While it is off, that person's personal keys and OAuth tokens get
-401, and My agent access says so. Nothing is revoked: the same key works again once an owner or
+401, and AI apps and keys says so. Nothing is revoked: the same key works again once an owner or
 admin turns access back on. Do not create a new key in that case. Organization keys are not
 affected.
 
@@ -64,7 +64,7 @@ parameter, no cookie, no body field.
   Every call but `me_get` gets it, reads too. Nothing ran. Do not retry. Tell the user an owner must
   pick a plan in Iris. The same key works again once the business has a plan.
 - **403** `insufficient_scope`: the key is live but lacks the scope named in `required`. The
-  user creates a new key with the scope under My agent access, or under Settings > API keys and webhooks.
+  user creates a new key with the scope under AI apps and keys, or under Settings > API keys and webhooks.
 - **403** `insufficient_role`: the person behind the credential is a MEMBER, and members cannot
   call this operation or act for another team member. A key with a role gets it on the operations
   a person in that role, with the key's powers, cannot call. A new scope does not help. An owner or
@@ -217,7 +217,7 @@ with OAuth instead:
 3. The client holds the tokens and refreshes them itself. Nothing goes in an environment
    variable.
 
-Each person sees the clients they connected under My agent access, and an owner or admin sees
+Each person sees the clients they connected under AI apps and keys, and an owner or admin sees
 every connected client under Settings > API keys and webhooks, with who granted it. Revoke in either place
 ends its access at once. Each person who approves a client gets their own connection. It keeps
 working after a demotion, with the new role's access, and stops when that person is deactivated
