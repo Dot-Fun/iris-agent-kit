@@ -8857,7 +8857,7 @@
     },
     "/api/v1/appointments/conflicted": {
       "get": {
-        "description": "The dashboard’s Needs attention list for one location: future appointments whose team member is\nbusy in Google Calendar, on time off, no longer eligible, or whose location is closed then. Each\ncause has a `key`. Move or reassign the appointment, or keep it as it is with\n`appointments_keep_conflicted`. Only an OWNER, an ADMIN or a MANAGER with the staff power.",
+        "description": "The dashboard’s Needs attention list for one location: future appointments whose team member is\nbusy in Google Calendar, on time off, no longer eligible, or whose location is closed then,\nand completed appointments without their actual minutes. A series can have one item for each date\nwith a cause, all with the same `appointment_id`. A Google\nCalendar event that covers several dates of a series is listed once, on the first of them. Each\ncause has a `key`. Move or reassign the appointment, or keep it as it is with\n`appointments_keep_conflicted`. Only an OWNER, an ADMIN or a MANAGER with the staff power.",
         "operationId": "appointments_list_conflicted",
         "parameters": [
           {

@@ -3093,7 +3093,9 @@ These follow the same rules. Their parameters are in `references/endpoints.md`.
   `cancelled`: cancel with `appointments_cancel`. One
   occurrence of a repeating appointment answers 409 with the `series_id` to change instead.
   `appointments_list_conflicted` lists, for one `location_id`, the appointments whose team member
-  can no longer do them, with each cause's `key`. To keep one as it is, ask the user, then call
+  can no longer do them, with each cause's `key`. A series can have one item for each date with
+  a cause, all with the same `appointment_id`. A Google Calendar event that covers several dates is
+  listed once, on the first of them. To keep one as it is, ask the user, then call
   `appointments_keep_conflicted` with the `cause_keys`. An owner, an admin, or a manager with the
   staff power does this.
   Cancel, update, reschedule, transition and record minutes answer 409 `recurring_series_not_supported` for a row
