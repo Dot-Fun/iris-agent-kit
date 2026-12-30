@@ -2117,6 +2117,7 @@ List email, SMS and web chat conversations
 - `limit` (query, integer)
 - `channel` (query, string, one of `email`, `sms`, `chat`): Only this channel. Every channel when left out. A search (`q`) leaves chat out.
 - `q` (query, string): Free text search
+- `account_owner` (query, string): Only conversations with people who are now on a live account that this staff member owns. `me` is the caller’s own staff person; a caller with none gets no conversations. Needs `groups:read`.
 
 ### conversations_reply
 
@@ -2541,7 +2542,7 @@ Cancel a customer subscription at period end, or at once when the business allow
 
 `POST /api/v1/customer-subscriptions/{id}/change`. Scope: `customer_subscriptions:write`. Member: `action`. Action (`x-iris-action`): `subscriptions.change`. Confirm: required. Changes: `customer_subscriptions`, `invoices`, `allowances`.
 
-Next-period changes need subscriptions.change. On an Iris subscription, they replace same-kind schedules. A new next-period change on a Stripe subscription replaces any pending one. Immediate or dated changes withdraw overlapping schedules, return withdrawn_change_ids and need subscriptions.change_now. On a Stripe-issued subscription, a next_period change stays scheduled. Iris shows the old plan and seats until Stripe switches the phase at the period end. A Stripe next_period request at or after the Iris boundary returns 400 subscription_change_date_invalid until Iris records the renewal. Omitted timing also uses next_period, without proration or an extra invoice. Immediate changes prorate the paid item and release the pending schedule. Stripe on_date stays refused (R6). Charges can remain draft, extra units wait for payment and credits stay unapplied. Machine gated: a key or OAuth token gets 403 needs_approval without execution, unless a matching enabled api_key or oauth_grant rule allows subscriptions.change_now. Scope, role, record access, amount limits and second-person controls still apply
+Next-period changes need subscriptions.change. On an Iris subscription, they replace same-kind schedules. A new next-period change on a Stripe subscription replaces any pending one. Immediate or dated changes withdraw overlapping schedules, return withdrawn_change_ids and need subscriptions.change_now. On a Stripe-issued subscription, a next_period change stays scheduled. Iris shows the old plan and seats until Stripe switches the phase at the period end. A Stripe next_period request at or after the Iris boundary returns 400 subscription_change_date_invalid until Iris records the renewal. Omitted timing also uses next_period, without proration or an extra invoice. Immediate changes prorate the paid item and release the pending schedule. Stripe on_date stays refused (R6). Charges can remain draft, extra units wait for payment and credits stay unapplied. Machine gated: a key or OAuth token gets 403 needs_approval without execution, unless a matching enabled api_key or oauth_grant rule allows subscriptions.change_now. Scope, role, record access, and amount limits still apply
 
 - `id` (path, string uuid, required)
 - `kind` (body, string, required, one of `plan`, `quantity`)

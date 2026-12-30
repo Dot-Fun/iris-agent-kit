@@ -469,7 +469,7 @@ To preview or change an active subscription:
    `customer_subscriptions_change` needs `subscriptions.change` for next period or `subscriptions.change_now`
    for immediate and dated changes. A key or OAuth token receives 403 `needs_approval` without execution,
    unless a matching enabled `api_key` or `oauth_grant` rule allows `subscriptions.change_now`.
-   Scope, role, record access, amount limits and second-person controls still apply.
+   Scope, role, record access and amount limits still apply.
    The server authorizes the absolute preview adjustment in the subscription currency. Preview errors retain their status.
    A changed adjustment answers 409 `subscription_change_stale` without a write. Read and preview again before retrying.
    On an Iris subscription, a next-period plan or quantity change replaces only its same-kind schedule and returns
@@ -491,7 +491,7 @@ To pause and resume:
    Both are machine gated and return 403 `needs_approval` for a key. The resume undo target accepts
    optional `expected_updated_at` from the subscription read. A stale value answers 409 `stale_revision`.
 
-Immediate upgrades through `customer_subscriptions_change` and immediate `customer_subscriptions_resume` draft invoices under the caller, answering 403 `action_not_held` or `second_person` instead of 500.
+Immediate upgrades through `customer_subscriptions_change` and immediate `customer_subscriptions_resume` draft invoices under the caller, answering 403 `action_not_held` instead of 500.
 
 A refused pause can return 409 `pause_not_allowed`, `subscription_change_pause_conflict`, or
 `issuer_conflict`. Invalid change fields, tax rates, allowance owner scope, or dates return 400
@@ -526,7 +526,7 @@ A part-paid or credited issued first invoice leaves the subscription pending and
 While a saved-card charge of that invoice runs, the cancel answers 409 `saved_card_charge_running`. Try again later.
 
 `customer_subscriptions_create` answers 400 with the documents module's invoice-issue codes.
-An Iris-issued create drafts period 1's invoice under the caller: missing `invoices.draft_write` answers 403 `action_not_held`, while second-person control on that action answers 403 `second_person`.
+An Iris-issued create drafts period 1's invoice under the caller: missing `invoices.draft_write` answers 403 `action_not_held`.
 Either refusal creates nothing.
 
 Use `customer_subscriptions_list` for `issuer`, state, plan, quantity and `next_boundary_at`; filter by
@@ -760,7 +760,7 @@ A key carries scopes, one read and one write per noun:
 | `sequences:write` | create, change, activate, pause, resume, duplicate, revert, lock and unlock sequences, enroll and cancel, run a Workflow now and make its webhook secret, and set, start and pause a broadcast's schedule, skip its next send or undo the skip, and stop, resume or cancel one run, archive and restore a broadcast, and create and change send windows and the UTM tag defaults |
 | `appointments:read` | read appointments, calendars, locations, booking options, open slots and territories, and list the appointments that need attention |
 | `appointments:write` | book, change, reschedule and cancel appointments, change their place, all-day flag, status and time zone, and keep a conflicted appointment |
-| `conversations:read` | read conversations and their messages, and count open conversations waiting for a reply (`conversations_count_needs_reply`) |
+| `conversations:read` | read conversations and their messages, and count open conversations waiting for a reply (`conversations_count_needs_reply`); the `account_owner` filter also needs `groups:read` |
 | `conversations:write` | send an SMS, reply in a conversation, and hold or resume its AI (a staff member: only for their own clients, while their SMS setting is on) |
 | `calls:read` | read calls and transcripts |
 | `calls:write` | delete calls and their recordings (an owner or admin only) |
@@ -2340,7 +2340,7 @@ Use `contacts_list_facts` for a contact or `groups_list_facts` for an account. S
 suggestions. Pass `fact_id` to read a single fact. Keep a suggestion with `contacts_keep_fact`
 or `groups_keep_fact`.
 
-A write requires SQL to allow `contact.edit` on the contact or `group.edit` on the account. Without the action the write returns 403 `action_not_held`. A second-person requirement returns 403 `second_person`. Neither route files or executes an approval. Add a kept fact with `contacts_write_fact` or `groups_write_fact`. Include
+A write requires SQL to allow `contact.edit` on the contact or `group.edit` on the account. Without the action the write returns 403 `action_not_held`. Neither route files or executes an approval. Add a kept fact with `contacts_write_fact` or `groups_write_fact`. Include
 an `idempotency_key` when the caller may retry. Edit its text with `contacts_update_fact` or
 `groups_update_fact`, sending the fact's `updated_at` as `expected_updated_at`.
 After confirmation, permanently remove a fact with `contacts_remove_fact` or `groups_remove_fact`.
@@ -3112,7 +3112,7 @@ These follow the same rules. Their parameters are in `references/endpoints.md`.
   Call `appointments_get` with the stable source event id to obtain the current `recurrence_series_id` before editing.
   Do not retry a write against an unread replacement.
   A stale `recurrence_series_id` in a replacement body returns `409 series_edit_requires_replace`.
-- Conversations: `conversations_list` (items include `needs_reply`), `conversations_count_needs_reply`, `conversations_get` (with messages),
+- Conversations: `conversations_list` (items include `needs_reply`; `account_owner` keeps the accounts one staff member owns, and needs `groups:read`), `conversations_count_needs_reply`, `conversations_get` (with messages),
   `conversations_reply`, `conversations_hold`, `conversations_resume`, `conversations_send_sms`.
   The channels are `email`, `sms` and `chat` (web chat). A search (`q`) skips chat.
   `conversations_reply` answers on the conversation's own channel: read the conversation first.
@@ -3570,7 +3570,7 @@ If the request is rejected or expires, nothing closes. The agent may ask again.
    behind the credential. It is null for an organization key, which has no person, and write answers for such a key
    leave it out. A machine close still needs the `work_record.close` action rule or files an approval (recipe 60a).
    `can_edit` is true when `work_records_update` would accept the credential now: the person reaches the record for
-   writes, holds `work_record.edit`, no second-person approval applies, and the credential holds `work_records:write`.
+   writes, holds `work_record.edit`, and the credential holds `work_records:write`.
    It is false on a record a member reads but cannot write. Show edit controls only when it is true.
 5. Call `work_records_create` or `work_records_update` with `expected_close_date` and `owner_id` (a staff id).
    Use `YYYY-MM-DD` for the close date. A year outside 2000 to 2100 inclusive returns 400.

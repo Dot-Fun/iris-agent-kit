@@ -15123,7 +15123,7 @@
     },
     "/api/v1/conversations": {
       "get": {
-        "description": "Newest activity first. Pages by cursor: pass `next_cursor` back as `cursor` until it is null.\nA page can hold fewer than `limit` items and still have a next page.\nA Discovery interview is not a conversation and is left out.\nEvery channel when `channel` is left out. A search (`q`) matches email and SMS only, so it leaves chat out.\nA MEMBER at the own-records level gets only the conversations of the clients of their own appointments.",
+        "description": "Newest activity first. Pages by cursor: pass `next_cursor` back as `cursor` until it is null.\nA page can hold fewer than `limit` items and still have a next page.\nA Discovery interview is not a conversation and is left out.\nEvery channel when `channel` is left out. A search (`q`) matches email and SMS only, so it leaves chat out.\n`account_owner` keeps only conversations with people who are now on a live account (`contact_group`) that this staff member owns, on every page. Send a staff id, or `me` for the caller’s own staff person. It also needs `groups:read` and a view of the account owner field, and it never widens what the credential reads.\nA MEMBER at the own-records level gets only the conversations of the clients of their own appointments.",
         "operationId": "conversations_list",
         "parameters": [
           {
@@ -15169,6 +15169,16 @@
               "maxLength": 200,
               "type": "string"
             }
+          },
+          {
+            "name": "account_owner",
+            "required": false,
+            "in": "query",
+            "description": "Only conversations with people who are now on a live account that this staff member owns. `me` is the caller’s own staff person; a caller with none gets no conversations. Needs `groups:read`.",
+            "schema": {
+              "pattern": "^(me|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -15203,7 +15213,7 @@
             }
           },
           "403": {
-            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `conversations:read` scope; `required` names it",
+            "description": "The credential lacks `conversations:read`. With `account_owner`: it lacks `groups:read` (`insufficient_scope`), or it cannot view the account owner field.\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `conversations:read` scope; `required` names it",
             "content": {
               "application/json": {
                 "schema": {
@@ -76147,7 +76157,7 @@
             }
           },
           "403": {
-            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `customer_subscriptions:write` scope; `required` names it\n\nAn Iris-issued sale drafts an invoice under the caller. Missing `invoices.draft_write` returns `action_not_held`. A second-person control on it returns `second_person`. Nothing is created or changed.",
+            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `customer_subscriptions:write` scope; `required` names it\n\nAn Iris-issued sale drafts an invoice under the caller. Missing `invoices.draft_write` returns `action_not_held`. Nothing is created or changed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -76640,7 +76650,7 @@
             }
           },
           "403": {
-            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `customer_subscriptions:write` scope; `required` names it\n\nAn immediate upgrade drafts an invoice under the caller. Missing `invoices.draft_write` returns `action_not_held`. A second-person control on it returns `second_person`. Nothing is created or changed.",
+            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `customer_subscriptions:write` scope; `required` names it\n\nAn immediate upgrade drafts an invoice under the caller. Missing `invoices.draft_write` returns `action_not_held`. Nothing is created or changed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -76695,7 +76705,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Next-period changes need subscriptions.change. On an Iris subscription, they replace same-kind schedules. A new next-period change on a Stripe subscription replaces any pending one. Immediate or dated changes withdraw overlapping schedules, return withdrawn_change_ids and need subscriptions.change_now. On a Stripe-issued subscription, a next_period change stays scheduled. Iris shows the old plan and seats until Stripe switches the phase at the period end. A Stripe next_period request at or after the Iris boundary returns 400 subscription_change_date_invalid until Iris records the renewal. Omitted timing also uses next_period, without proration or an extra invoice. Immediate changes prorate the paid item and release the pending schedule. Stripe on_date stays refused (R6). Charges can remain draft, extra units wait for payment and credits stay unapplied. Machine gated: a key or OAuth token gets 403 needs_approval without execution, unless a matching enabled api_key or oauth_grant rule allows subscriptions.change_now. Scope, role, record access, amount limits and second-person controls still apply",
+        "summary": "Next-period changes need subscriptions.change. On an Iris subscription, they replace same-kind schedules. A new next-period change on a Stripe subscription replaces any pending one. Immediate or dated changes withdraw overlapping schedules, return withdrawn_change_ids and need subscriptions.change_now. On a Stripe-issued subscription, a next_period change stays scheduled. Iris shows the old plan and seats until Stripe switches the phase at the period end. A Stripe next_period request at or after the Iris boundary returns 400 subscription_change_date_invalid until Iris records the renewal. Omitted timing also uses next_period, without proration or an extra invoice. Immediate changes prorate the paid item and release the pending schedule. Stripe on_date stays refused (R6). Charges can remain draft, extra units wait for payment and credits stay unapplied. Machine gated: a key or OAuth token gets 403 needs_approval without execution, unless a matching enabled api_key or oauth_grant rule allows subscriptions.change_now. Scope, role, record access, and amount limits still apply",
         "tags": [
           "Customer subscriptions",
           "Public API"
@@ -76944,7 +76954,7 @@
             }
           },
           "403": {
-            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `customer_subscriptions:write` scope; `required` names it\n\nAn immediate resume drafts an invoice under the caller. Missing `invoices.draft_write` returns `action_not_held`. A second-person control on it returns `second_person`. Nothing is created or changed.",
+            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `customer_subscriptions:write` scope; `required` names it\n\nAn immediate resume drafts an invoice under the caller. Missing `invoices.draft_write` returns `action_not_held`. Nothing is created or changed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -112704,7 +112714,7 @@
           },
           "can_edit": {
             "type": "boolean",
-            "description": "Whether the edit of this record (work_records_update) would accept the reader now: they reach the record for writes (location and own-records reach), hold the work_record.edit action, no second-person approval applies to every edit, and on /api/v1 the credential holds work_records:write. false otherwise, for example on a record a member reads but cannot write. An archived record keeps it, because an edit of an archived record is accepted. The edit can still refuse a field the reader may not set, such as a location or contact out of their reach."
+            "description": "Whether the edit of this record (work_records_update) would accept the reader now: they reach the record for writes (location and own-records reach), hold the work_record.edit action, and on /api/v1 the credential holds work_records:write. false otherwise, for example on a record a member reads but cannot write. An archived record keeps it, because an edit of an archived record is accepted. The edit can still refuse a field the reader may not set, such as a location or contact out of their reach."
           },
           "amount_minor": {
             "type": "number",
@@ -113075,7 +113085,7 @@
           },
           "can_edit": {
             "type": "boolean",
-            "description": "Whether the edit of this record (work_records_update) would accept the reader now: they reach the record for writes (location and own-records reach), hold the work_record.edit action, no second-person approval applies to every edit, and on /api/v1 the credential holds work_records:write. false otherwise, for example on a record a member reads but cannot write. An archived record keeps it, because an edit of an archived record is accepted. The edit can still refuse a field the reader may not set, such as a location or contact out of their reach."
+            "description": "Whether the edit of this record (work_records_update) would accept the reader now: they reach the record for writes (location and own-records reach), hold the work_record.edit action, and on /api/v1 the credential holds work_records:write. false otherwise, for example on a record a member reads but cannot write. An archived record keeps it, because an edit of an archived record is accepted. The edit can still refuse a field the reader may not set, such as a location or contact out of their reach."
           },
           "amount_minor": {
             "type": "number",
@@ -113377,7 +113387,7 @@
           },
           "can_edit": {
             "type": "boolean",
-            "description": "Whether the edit of this record (work_records_update) would accept the reader now: they reach the record for writes (location and own-records reach), hold the work_record.edit action, no second-person approval applies to every edit, and on /api/v1 the credential holds work_records:write. false otherwise, for example on a record a member reads but cannot write. An archived record keeps it, because an edit of an archived record is accepted. The edit can still refuse a field the reader may not set, such as a location or contact out of their reach. Left out with can_close, for an organization key with no person."
+            "description": "Whether the edit of this record (work_records_update) would accept the reader now: they reach the record for writes (location and own-records reach), hold the work_record.edit action, and on /api/v1 the credential holds work_records:write. false otherwise, for example on a record a member reads but cannot write. An archived record keeps it, because an edit of an archived record is accepted. The edit can still refuse a field the reader may not set, such as a location or contact out of their reach. Left out with can_close, for an organization key with no person."
           }
         },
         "required": [
