@@ -142,7 +142,7 @@ Call `me_get` to see the organization, the key's scopes and the full scope catal
 | `crm_imports:read` | Read CRM import jobs, review items and the merge policy |
 | `crm_imports:write` | Start, pause, resume and retry CRM imports, resolve review items and set the merge policy |
 | `discovery:read` | Read how much of the business the discovery interview knows |
-| `discovery:write` | Run the discovery interview and store its facts |
+| `discovery:write` | Run the interview with an API key over REST only. Apps and MCP clients link to `/context-engine/discovery` |
 | `marketing_agent:read` | Read your own marketing agent sessions |
 | `marketing_agent:write` | Start, answer, approve and cancel your own marketing agent sessions |
 | `email_settings:read` | Read the email sending settings, without the stored credential |

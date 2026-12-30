@@ -56617,7 +56617,7 @@
     },
     "/api/v1/discovery/sessions": {
       "post": {
-        "description": "Opens a text interview and answers its first question. On the first interview, it also fills the\nContext Engine from the website scrape. Answer with `discovery_send_message`, or store a fact the\nowner gave with `discovery_record_fact`.",
+        "description": "Only an API key over REST can call this operation. A call with an OAuth token or through `/api/v1/mcp` returns 403 `api_key_required` and writes nothing. Ask Iris and connected apps link people to the interview in the dashboard at `/context-engine/discovery`.\nOpens a new interview for this key. Other keys get 404. The first interview fills the\nContext Engine from the website scrape. Answer with `discovery_send_message`, or store a fact the\nowner gave with `discovery_record_fact`.",
         "operationId": "discovery_start",
         "parameters": [],
         "requestBody": {
@@ -56662,7 +56662,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `discovery:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "`api_key_required`: the caller used OAuth or MCP. `insufficient_scope`: the key lacks `discovery:write`. `insufficient_role`: a member or manager cannot run the interview.",
             "content": {
               "application/json": {
                 "schema": {
@@ -56726,7 +56726,7 @@
     },
     "/api/v1/discovery/sessions/{sessionId}/messages": {
       "post": {
-        "description": "Iris reads the answer, stores the facts in it, and replies with the next question. Five calls a\nminute at most. A message while the last one on this interview still runs answers 409. A\n`done: true` message ends the interview.",
+        "description": "Only an API key over REST can call this operation. A call with an OAuth token or through `/api/v1/mcp` returns 403 `api_key_required` and writes nothing. Ask Iris and connected apps link people to the interview in the dashboard at `/context-engine/discovery`.\nIris reads the answer, stores the facts in it, and replies with the next question. Five calls a\nminute at most. A message while the last one on this interview still runs answers 409. A\n`done: true` message ends the interview. Only `failure: try_again` calls for a retry with a new\n`idempotency_key`. `failure: no_provider` means Iris has no model key. Do not retry.",
         "operationId": "discovery_send_message",
         "parameters": [
           {
@@ -56781,7 +56781,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `discovery:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "`api_key_required`: the caller used OAuth or MCP. `insufficient_scope`: the key lacks `discovery:write`. `insufficient_role`: a member or manager cannot run the interview.",
             "content": {
               "application/json": {
                 "schema": {
@@ -56856,7 +56856,7 @@
     },
     "/api/v1/discovery/sessions/{sessionId}/facts": {
       "post": {
-        "description": "Writes the value to the knowledge slot `slot_id`, converted to the slot’s type, and updates the\nprogress and the phone agents’ prompts. An unknown slot or a value the slot refuses answers\n`recorded: false` and the reason in `error`. Facts sent with one `entity_ref` in one interview\nbelong to one record. A fact sent without `entity_ref` starts a new record.",
+        "description": "Only an API key over REST can call this operation. A call with an OAuth token or through `/api/v1/mcp` returns 403 `api_key_required` and writes nothing. Ask Iris and connected apps link people to the interview in the dashboard at `/context-engine/discovery`.\nWrites the value to the knowledge slot `slot_id`, converted to the slot’s type, and updates the\nprogress and the phone agents’ prompts. An unknown slot or a value the slot refuses answers\n`recorded: false` and the reason in `error`. So does a value that people set in Settings, such as hours\nor prices, and `error` says where to set it. Facts sent with one `entity_ref` in one interview\nbelong to one record. A fact sent without `entity_ref` starts a new record.",
         "operationId": "discovery_record_fact",
         "parameters": [
           {
@@ -56911,7 +56911,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `discovery:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation",
+            "description": "`api_key_required`: the caller used OAuth or MCP. `insufficient_scope`: the key lacks `discovery:write`. `insufficient_role`: a member or manager cannot run the interview.",
             "content": {
               "application/json": {
                 "schema": {
@@ -56985,7 +56985,7 @@
     },
     "/api/v1/discovery/progress": {
       "get": {
-        "description": "Counts the filled and missing knowledge slots, with the business profile strength from 0 to 100.",
+        "description": "Counts the filled knowledge slots and the required ones that the interview can still fill, with the business profile strength from 0 to 100.",
         "operationId": "discovery_get_progress",
         "parameters": [],
         "responses": {
@@ -108517,7 +108517,7 @@
           },
           "required_remaining": {
             "type": "number",
-            "description": "Required slots still empty"
+            "description": "Required slots that the interview can still fill"
           },
           "domain_count": {
             "type": "number",
@@ -108666,6 +108666,15 @@
             "items": {
               "$ref": "#/components/schemas/DiscoveryUnlockedDomainDto"
             }
+          },
+          "failure": {
+            "type": "string",
+            "enum": [
+              "try_again",
+              "no_provider"
+            ],
+            "nullable": true,
+            "description": "Null on success. For try_again, the model failed. Send the message again with a new idempotency key. For no_provider, Iris has no model key. Do not retry."
           }
         },
         "required": [
@@ -108674,7 +108683,8 @@
           "complete",
           "recorded_facts",
           "progress",
-          "unlocked_domains"
+          "unlocked_domains",
+          "failure"
         ]
       },
       "DiscoveryRecordFactDto": {

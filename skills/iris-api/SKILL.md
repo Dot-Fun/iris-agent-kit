@@ -810,7 +810,7 @@ A key carries scopes, one read and one write per noun:
 | `crm_imports:read` | read the CRM import jobs, the records waiting for a review decision, the import merge policy, and a sent contact list with its rows |
 | `crm_imports:write` | start, dry run, load, pause, resume and retry a CRM import, resolve its review items, set its merge policy, and send, answer, load, stop, retry and discard a contact list |
 | `discovery:read` | read how much of the business the discovery interview knows |
-| `discovery:write` | run the discovery interview and store a fact about the business |
+| `discovery:write` | run the interview with an API key over REST only. Apps and MCP clients link to `/context-engine/discovery` |
 | `marketing_agent:read` | read your own marketing agent sessions, with their questions, plans and results |
 | `marketing_agent:write` | start a marketing agent session, answer its questions, approve its plan and cancel it |
 | `email_settings:read` | read the email sending settings, without the stored credential |
@@ -2230,18 +2230,28 @@ organization key gets 403 `no_acting_user` on every write of a list.
 
 ### 35. Run the discovery interview
 
+An app with an OAuth token or an MCP client can read `discovery_get_progress`. Give the person
+the link to `/context-engine/discovery` for the interview. The three writes return 403
+`api_key_required` and write nothing, even when the MCP client uses an API key.
+
+With an API key over REST only:
+
 1. Call `discovery_get_progress` to see how much of the business Iris knows.
-2. Call `discovery_start` with an `idempotency_key`. Show the user the `greeting`, and keep the
-   `session_id`.
+2. Call `discovery_start` with an `idempotency_key` to open a new interview for this key.
+   Show the user the `greeting` and keep the `session_id`.
 3. Send each answer with `discovery_send_message` and show the `reply`. Five calls a minute at
    most, one at a time: a 409 means the last message still runs, so wait and send it again.
-   Stop when `ended` is true, or send `done: true` to stop early.
+   Only when `failure` is `try_again`, send the message again with a new `idempotency_key`.
+   The old key repeats the failure for 24 hours. `no_provider` means Iris has no model key.
+   Do not retry it. Stop when `ended` is true, or send `done: true` to stop early.
 4. To store a fact the user already gave, call `discovery_record_fact` with the `session_id`
    as `sessionId`, the `slot_id` (such as `identity.mission`), the `value` and an
-   `idempotency_key`. Read `recorded`: when false, `error` says why.
+   `idempotency_key`. Read `recorded`: when false, `error` says why. Hours, prices and service
+   times are not stored here, and `error` says where people set them.
 
 A stored fact cannot be removed or replaced here. A fact without `entity_ref` starts a new
-record. Only an owner or admin calls these, and another organization's interview answers 404.
+record. Only an owner or admin calls these. Another key's interview and an interview
+from before this release both return 404.
 
 ### 36. Plan marketing with the marketing agent
 
