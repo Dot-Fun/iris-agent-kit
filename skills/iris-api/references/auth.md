@@ -63,6 +63,10 @@ parameter, no cookie, no body field.
 - **402** `trial_ended`: the key is live, but the free trial of the business ended and it has no plan.
   Every call but `me_get` gets it, reads too. Nothing ran. Do not retry. Tell the user an owner must
   pick a plan in Iris. The same key works again once the business has a plan.
+- **403** `two_factor_setup_required`: the business requires two-factor authentication, and the person
+  behind the personal key or OAuth token has not set it up in time. Every call but `me_get` gets it,
+  reads too. Nothing ran. Do not retry, and do not create a new key. Ask the person to sign in to Iris
+  and set it up. The same credential works again right after.
 - **403** `insufficient_scope`: the key is live but lacks the scope named in `required`. The
   user creates a new key with the scope under AI apps and keys, or under Settings > API keys and webhooks.
 - **403** `insufficient_role`: the person behind the credential is a MEMBER, and members cannot
@@ -104,7 +108,7 @@ Call `me_get` to see the organization, the key's scopes and the full scope catal
 | `calendar:write` | Change the calendar settings and a location's schedule, save and assign views, and mint and revoke feeds and view links |
 | `agents:read` | Read phone agents, their versions, and whether a draft differs from the live version |
 | `agents:write` | Change a phone agent's draft, turn a subagent on or off, publish a draft and roll back, publish every agent at once, and add, delete and rebuild subagents |
-| `organization:read` | Read the organization's settings, the roles whose agent access is off, and the close switch (`member_close_own_only`) |
+| `organization:read` | Read the organization's settings, the roles whose agent access is off, the close switch (`member_close_own_only`), and whether two-factor authentication is required (`require_two_factor`) |
 | `organization:write` | Change the industry, website and timezone, turn agent access off or on, and set the close switch: whether a member closes, and changes the owner of, any work record they can read or only one they own |
 | `members:read` | Read members |
 | `members:write` | Manage members |
