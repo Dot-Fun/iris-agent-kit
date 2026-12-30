@@ -10921,7 +10921,7 @@
     },
     "/api/v1/offerings/{offeringId}": {
       "patch": {
-        "description": "Changes only the fields sent. Leave `duration_minutes` out to keep it. Null clears it, which also deactivates the service. A service needs a duration before `offerings_activate`. `meeting_place` says where a booking happens. With `phone`, each booking gives the guest a link to call `call_phone`, or the main number of the booked location when `call_phone` is null. Members cannot write.",
+        "description": "Changes only the fields sent. Leave `duration_minutes` out to keep it. Null clears it, which also deactivates the service. A service needs a duration before `offerings_activate`. `meeting_place` says where a booking happens. With `phone`, each booking gives the guest a link to call `call_phone`, or the main number of the booked location when `call_phone` is null. With `video`, each booking gets its own link from the video account of the person who takes it. Members cannot write.",
         "operationId": "offerings_update",
         "parameters": [
           {
@@ -84273,6 +84273,18 @@
             "nullable": true,
             "description": "The free-text place, or null"
           },
+          "video_url": {
+            "type": "string",
+            "nullable": true,
+            "description": "The link to join a video booking. Null when the service is not a video call, or when its link is missing.",
+            "x-iris-untrusted-text": false
+          },
+          "video_provider": {
+            "type": "string",
+            "nullable": true,
+            "description": "Who made `video_url`: `google_meet` or `zoom`. More providers can follow. Null without a link.",
+            "x-iris-untrusted-text": false
+          },
           "recurrence_rule": {
             "type": "string",
             "nullable": true,
@@ -84370,6 +84382,8 @@
           "description",
           "all_day",
           "location",
+          "video_url",
+          "video_provider",
           "recurrence_rule",
           "created_at",
           "updated_at",
@@ -85754,7 +85768,8 @@
             "type": "string",
             "enum": [
               "phone",
-              "in_person"
+              "in_person",
+              "video"
             ],
             "nullable": true,
             "description": "Where a booking of this service happens. Null means nobody chose, and bookings carry no place."
@@ -85933,10 +85948,11 @@
             "type": "string",
             "enum": [
               "phone",
-              "in_person"
+              "in_person",
+              "video"
             ],
             "nullable": true,
-            "description": "Where a booking of this service happens. With phone, each booking gives the guest a link to call. Leave it out to keep it. Null clears it. Null or in_person also clears call_phone."
+            "description": "Where a booking of this service happens. With phone, each booking gives the guest a link to call. With video, each booking gets its own link from the video account of the person who takes it. Leave it out to keep it. Null clears it. Any value other than phone also clears call_phone."
           },
           "call_phone": {
             "type": "string",

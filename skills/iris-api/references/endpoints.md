@@ -5489,7 +5489,7 @@ Change a service name, description, duration, buffers or where it happens
 - `duration_minutes` (body, number): Customer-visible length in minutes. Leave it out to keep it. Null clears it, which also deactivates the service.
 - `buffer_before_minutes` (body, number): Minutes blocked before the appointment. Customers do not see it.
 - `buffer_after_minutes` (body, number): Minutes blocked after the appointment. Customers do not see it.
-- `meeting_place` (body, string, one of `phone`, `in_person`): Where a booking of this service happens. With phone, each booking gives the guest a link to call. Leave it out to keep it. Null clears it. Null or in_person also clears call_phone.
+- `meeting_place` (body, string, one of `phone`, `in_person`, `video`): Where a booking of this service happens. With phone, each booking gives the guest a link to call. With video, each booking gets its own link from the video account of the person who takes it. Leave it out to keep it. Null clears it. Any value other than phone also clears call_phone.
 - `call_phone` (body, string): The E.164 number a guest calls to join a phone booking. Leave it out to keep it. Null clears it, and guests then call the main number of the booked location. A number answers 400 unless meeting_place is phone, sent or stored.
 
 ### offerings_update_pricing
