@@ -104902,11 +104902,13 @@
               "active",
               "error"
             ],
-            "nullable": true
+            "nullable": true,
+            "description": "`error` when any calendar in `calendars`, Google or Outlook, needs a new sign-in"
           },
           "lastError": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "description": "The error of the oldest calendar in error"
           },
           "calendarId": {
             "type": "string",
