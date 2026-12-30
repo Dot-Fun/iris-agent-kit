@@ -29,8 +29,8 @@ Iris is an AI receptionist for small businesses. It answers calls and texts, boo
 appointments, keeps a CRM of contacts, and follows up with email and SMS sequences.
 
 This skill teaches you to act on one Iris organization with an API key. Every operation has an
-operationId. The same name is the REST operation and the MCP tool, so a recipe step such as
-`contacts_search` means "call the `contacts_search` tool" over MCP or "send the request that
+operationId. The same name is the REST operation and the MCP tool (`contacts_data_export` is REST
+only), so a recipe step such as `contacts_search` means "call the `contacts_search` tool" over MCP or "send the request that
 `references/endpoints.md` lists under `contacts_search`" over REST.
 
 - REST base URL: `https://api.iris.dotfun.co`
@@ -557,7 +557,8 @@ To sell one, pass `issuer: "stripe"` to `customer_subscriptions_create`, which s
 
 The MCP server is one operation, `mcp_request` (`POST /api/v1/mcp`). Add it to your client as
 a Streamable HTTP server with the header `Authorization: Bearer $IRIS_API_KEY`. The config for
-each client is in `references/auth.md`. Every other operation is a tool with the same name.
+each client is in `references/auth.md`. Every other operation is a tool with the same name,
+except one that answers only a zip file.
 Read tools carry `readOnlyHint: true`. Every write tool carries
 `destructiveHint: true`. A 404 from the MCP URL means MCP is not turned on for
 this organization yet. Use REST instead.
@@ -755,7 +756,7 @@ A key carries scopes, one read and one write per noun:
 
 | Scope | Lets you |
 |---|---|
-| `contacts:read` | search and read contacts, export them as CSV (`contacts_export`), list suppressed addresses, and read a contact's company and owner at a location. List their phone numbers, email addresses, postal addresses and merge suggestions |
+| `contacts:read` | search and read contacts, export them as CSV (`contacts_export`), export the data of one contact as a zip file (`contacts_data_export`, with the read scope of every area in it), list suppressed addresses, and read a contact's company and owner at a location. List their phone numbers, email addresses, postal addresses and merge suggestions |
 | `contacts:write` | create and update contacts, notes, tags, suppression and SMS consent, read the stops, opt-ins and opt-outs of a contact's phones and emails, enroll contacts in sequences or cancel them through events, set a contact's locations, company and owner, and suppress or lift an address |
 | `sequences:read` | read sequences, a Workflow's runs, their saved versions, enrollments, send logs and totals, a broadcast's schedule, runs and replies, and the UTM tag defaults |
 | `sequences:write` | create, change, activate, pause, resume, duplicate, revert, lock and unlock sequences, enroll and cancel, run a Workflow now and make its webhook secret, and set, start and pause a broadcast's schedule, skip its next send or undo the skip, and stop, resume or cancel one run, archive and restore a broadcast, and create and change send windows and the UTM tag defaults |
@@ -2333,6 +2334,24 @@ location ID as `value`. Confirm the move first. To export the selection, pass th
 as `contact_ids` to `contacts_export`. Export returns 400 for malformed IDs or more than 100.
 The CSV omits columns the credential cannot view.
 Bulk tagging returns 422 if adding a new tag would exceed the organization's tag limit.
+
+### Export the data of one person
+
+Use this when a person asks for a copy of their data. It works over REST only: a tool result cannot carry a
+zip file, so `contacts_data_export` is not an MCP tool.
+
+1. Use `contacts_search` or `contacts_find_by_endpoint` to find the contact. Confirm the person with the user.
+2. Check with `me_get` that the key holds `contacts:read` and the read scope of every area in the file:
+   `appointments:read`, `audiences:read`, `calls:read`, `conversations:read`, `forms:read`, `groups:read`,
+   `invoices:read`, `payments:read`, `proposals:read`, `receipts:read`, `sequences:read`, `tasks:read` and
+   `work_records:read`.
+3. Call `contacts_data_export` (`GET /api/v1/contacts/{contactId}/data-export`) and save the answer as a `.zip` file.
+   `README.txt` in the zip says what is not in it.
+
+A 403 `insufficient_scope` names every missing scope in `message`. Iris sends no smaller file. A 403
+`insufficient_role` means the credential is not an owner, an admin or an organization key with no role. On a 409
+`export_stale`, call again. On a 413 `export_too_large`, tell the user to contact Iris support. Iris records each file
+in the audit log. Five calls a minute at most.
 
 ### 38a. Read and review contact or account facts
 

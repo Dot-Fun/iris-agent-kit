@@ -1383,6 +1383,14 @@ Confirm a contact email, unchanged, so the AI agents may email it
 - `contactId` (path, string uuid, required)
 - `email` (body, string, required): The email the caller read on the contact with `contacts_get`. Case and outer spaces do not matter. When the contact holds another email now, the call answers 409 `email_changed`.
 
+### contacts_data_export
+
+`GET /api/v1/contacts/{contactId}/data-export`. Scope: `contacts:read`. Member: `deny`.
+
+Export the data of one contact as a zip file
+
+- `contactId` (path, string uuid, required)
+
 ### contacts_delete_note
 
 `DELETE /api/v1/contacts/{contactId}/notes/{noteId}`. Scope: `contacts:write`. Member: `action`. Action (`x-iris-action`): `contact.edit`. Confirm: required. Changes: `contacts`.

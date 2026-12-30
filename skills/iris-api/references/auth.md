@@ -88,7 +88,7 @@ Call `me_get` to see the organization, the key's scopes and the full scope catal
 
 | Scope | Label |
 |---|---|
-| `contacts:read` | Search and read contacts, export them as CSV, list suppressed addresses, and read a contact's company and owner at a location |
+| `contacts:read` | Search and read contacts, export them as CSV, export the data of one contact as a zip file with the read scope of every area in it, list suppressed addresses, and read a contact's company and owner at a location |
 | `contacts:write` | Create and update contacts, notes, tags, suppression, SMS consent, and enroll contacts in sequences or cancel them through events. Set a contact's locations, company and owner, and suppress or lift an address |
 | `sequences:read` | Read sequences, enrollments, send logs and totals, a broadcast's schedule, runs and replies, and the UTM tag defaults |
 | `sequences:write` | Author, activate, pause, resume and duplicate sequences, enroll and cancel, and set, start and pause a broadcast's schedule, skip its next send or undo the skip, and stop, resume or cancel one run, archive and restore a broadcast, and create and change send windows and the UTM tag defaults |

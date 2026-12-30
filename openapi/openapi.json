@@ -7326,6 +7326,128 @@
         "x-member-access": "action"
       }
     },
+    "/api/v1/contacts/{contactId}/data-export": {
+      "get": {
+        "description": "The data Iris holds about one person, as CSV files in one zip: details, activity, messages, calls,\nbookings, invoices, payments, forms and consent. `README.txt` in the zip says what is not in it.\nOnly an OWNER, an ADMIN or an organization key with no role. A merged contact ID gives the kept contact.\nThe files omit fields the credential cannot view.\n\nThe credential needs the read scope of every area in the file: `contacts:read`, `appointments:read`, `audiences:read`, `calls:read`, `conversations:read`, `forms:read`, `groups:read`, `invoices:read`, `payments:read`, `proposals:read`, `receipts:read`, `sequences:read`, `tasks:read`, `work_records:read`.\nWhen one is missing, the call answers 403 `insufficient_scope` and sends no file.\n\nEach file sent is recorded in the audit log. Five calls a minute at most. It is not an MCP tool, because a\ntool result cannot carry a zip file.",
+        "operationId": "contacts_data_export",
+        "parameters": [
+          {
+            "name": "contactId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The zip file",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: the credential lacks a read scope that the file needs; `required` names the first one and `message` names them all. `insufficient_role`: only an owner, an admin or an organization key with no role may call it. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such contact in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`export_stale`: personal data was erased while Iris made the file. Call again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`export_too_large`: the contact has more data than one file can hold",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The export could not be recorded, so no file is sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Export the data of one contact as a zip file",
+        "tags": [
+          "Contacts",
+          "Public API"
+        ],
+        "x-iris-scope": "contacts:read",
+        "x-member-access": "deny"
+      }
+    },
     "/api/v1/contacts/stages": {
       "get": {
         "description": "The stages of the organization’s pipeline, in the order the dashboard shows them.\nSend a stage’s `id` as `stage_id` to `contacts_update` to move a contact to it.\nAn organization with no pipeline stage field answers an empty list.\nThe answer’s `audience_field` is the audience rule `field` that tests a contact’s stage. Use it in an audience definition, with stage ids as values.",
@@ -77723,7 +77845,7 @@
     },
     "/api/v1/mcp": {
       "post": {
-        "description": "The Iris MCP server, over stateless Streamable HTTP. Point an MCP client at this URL with\nthe key as a bearer token. Every other operation in this document is a tool named by its\noperationId, and `tools/list` shows only the tools the key’s scopes allow (and, for a\nmember’s credential, only the tools a member may call). A tool call runs\nthe REST operation, so it answers what the REST call answers. A failing call has\n`isError: true` and the REST error body as its text. Send\n`Accept: application/json, text/event-stream`. Answers 404 while the organization does\nnot have the MCP server turned on.",
+        "description": "The Iris MCP server, over stateless Streamable HTTP. Point an MCP client at this URL with\nthe key as a bearer token. Every other operation in this document is a tool named by its\noperationId, except one that answers only a zip file, and `tools/list` shows only the tools the key’s scopes allow (and, for a\nmember’s credential, only the tools a member may call). A tool call runs\nthe REST operation, so it answers what the REST call answers. A failing call has\n`isError: true` and the REST error body as its text. Send\n`Accept: application/json, text/event-stream`. Answers 404 while the organization does\nnot have the MCP server turned on.",
         "operationId": "mcp_request",
         "parameters": [],
         "responses": {
@@ -78275,7 +78397,7 @@
   "servers": [
     {
       "url": "https://api.iris.dotfun.co",
-      "description": "REST base URL. The MCP server (Streamable HTTP) is https://api.iris.dotfun.co/api/v1/mcp, with every operation below as a tool named by its operationId."
+      "description": "REST base URL. The MCP server (Streamable HTTP) is https://api.iris.dotfun.co/api/v1/mcp, with every operation below as a tool named by its operationId, except one that answers only a zip file."
     }
   ],
   "components": {
