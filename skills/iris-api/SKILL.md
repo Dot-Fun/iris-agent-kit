@@ -2957,7 +2957,12 @@ schedule and in `affected_appointment_ids`. A location or entry outside them ans
 stops new bookings and keeps the history. `staff_move_priority` moves a person one place up or down
 the "anyone" order of a location. `staff_update` changes the notification settings that
 `staff_get_settings` reads under `staff:write`. `staff_set_login`
-links a login and needs a person, so an organization key gets 403. Pass `expected_updated_at` from
+links a login and needs a person, so an organization key gets 403. Iris makes one inactive staff
+member for each login. While nobody has used that person, the link takes the login over: their
+records and teams move to the staff member you name, and that person is archived. Rewind puts the
+link back, but not the records, the teams or the archived person. A 409 means the person who holds
+the login is in use: they were active, set where their notices go, or another record names them.
+`membership_id: null` on an unused person that Iris made changes nothing while the login is active. Pass `expected_updated_at` from
 `staff_get` to refuse a write when the staff member changed since: 409 `stale_revision`. The hours
 and time off writes answer 409 while team scheduling is not available for the organization.
 Team hours are on the Pro plan, and an Iris trial counts as Pro. On another plan the hours and time
@@ -3577,8 +3582,10 @@ If the request is rejected or expires, nothing closes. The agent may ask again.
 5. Call `work_records_create` or `work_records_update` with `expected_close_date` and `owner_id` (a staff id).
    Use `YYYY-MM-DD` for the close date. A year outside 2000 to 2100 inclusive returns 400.
    Send null to clear either field. Omit a key to keep its value. `work_records_list_owners` lists every staff id that
-   `owner_id` accepts, with its name, for every role; use it for the owner picker and the `owner` filter.
-   A 400 `work_type_has_no_owner_field` means the type has no assignment field. A 400 `owner_not_staff` means the owner is not active staff.
+   `owner_id` accepts, with its name, for every role: each active member, bookable or not, and each active staff person
+   with no login; use it for the owner picker and the `owner` filter.
+   A 400 `work_type_has_no_owner_field` means the type has no assignment field. A 400 `owner_not_staff` means
+   that list does not have the id: the person left the business, or takes no bookings and has no login.
    A 403 `field_not_editable` means the caller may not edit the assignment field.
    A member may change the owner of any record in their location and own-records reach, unless
    `member_close_own_only` is true. Then only of a record they own. Either way the new owner must keep the record in the member's reach. Otherwise the write returns

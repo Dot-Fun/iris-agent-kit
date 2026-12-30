@@ -53398,7 +53398,7 @@
     },
     "/api/v1/staff/{staffId}/login": {
       "put": {
-        "description": "Links the membership (login) to the staff member, so that login sees the staff member’s own\nschedule and appointments. null unlinks them. What a login sees is an access change, so confirm\nwith the user first. Only an owner’s or admin’s credential links a login: an organization key\nhas no membership, and the database refuses it with 403.\n\n`expected_updated_at` compares with the staff member’s `updated_at` from `staff_get`. Status, login and notification settings move it. Services, weekly hours and time off do not.",
+        "description": "Links the membership (login) to the staff member, so that login sees the staff member’s own\nschedule and appointments. null unlinks them. What a login sees is an access change, so confirm\nwith the user first. Only an owner’s or admin’s credential links a login: an organization key\nhas no membership, and the database refuses it with 403.\n\nIris makes one inactive staff member for each login. While nobody has used that person, the link\ntakes the login over: the records they own and their teams move to this staff member, and that\nperson is archived. They are in use once they were active, set where their notices go, or another\nrecord names them, such as a location or a booking. Then the answer is 409. A login that loses\nits staff member gets a new one. null on an unused person that Iris made changes nothing while\nthe login is active.\nRewind puts the link back. It does not move the records and teams back or restore the archived\nperson.\n\n`expected_updated_at` compares with the staff member’s `updated_at` from `staff_get`. Status, login and notification settings move it. Services, weekly hours and time off do not.",
         "operationId": "staff_set_login",
         "parameters": [
           {
@@ -53483,7 +53483,7 @@
             }
           },
           "409": {
-            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.\n\nThe login is already linked to another staff member.",
+            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.\n\nThe login is already linked to another staff member who is in use.",
             "content": {
               "application/json": {
                 "schema": {
@@ -65440,7 +65440,7 @@
     },
     "/api/v1/work-records/owners": {
       "get": {
-        "description": "Answers { items: [{ id, name }] }: every active staff person of the organization that work_records_update and work_records_create accept as owner_id, by name then id. name is the staff label, Unnamed team member when it has none. Every role gets the whole list. Use an id as owner_id, or as the owner filter of work_records_list and work_records_summary.",
+        "description": "Answers { items: [{ id, name }] }: every person that work_records_update and work_records_create accept as owner_id, by name then id: each active member of the organization, bookable or not, and each active team member with no login. name is the staff label, Unnamed team member when it has none. Every role gets the whole list. Use an id as owner_id, or as the owner filter of work_records_list and work_records_summary.",
         "operationId": "work_records_list_owners",
         "parameters": [],
         "responses": {
@@ -65602,7 +65602,7 @@
         "x-member-access": "action"
       },
       "patch": {
-        "description": "Updates the given keys. expected_close_date (YYYY-MM-DD) and owner_id (a staff id) set the deal close date and owner, and null clears each. A type with no owner field answers 400 work_type_has_no_owner_field, an id that is not an active staff member 400 owner_not_staff, and an account with a contact who is not a current member of it 400 contact_not_in_account. sale_type sets the type of the sale, an option key from fields_list, and null clears it. A key that is not an active option answers 400 sale_type_invalid, and a caller who may not edit the field gets 403 field_not_editable. A change of expected_close_date adds a history row with expected_close_date_change.",
+        "description": "Updates the given keys. expected_close_date (YYYY-MM-DD) and owner_id (a staff id) set the deal close date and owner, and null clears each. A type with no owner field answers 400 work_type_has_no_owner_field, an id that is not one of the people who can own work (work_records_list_owners) answers 400 owner_not_staff, and an account with a contact who is not a current member of it 400 contact_not_in_account. sale_type sets the type of the sale, an option key from fields_list, and null clears it. A key that is not an active option answers 400 sale_type_invalid, and a caller who may not edit the field gets 403 field_not_editable. A change of expected_close_date adds a history row with expected_close_date_change.",
         "operationId": "work_records_update",
         "parameters": [
           {
@@ -112958,7 +112958,7 @@
         "type": "object",
         "properties": {
           "items": {
-            "description": "Every active staff person of the organization the owner write accepts, by name then id",
+            "description": "Every person who can own a work record, by name then id",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/WorkRecordOwnerOptionDto"
@@ -113225,7 +113225,7 @@
             "type": "string",
             "format": "uuid",
             "nullable": true,
-            "description": "The staff id of the owner, stored as the value of the work type’s owner field. null clears it. A type with no owner field answers 400 work_type_has_no_owner_field; an id that is not an active staff member answers 400 owner_not_staff."
+            "description": "The staff id of the owner, stored as the value of the work type’s owner field. null clears it. A type with no owner field answers 400 work_type_has_no_owner_field; an id that is not one of the people who can own work (work_records_list_owners) answers 400 owner_not_staff."
           },
           "sale_type": {
             "type": "string",
@@ -113460,7 +113460,7 @@
             "type": "string",
             "format": "uuid",
             "nullable": true,
-            "description": "The staff id of the owner, stored as the value of the work type’s owner field. null clears it. A type with no owner field answers 400 work_type_has_no_owner_field; an id that is not an active staff member answers 400 owner_not_staff."
+            "description": "The staff id of the owner, stored as the value of the work type’s owner field. null clears it. A type with no owner field answers 400 work_type_has_no_owner_field; an id that is not one of the people who can own work (work_records_list_owners) answers 400 owner_not_staff."
           },
           "sale_type": {
             "type": "string",

@@ -7486,7 +7486,7 @@ Create a work record
   - `record_kind` (body, string, required, one of `task`, `appointment`, `asset`, `document`)
   - `record_id` (body, string uuid, required)
 - `expected_close_date` (body, string date): Use YYYY-MM-DD with a year from 2000 to 2100, inclusive. null clears the close date.
-- `owner_id` (body, string uuid): The staff id of the owner, stored as the value of the work type’s owner field. null clears it. A type with no owner field answers 400 work_type_has_no_owner_field; an id that is not an active staff member answers 400 owner_not_staff.
+- `owner_id` (body, string uuid): The staff id of the owner, stored as the value of the work type’s owner field. null clears it. A type with no owner field answers 400 work_type_has_no_owner_field; an id that is not one of the people who can own work (work_records_list_owners) answers 400 owner_not_staff.
 - `sale_type` (body, string): The type of the sale: the key of an option of the field sale_type on work records. fields_list with subject work_record lists the options. The built-in keys are new_logo, renewal, upsell and cross_sell, and a type the business added has its own key. null means no type. The app does not show a type on a project. A key that is not an active option answers 400 sale_type_invalid. On a pipeline that sells, a create without the key stores new_logo.
 
 ### work_records_get
@@ -7644,7 +7644,7 @@ Update work record details
 - `customer_contact_id` (body, string uuid)
 - `customer_group_id` (body, string uuid)
 - `expected_close_date` (body, string date): Use YYYY-MM-DD with a year from 2000 to 2100, inclusive. null clears the close date.
-- `owner_id` (body, string uuid): The staff id of the owner, stored as the value of the work type’s owner field. null clears it. A type with no owner field answers 400 work_type_has_no_owner_field; an id that is not an active staff member answers 400 owner_not_staff.
+- `owner_id` (body, string uuid): The staff id of the owner, stored as the value of the work type’s owner field. null clears it. A type with no owner field answers 400 work_type_has_no_owner_field; an id that is not one of the people who can own work (work_records_list_owners) answers 400 owner_not_staff.
 - `sale_type` (body, string): The type of the sale: the key of an option of the field sale_type on work records. fields_list with subject work_record lists the options. The built-in keys are new_logo, renewal, upsell and cross_sell, and a type the business added has its own key. null means no type. The app does not show a type on a project. A key that is not an active option answers 400 sale_type_invalid. An update without the key keeps the type.
 
 ## Work types
