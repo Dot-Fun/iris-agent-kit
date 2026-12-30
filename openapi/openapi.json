@@ -2984,7 +2984,7 @@
     },
     "/api/v1/contacts/{contactId}": {
       "get": {
-        "description": "The contact with its pipeline stage, tags, custom fields, relationships, number of notes and location ids.\nThe relationships map holds target ids by catalog field key. Contact targets resolve through merges.\nA contact never lists itself: a target merged into this contact is left out.\nA MEMBER, and a MANAGER without the contacts power, get its identity, `no_way_to_contact`, archive date and owner.\n`first_source` says how the contact was first created: by a call, a text, a chat or an import.\nA MEMBER at the own-records level gets only the clients of their own appointments (404 otherwise).\nexternal_sync keeps token-loss outages as disconnected with their last sync time. Retired bindings are omitted.",
+        "description": "The contact with its pipeline stage, tags, custom fields, relationships, number of notes and location ids.\nThe relationships map holds target ids by catalog field key. Contact targets resolve through merges.\nA contact never lists itself: a target merged into this contact is left out.\nA MEMBER, and a MANAGER without the contacts power, get its identity, `no_way_to_contact`, archive date, owner,\n`first_source`, `original_source` and `latest_source`.\n`original_source` says what first sent the contact, and `latest_source` what sent them to their newest form or booking, each with its campaign and pages.\n`first_source` is the source and time of `original_source`.\nA MEMBER at the own-records level gets only the clients of their own appointments (404 otherwise).\nexternal_sync keeps token-loss outages as disconnected with their last sync time. Retired bindings are omitted.",
         "operationId": "contacts_get",
         "parameters": [
           {
@@ -19458,7 +19458,7 @@
         "x-member-access": "deny"
       },
       "get": {
-        "description": "One group by id, archived or not. A group of another organization answers 404.\nIt includes every postal code, served location id, owner contact id and outgoing link of the group,\neach list in full and in a stable order. These grant no access.\nContact groups also include account fields with their sources, the staff owner ID, lifecycle stage key, tags,\nterritory, team and readable custom field values, how the first of its people came in,\nthe keys of the fields hidden from the credential, and the\nnames of the records each readable relationship field points to.\nFor a contact group, this operation returns 404 if the second scoped account read finds nothing or groups_read_territory_team reports group_out_of_reach.\n\nA member’s or manager’s credential reads the groups whose home location it reaches and the groups granted to it. An own-records member reads only the granted ones, and a location-limited key only those at a home location in the key. Territory groups follow `territories_list`: none of these credentials reads one. Any other group answers 404.",
+        "description": "One group by id, archived or not. A group of another organization answers 404.\nIt includes every postal code, served location id, owner contact id and outgoing link of the group,\neach list in full and in a stable order. These grant no access.\nContact groups also include account fields with their sources, the staff owner ID, lifecycle stage key, tags,\nterritory, team and readable custom field values, the original and the latest source of its people,\nthe keys of the fields hidden from the credential, and the\nnames of the records each readable relationship field points to.\nFor a contact group, this operation returns 404 if the second scoped account read finds nothing or groups_read_territory_team reports group_out_of_reach.\n\nA member’s or manager’s credential reads the groups whose home location it reaches and the groups granted to it. An own-records member reads only the granted ones, and a location-limited key only those at a home location in the key. Territory groups follow `territories_list`: none of these credentials reads one. Any other group answers 404.",
         "operationId": "groups_get",
         "parameters": [
           {
@@ -80820,6 +80820,7 @@
               "paid_social",
               "organic_search",
               "organic_social",
+              "ai_search",
               "email",
               "sequence",
               "referral",
@@ -80839,6 +80840,59 @@
         "required": [
           "source",
           "at"
+        ]
+      },
+      "SourceTouchDto": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "paid_search",
+              "paid_social",
+              "organic_search",
+              "organic_social",
+              "ai_search",
+              "email",
+              "sequence",
+              "referral",
+              "direct",
+              "import",
+              "inbound_call",
+              "web_chat",
+              "text"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When that was."
+          },
+          "campaign": {
+            "type": "string",
+            "nullable": true,
+            "description": "The UTM campaign of the form or booking. Null for a call, a text, a chat or an import.",
+            "x-iris-untrusted-text": "business_fact"
+          },
+          "landing_page": {
+            "type": "string",
+            "nullable": true,
+            "description": "The page the visit started on, as host and path.",
+            "x-iris-untrusted-text": "business_fact"
+          },
+          "entry_page": {
+            "type": "string",
+            "nullable": true,
+            "description": "The first page the person saw on the website, as host and path.",
+            "x-iris-untrusted-text": "business_fact"
+          }
+        },
+        "required": [
+          "source",
+          "at",
+          "campaign",
+          "landing_page",
+          "entry_page"
         ]
       },
       "ContactEndpointDto": {
@@ -81111,11 +81165,31 @@
           },
           "first_source": {
             "nullable": true,
-            "description": "How the contact was first created: by a call, a text, a chat or an import. A later call does not change it. Contacts merged into this one count, and among them a call, a text or a chat comes before an import. Null when no source is known, as for a web form, a manual entry or an API call.",
+            "description": "The source and time of `original_source`: what first sent the contact, such as an ad, a search, a call or an import. A later call, form or booking does not change it. Contacts merged into this one count, and among them an import counts last. Null when no source is known, as for a manual entry or an API call.",
             "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/FirstSourceDto"
+              }
+            ]
+          },
+          "original_source": {
+            "nullable": true,
+            "description": "What first sent the contact, with the campaign and the pages of that visit. It is set once. Null when no source is known.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SourceTouchDto"
+              }
+            ]
+          },
+          "latest_source": {
+            "nullable": true,
+            "description": "What sent the contact the last time they filled in a form or booked. The same as `original_source` when no form or booking has a source. Null when no source is known.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SourceTouchDto"
               }
             ]
           },
@@ -91280,6 +91354,7 @@
               "paid_social",
               "organic_search",
               "organic_social",
+              "ai_search",
               "email",
               "sequence",
               "referral",
@@ -91458,11 +91533,31 @@
           },
           "first_source": {
             "nullable": true,
-            "description": "Contact groups only: how the first of its current contacts was created: by a call, a text, a chat or an import. Among them, a call, a text or a chat comes before an import. The `source` entry of `fields` is the source a person or a file gave, and comes before this one. Null when no source is known. Absent when the credential may not view the `source` field.",
+            "description": "Contact groups only: the source and time of `original_source`, with the contact behind it. The `source` entry of `fields` is the source a person or a file gave, and comes before this one. Null when no source is known. Absent when the credential may not view the `source` field.",
             "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/AccountFirstSourceDto"
+              }
+            ]
+          },
+          "original_source": {
+            "nullable": true,
+            "description": "Contact groups only: what first sent one of its current contacts, with the campaign and the pages of that visit. An import counts last. The campaign and the pages are null when the credential may not see that contact. Null and absent as `first_source`.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SourceTouchDto"
+              }
+            ]
+          },
+          "latest_source": {
+            "nullable": true,
+            "description": "Contact groups only: what sent one of its current contacts to the newest form or booking, or the same as `original_source` when none has a source. Null, absent and hidden as `original_source`.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SourceTouchDto"
               }
             ]
           },
@@ -119293,6 +119388,7 @@
               "paid_social",
               "organic_search",
               "organic_social",
+              "ai_search",
               "email",
               "sequence",
               "referral",
