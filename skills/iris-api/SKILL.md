@@ -2027,9 +2027,11 @@ you write. When a row has an `entity_id`, send that `entity_id` with step 2: wit
 makes a new record. Do not write a row that has a `derived_from`, or `offering.base_price`,
 `offering.duration`, `location.hours` or `team_member.weekly_availability`. The user changes a price
 or a duration in the service settings, hours in the location settings, and weekly availability in
-the team settings. Coverage reads prices and hours from those settings, while `context_engine_list_facts` and
-`weighted_score` of `discovery_get_progress` read the stored facts. So a price can be in `missing`
-and still have a stored value, and the two scores can differ. `fact_count` counts each
+the team settings. For `offering.base_price`, `context_engine_list_facts` and `context_engine_get_fact`
+return the number in service settings, `"By quote"`, or null when the reader has no price.
+Read `offerings_get` for the currency, starting price and unit. Coverage uses the same prices.
+Coverage reads hours from location settings. The fact reads use stored hours.
+The `weighted_score` of `discovery_get_progress` uses stored facts for both. `fact_count` counts each
 field with a value on a record as 1. A built-in `.name` field or `faq.question` counts only when its
 record has no other value: "Haircut, 45 USD" is 1, and with a duration it is 2. The preset "How Iris sounds" (`brand_voice.tone_preset`) never counts; the field "Tone of voice" (`brand_voice.tone`) does. `open_questions` is 0
 for now.

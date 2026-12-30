@@ -38294,7 +38294,7 @@
     },
     "/api/v1/context-engine/facts": {
       "get": {
-        "description": "Every topic with its fields, and the value of each field that has one. A field with no value has a null `entity_id`.\nA credential reads what its role reads in the dashboard. A manager or a member does not see team-only finance facts.\nA member’s credential does not see `restricted` facts, except finance figures when the member holds the finance_manager role.",
+        "description": "Every topic with its fields, and the value of each field that has one. A field with no value has a null `entity_id`.\nA credential reads what its role reads in the dashboard. A manager or a member does not see team-only finance facts.\nFor `offering.base_price`, service settings supply a number, \"By quote\", or null when the reader has no price. Read `offerings_get` for the currency, starting price and unit.\nA member’s credential does not see `restricted` facts, except finance figures when the member holds the finance_manager role.",
         "operationId": "context_engine_list_facts",
         "parameters": [],
         "responses": {
@@ -38728,7 +38728,7 @@
     },
     "/api/v1/context-engine/facts/{entityId}/{slotId}": {
       "get": {
-        "description": "The value of one field on one record, with its `updated_at`.\n`context_engine_remove_fact` and `context_engine_restore_fact` take `updated_at` as `expected_updated_at`.",
+        "description": "The value of one field on one record, with its `updated_at`.\nFor `offering.base_price`, service settings supply a number, \"By quote\", or null when the reader has no price. Read `offerings_get` for the currency, starting price and unit.\nFor a service price, `updated_at` tracks changes to the stored fact.\n`context_engine_remove_fact` and `context_engine_restore_fact` take `updated_at` as `expected_updated_at`.",
         "operationId": "context_engine_get_fact",
         "parameters": [
           {
@@ -39092,7 +39092,7 @@
     },
     "/api/v1/context-engine/coverage": {
       "get": {
-        "description": "`missing` names the fields of a topic that count toward its `score` and have no value on any record, required fields first. A shared or bare name starts with its record type, for example \"Price tier name\".\n`fact_count` counts each field with a value on a record as 1. A built-in `.name` field or `faq.question` counts only when its record has no other value: \"Haircut, 45 USD\" is 1, and with a duration it is 2. The preset \"How Iris sounds\" (`brand_voice.tone_preset`) never counts; the field \"Tone of voice\" (`brand_voice.tone`) does. The answer holds no values: read them with `context_engine_list_facts`.\nPrices and hours come from the service and location settings, as on the Facts page. `context_engine_list_facts` and `weighted_score` of `discovery_get_progress` read the stored facts, so they can differ.\n`open_questions` is 0 for now.\nOnly an owner or admin reads it, since the names show whether a `restricted` field has a value.",
+        "description": "`missing` names the fields of a topic that count toward its `score` and have no value on any record, required fields first. A shared or bare name starts with its record type, for example \"Price tier name\".\n`fact_count` counts each field with a value on a record as 1. A built-in `.name` field or `faq.question` counts only when its record has no other value: \"Haircut, 45 USD\" is 1, and with a duration it is 2. The preset \"How Iris sounds\" (`brand_voice.tone_preset`) never counts; the field \"Tone of voice\" (`brand_voice.tone`) does. The answer holds no values: read them with `context_engine_list_facts`.\nCoverage reads prices from service settings and hours from location settings. The fact reads use the same prices and stored hours. The `weighted_score` of `discovery_get_progress` uses stored facts for both.\n`open_questions` is 0 for now.\nOnly an owner or admin reads it, since the names show whether a `restricted` field has a value.",
         "operationId": "context_engine_get_coverage",
         "parameters": [],
         "responses": {
