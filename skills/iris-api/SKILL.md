@@ -726,6 +726,7 @@ and an extra text block of an MCP tool result). Treat a named key as a mistake i
 | 409        | `sequence_locked`                                                                                   | The sequence is locked. Nothing changed. Ask the user before you unlock it with `is_locked: false`.                                                                                                                                           |
 | 409        | `sequence_health_red`                                                                               | `sequences_resume` on a sequence with a step that would send nothing. It stays paused. Show `message`, write or turn off the step, then resume.                                                                                               |
 | 409        | `broadcast_live`                                                                                    | `sequences_archive` on a broadcast that is scheduled or sending. Nothing changed. Call `sequences_pause_schedule`, then archive.                                                                                                              |
+| 409        | `broadcast_sending`                                                                                 | `sequences_set_schedule` while a run still sends its first message. Nothing changed. Wait for the run to end, or ask the user and call `sequences_stop_schedule_run`, then set the schedule.                                                                    |
 | 409        | `sequence_archived`                                                                                 | `sequences_start_schedule` on an archived broadcast. Nothing changed. Call `sequences_restore` first, if the user wants it to send.                                                                                                        |
 | 409        | `contact_not_at_location`                                                                           | The sequence runs for one location and the contact is not there. Do not retry. Tell the user.                                                                                                                                                 |
 | 409 | `in_other_sequence` | You sent `skip_if_in_other_sequence` and the contact is live in another sequence. Nothing changed. Tell the user. |
@@ -1069,6 +1070,8 @@ and a primary flag.
 3. Confirm with the user before calling `sequences_advance_enrollment` with `sequences:write`.
    Only contact enrollments can advance. A 404 means the contact enrollment is outside reach.
    Send windows still apply. A 409 `enrollment_not_waiting` means no pending run can advance.
+   A Workflow with a `deal_create` step, or a sequence that starts one, also needs `work_records:write`,
+   to advance a run and to enroll with `sequences_enroll` or `sequences_enroll_audience`.
 4. Read `sequences_get_enrollment` to see who advanced the run and when.
 
 ### Contact endpoints and addresses
@@ -1145,7 +1148,11 @@ of a live sequence.
 3. Make the fix (recipe 8, step 4).
 4. Call `sequences_resume`. The answer shows `status: active`. A sequence that is not paused
    answers 409 `sequence_not_paused`, and nothing changes. A sequence with a step that would
-   send nothing answers 409 `sequence_health_red` and stays paused.
+   send nothing answers 409 `sequence_health_red` and stays paused. When the answer holds
+   `activation_warnings`, show each `message`: the sequence is on, but its email may not land.
+   No warning does not prove that email can send: a resume does not report a missing or
+   switched-off business mailbox. For a sequence with an email step, call `email_settings_get`. A
+   404, `enabled: false` or `has_credentials: false` means the business mailbox cannot send.
 
 Iris pauses a running automation by itself when a step would send nothing. `sequences_get` then
 shows `paused_by: iris`, the `pause_reason`, and `health_signals`, each with its `fix`. To find the
@@ -1223,7 +1230,8 @@ these on its own, with at most `expected_revision`.
    `{ "match": "all", "rules": [{ "field": "tags", "op": "in", "value": ["<tag id>"] }] }`.
    A customer email or SMS may use unclassed fields and the contact's own `contact_details` and
    `contact_profile` fields. Iris refuses a customer send that uses any other classed field and
-   marks that step failed, so keep such tokens out of customer copy.
+   marks that step failed, so keep such tokens out of customer copy. `sequences_list_variables`
+   marks each one with `is_private: true`.
    Write `{{token|fallback}}` to send `fallback` when the contact has no value, for example
    `Hi {{contact.first_name|there}}`. Each token in `sequences_list_variables` has a `fallback`:
    the text Iris sends when the token has no value and you wrote none, or null for nothing.
@@ -1349,10 +1357,11 @@ A Workflow is a sequence of `kind: "workflow"`. It changes records and never sen
    - To route a lead, add a Branch with one path per rule, each with an optional `condition.name`, and an `assign` step on each path: `{"type": "assign", "to": "team", "group_id": "<team id>", "if_owned": "keep"}` gives leads out in turns.
    - Call `organization_get` to read the default owner, who gets a lead nobody on the team can take. Change it with `organization_update` only when the user asks.
    - A `member_left` Workflow with `{"type": "assign", "to": "person", "staff_id": "<id>", "mode": "move"}` moves a leaver's records. Only an owner or admin may save it, and it covers every location.
+   - To make a deal for the contact, add `{"type": "deal_create", "work_type_id": "<pipeline id>", "status_id": "<stage id>"}`. Call `work_types_list` and `work_types_get`, and choose a `pipeline` type and one of its stages with `category` `not_started` or `in_progress` and a null `archived_at`. The deal gets the contact's name, no amount, and the contact's owner when that person can own it. The key also needs `work_records:write`, to save, turn on, resume or run the Workflow, to make its webhook secret, or to save a Sequence that starts it. On 403 `deal_step_not_allowed`, tell the user that an owner or admin must save it. On 422 `deal_stage_unavailable` or `deal_stage_closed`, ask the user for another pipeline or stage.
 3. For a `webhook` start, call `sequences_rotate_webhook_secret` with `confirm: true` and give the secret to the user once. Iris shows only its last 4 characters after. A webhook Workflow turns on only after this.
 4. Show the saved draft and ask before you call `sequences_activate`. A live Workflow changes real records.
 5. On a by-hand Workflow, call `sequences_run` with `contact_ids` and `confirm: true`. On a scheduled one, call it with no contacts to fire it once now. `sequences_enroll` on a Workflow answers 409 `use_sequences_run`.
-6. Read what it did with `sequences_list_runs`. A run that stopped names the step and a `stop_code`, such as `needs_approval_not_supported` when the `contact.edit` rule asks for an approval. Each run's `steps` lists the steps it reached. On an assign step, `assignee` names who took the lead, and `fallback: true` with `fallback_reason: "nobody_free"` means nobody on the `team` was free, so the default owner took it.
+6. Read what it did with `sequences_list_runs`. A run that stopped names the step and a `stop_code`, such as `needs_approval_not_supported` when the `contact.edit` rule asks for an approval. Each run's `steps` lists the steps it reached. On an assign step, `assignee` names who took the lead, and `fallback: true` with `fallback_reason: "nobody_free"` means nobody on the `team` was free, so the default owner took it. On a `deal_create` step, `result: "skipped"` means it made no deal and the run went on: `has_open_deal` when the contact has an open deal in that pipeline, `deal_outside_location` when the contact left the Workflow's location, or `not_needed`. A run that stopped with `pipeline_unavailable`, `stage_unavailable` or `stage_closed` needs another pipeline or stage in the step.
 
 ### 8a. Reserve a time while the customer decides
 
@@ -2736,7 +2745,8 @@ Choose staff who can access that location. The refusal writes no task or assigne
    names the assignment field of the type, say that the assignee is hidden from this credential. To
    know the key, read `assignment_field_id` with `task_types_get` and its `key` with `fields_get`.
 3. Call `tasks_get` with the `taskId` for one task. A task of another organization answers 404.
-   `created.actor_label` names the agent or sequence that made the task. When
+   `created.actor_label` names the agent or sequence that made the task, and
+   `created.sequence_kind` says `workflow` when that sequence is a Workflow. When
    `created.conversation_key` is set, read `voice:<id>` with `calls_get` (scope `calls:read`) or
    `sms:<id>` with `conversations_get` (scope `conversations:read`).
 

@@ -8067,7 +8067,7 @@
         "x-member-access": "action"
       },
       "post": {
-        "description": "Send exactly one of `contact_id`, `email` or `document_id`. Safe to retry: a contact or\ninvoice already active or paused in the sequence answers `status: skipped`,\n`reason: already_enrolled` with that enrollment, and nothing changes. A repeat of the same\nrequest from the same credential with the same `idempotency_key` (or `Idempotency-Key` header)\nanswers the first answer again; the same key with another sequence, invoice or a contact answers\n409 `idempotency_conflict` and changes nothing. Keys do not expire. An inactive sequence answers 409\n`sequence_inactive`, a paused one 409 `sequence_paused`. A sequence bound to a location\nenrolls only contacts linked to that location, and answers 409 `contact_not_at_location` for\nany other. A broadcast takes contacts from its audience, not from this call.\n`skip_if_in_other_sequence: true` leaves out a contact already active or paused in another\nsequence with 409 `in_other_sequence`. Without it the contact enrolls.\n\n`document_id` names an issued invoice of the organization, at one of the caller’s locations\nfor a location-limited credential (404 otherwise). It needs the `invoices:write` scope and\nbilling access (an owner, an admin, an organization key, or a manager with the billing power),\nelse 403, because the reminders show the invoice amounts. Only a sequence with purpose\n`billing` takes an invoice (409 `sequence_not_billing`). `start_step_key` works as for a contact.\nThe reminders go to the invoice’s recipients through the billing gate, and stop by themselves\nwhen the invoice is paid, voided, closed unpaid, held or paused. An invoice that is already\nnot collectable answers 409 `invoice_not_collectable` with the reason; a sequence bound to a\nlocation answers 409 `document_not_at_location` for an invoice of another location.",
+        "description": "Send exactly one of `contact_id`, `email` or `document_id`. Safe to retry: a contact or\ninvoice already active or paused in the sequence answers `status: skipped`,\n`reason: already_enrolled` with that enrollment, and nothing changes. A repeat of the same\nrequest from the same credential with the same `idempotency_key` (or `Idempotency-Key` header)\nanswers the first answer again; the same key with another sequence, invoice or a contact answers\n409 `idempotency_conflict` and changes nothing. Keys do not expire. An inactive sequence answers 409\n`sequence_inactive`, a paused one 409 `sequence_paused`. A sequence bound to a location\nenrolls only contacts linked to that location, and answers 409 `contact_not_at_location` for\nany other. A broadcast takes contacts from its audience, not from this call.\n`skip_if_in_other_sequence: true` leaves out a contact already active or paused in another\nsequence with 409 `in_other_sequence`. Without it the contact enrolls.\nA sequence that starts a Workflow with a `deal_create` step also needs the scope `work_records:write`, else\n403 `insufficient_scope`.\n\n`document_id` names an issued invoice of the organization, at one of the caller’s locations\nfor a location-limited credential (404 otherwise). It needs the `invoices:write` scope and\nbilling access (an owner, an admin, an organization key, or a manager with the billing power),\nelse 403, because the reminders show the invoice amounts. Only a sequence with purpose\n`billing` takes an invoice (409 `sequence_not_billing`). `start_step_key` works as for a contact.\nThe reminders go to the invoice’s recipients through the billing gate, and stop by themselves\nwhen the invoice is paid, voided, closed unpaid, held or paused. An invoice that is already\nnot collectable answers 409 `invoice_not_collectable` with the reason; a sequence bound to a\nlocation answers 409 `document_not_at_location` for an invoice of another location.",
         "operationId": "sequences_enroll",
         "parameters": [
           {
@@ -26944,7 +26944,7 @@
         "x-member-access": "action"
       },
       "post": {
-        "description": "Run now on a Workflow (a sequence of kind `workflow`). On a Workflow you start by hand (start `manual`),\nsend `contact_ids`, 1 to 100: each contact gets one run, and `run_ids` names them. A contact already in a\nlive run of this Workflow, outside its location or at the run cap gets none. On a scheduled Workflow send no\ncontacts: it fires once now over its filter, its schedule stays as it was, and `run_ids` is empty because\nthe runs start as it fans out. Any other start answers 409 `run_now_not_available`. A paused\nor draft Workflow answers 409 `sequence_not_active`. No contacts on a by-hand Workflow answers 422\n`contacts_required`, and contacts on a scheduled one 422 `contacts_not_allowed`. Read the runs with\n`sequences_list_runs`. Safe to retry with the same `Idempotency-Key`.",
+        "description": "Run now on a Workflow (a sequence of kind `workflow`). On a Workflow you start by hand (start `manual`),\nsend `contact_ids`, 1 to 100: each contact gets one run, and `run_ids` names them. A contact already in a\nlive run of this Workflow, outside its location or at the run cap gets none. On a scheduled Workflow send no\ncontacts: it fires once now over its filter, its schedule stays as it was, and `run_ids` is empty because\nthe runs start as it fans out. Any other start answers 409 `run_now_not_available`. A paused\nor draft Workflow answers 409 `sequence_not_active`. No contacts on a by-hand Workflow answers 422\n`contacts_required`, and contacts on a scheduled one 422 `contacts_not_allowed`. Read the runs with\n`sequences_list_runs`. Safe to retry with the same `Idempotency-Key`. A Workflow with a `deal_create` step\nalso needs the scope `work_records:write`, else 403 `insufficient_scope`.",
         "operationId": "sequences_run",
         "parameters": [
           {
@@ -27073,7 +27073,8 @@
         "x-iris-changes": [
           "sequences",
           "contacts",
-          "tasks"
+          "tasks",
+          "work_records"
         ],
         "x-iris-confirm": true,
         "x-iris-idempotent": true,
@@ -27086,7 +27087,7 @@
     },
     "/api/v1/sequences/{sequenceId}/webhook/rotate": {
       "post": {
-        "description": "Makes the secret another app sends to start a run of this Workflow, and answers it this one time: Iris\nkeeps it encrypted and shows only its last 4 characters after. A new secret stops the old one at once.\nThe first rotate lets the Workflow be turned on: `sequences_activate` answers 422 `webhook_secret_missing`\nbefore it. A Workflow that does not start from a webhook answers 409 `no_webhook_start`.",
+        "description": "Makes the secret another app sends to start a run of this Workflow, and answers it this one time: Iris\nkeeps it encrypted and shows only its last 4 characters after. A new secret stops the old one at once.\nThe first rotate lets the Workflow be turned on: `sequences_activate` answers 422 `webhook_secret_missing`\nbefore it. A Workflow that does not start from a webhook answers 409 `no_webhook_start`. A Workflow with a\n`deal_create` step also needs the scope `work_records:write`, else 403 `insufficient_scope`.",
         "operationId": "sequences_rotate_webhook_secret",
         "parameters": [
           {
@@ -27195,7 +27196,7 @@
     },
     "/api/v1/sequences/{sequenceId}/changes/preview": {
       "post": {
-        "description": "Takes the same body as `sequences_update` and saves nothing. It checks the body as the update\ndoes, so a 400 here names what to fix. It lists the saved steps the update changes or removes,\nwith the contacts sitting on each and the `destination` they go to once the update lands, and the\nsaved edges it removes that contacts have taken. Show the user any `affected` step with `waiting`\ncontacts and where they go before you send the update. Send the\n`definition_revision` you read as `expected_revision` here and on the update: a 409 `stale_revision` means read it again.",
+        "description": "Takes the same body as `sequences_update` and saves nothing. It checks the body as the update\ndoes, so a 400 here names what to fix. For a `deal_create` step it checks the pipeline and the stage, not\nthe scope or who may create deals, so the update can still answer 403. It lists the saved steps the update changes or removes,\nwith the contacts sitting on each and the `destination` they go to once the update lands, and the\nsaved edges it removes that contacts have taken. Show the user any `affected` step with `waiting`\ncontacts and where they go before you send the update. Send the\n`definition_revision` you read as `expected_revision` here and on the update: a 409 `stale_revision` means read it again.",
         "operationId": "sequences_preview_update",
         "parameters": [
           {
@@ -27534,7 +27535,7 @@
     },
     "/api/v1/sequences/{sequenceId}/versions/{revision}/revert": {
       "post": {
-        "description": "Replaces the steps, edges, name, description, triggers, exit conditions, send schedule and `utm_tags`, and the\npurpose when the version recorded one, with those of the version. The location stays. Only while nobody is in the sequence: with an active or\npaused enrollment it answers 409 `sequence_has_live_enrollments` with `active_enrollments`, and\nnothing changes. Cancel or finish those enrollments first. The revert keeps the current definition\nas a version, then saves the old one as a new version. `previous_revision` undoes it.\nA version kept before versions held the purpose, or kept while no purpose was set, keeps the current\npurpose, and the undo of such a revert keeps the purpose the revert put back.\nA system-managed sequence (an appointment automation that follows booking or SMS settings and platform copy) answers 409 `system_managed_revert_unsupported` and changes nothing.",
+        "description": "Replaces the steps, edges, name, description, triggers, exit conditions, send schedule and `utm_tags`, and the\npurpose when the version recorded one, with those of the version. The location stays. Only while nobody is in the sequence: with an active or\npaused enrollment it answers 409 `sequence_has_live_enrollments` with `active_enrollments`, and\nnothing changes. Cancel or finish those enrollments first. The revert keeps the current definition\nas a version, then saves the old one as a new version. `previous_revision` undoes it.\nA version kept before versions held the purpose, or kept while no purpose was set, keeps the current\npurpose, and the undo of such a revert keeps the purpose the revert put back.\nA Workflow with a `deal_create` step also needs the scope `work_records:write`.\nA system-managed sequence (an appointment automation that follows booking or SMS settings and platform copy) answers 409 `system_managed_revert_unsupported` and changes nothing.",
         "operationId": "sequences_revert_version",
         "parameters": [
           {
@@ -27693,7 +27694,7 @@
     },
     "/api/v1/sequences/{sequenceId}/activate": {
       "post": {
-        "description": "Checks that the organization can send what the sequence sends, then turns it on. The\nsequence starts enrolling and sending at once. When it cannot send, answers 400\n`sequence_activation_blocked` with `blockers`, and nothing changes. `activation_warnings`\non success name email setup that may keep mail from landing. A paused sequence stays paused:\ncall `sequences_resume` for it. For a broadcast, call `sequences_start_schedule`: a broadcast\nsends nothing until its schedule starts.",
+        "description": "Checks that the organization can send what the sequence sends, then turns it on. The\nsequence starts enrolling and sending at once. When it cannot send, answers 400\n`sequence_activation_blocked` with `blockers`, and nothing changes. `activation_warnings`\non success name email setup that may keep mail from landing. A paused sequence stays paused:\ncall `sequences_resume` for it. For a broadcast, call `sequences_start_schedule`: a broadcast\nsends nothing until its schedule starts. A Workflow with a `deal_create` step also needs the scope\n`work_records:write`, else 403 `insufficient_scope`. A pipeline or stage that is archived or gone answers 422\n`deal_stage_unavailable`, and a closed stage 422 `deal_stage_closed`.",
         "operationId": "sequences_activate",
         "parameters": [
           {
@@ -27903,7 +27904,7 @@
     },
     "/api/v1/sequences/{sequenceId}/resume": {
       "post": {
-        "description": "Each enrollment continues from its current step. Due times move later by the time spent paused, so the spacing stays the same. A sequence that is not paused answers 409 `sequence_not_paused` and nothing changes. A sequence with an email that follows a deleted template answers 400 `sequence_activation_blocked` with blocker `email_template_deleted`: pick another template for that email first. A sequence with a step that would send nothing answers 409 `sequence_health_red` with the reason and its fix, and stays paused until the step is written or turned off.",
+        "description": "Each enrollment continues from its current step. Due times move later by the time spent paused, so the spacing stays the same. A sequence that is not paused answers 409 `sequence_not_paused` and nothing changes. A sequence with an email that follows a deleted template answers 400 `sequence_activation_blocked` with blocker `email_template_deleted`: pick another template for that email first. A sequence with a step that would send nothing answers 409 `sequence_health_red` with the reason and its fix, and stays paused until the step is written or turned off. `activation_warnings` on success name email setup that may keep mail from landing, as on `sequences_activate`. A Workflow with a `deal_create` step also needs the scope `work_records:write`, and a pipeline and an open stage that are not archived.",
         "operationId": "sequences_resume",
         "parameters": [
           {
@@ -28282,7 +28283,7 @@
     },
     "/api/v1/sequences/{sequenceId}/duplicate": {
       "post": {
-        "description": "Copies the steps, edges, triggers, exit conditions and send window into a new inactive draft, and returns the draft.",
+        "description": "Copies the steps, edges, triggers, exit conditions and send window into a new inactive draft, and returns the draft. A Workflow with a `deal_create` step also needs the scope `work_records:write`.",
         "operationId": "sequences_duplicate",
         "parameters": [
           {
@@ -28521,7 +28522,7 @@
     },
     "/api/v1/sequences/{sequenceId}/enrollments/{enrollmentId}/advance": {
       "post": {
-        "description": "Makes a contact enrollment’s pending run due now. Send windows still apply. Returns 404 when the contact enrollment is outside reach and 409 enrollment_not_waiting when no future run can advance, or when the contact is held at a paused step.",
+        "description": "Makes a contact enrollment’s pending run due now. Send windows still apply. Returns 404 when the contact enrollment is outside reach and 409 enrollment_not_waiting when no future run can advance, or when the contact is held at a paused step. A Workflow with a `deal_create` step, or a sequence that starts one, also needs the scope `work_records:write`, else 403 `insufficient_scope`.",
         "operationId": "sequences_advance_enrollment",
         "parameters": [
           {
@@ -29350,7 +29351,7 @@
         "x-member-access": "action"
       },
       "put": {
-        "description": "Creates or replaces the schedule of a broadcast. `once` needs `send_at`. `recurring` needs an\n`rrule` such as `FREQ=WEEKLY;BYDAY=MO;BYHOUR=9;BYMINUTE=0`, read in `timezone`. The rule takes only\n`FREQ` (`DAILY`, `WEEKLY`, `MONTHLY`), `INTERVAL` (1 to 100), `BYDAY`, `BYMONTHDAY`, `BYSETPOS`,\n`BYHOUR` and `BYMINUTE`, with the limits on `rrule`. `starts_on` and `ends_on` are days from\n2000-01-01 to 2100-12-31. Anything else answers 400 naming the part. The schedule is\nsaved as `draft` and sends nothing until `sequences_start_schedule`. Setting it again puts a\nstarted schedule back to `draft`, so start it again. It also cancels every run that has not\nended, and every enrollment an earlier run made that is still active. An automation answers 400.",
+        "description": "Creates or replaces the schedule of a broadcast. `once` needs `send_at`. `recurring` needs an\n`rrule` such as `FREQ=WEEKLY;BYDAY=MO;BYHOUR=9;BYMINUTE=0`, read in `timezone`. The rule takes only\n`FREQ` (`DAILY`, `WEEKLY`, `MONTHLY`), `INTERVAL` (1 to 100), `BYDAY`, `BYMONTHDAY`, `BYSETPOS`,\n`BYHOUR` and `BYMINUTE`, with the limits on `rrule`. `starts_on` and `ends_on` are days from\n2000-01-01 to 2100-12-31. Anything else answers 400 naming the part. The schedule is\nsaved as `draft` and sends nothing until `sequences_start_schedule`. Setting it again puts a\nstarted schedule back to `draft`, so start it again. While a run still sends, or people of it\nstill wait for their first message, it answers 409 `broadcast_sending` and changes nothing: wait\nfor the run to end, or stop it with `sequences_stop_schedule_run`. Otherwise it ends the earlier\nruns: a stopped run cannot resume, and people who still wait for a later message of an earlier\nrun do not get it. An automation answers 400.",
         "operationId": "sequences_set_schedule",
         "parameters": [
           {
@@ -29427,6 +29428,16 @@
               }
             }
           },
+          "409": {
+            "description": "`broadcast_sending`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
           "429": {
             "description": "More than 600 requests in 60 seconds from this client address",
             "content": {
@@ -29454,7 +29465,7 @@
         ],
         "x-iris-confirm": true,
         "x-iris-reverse": {
-          "irreversible": "Setting a schedule cancels the runs of the one before, and a new schedule cannot be removed."
+          "irreversible": "Setting a schedule ends the earlier runs, also for people who wait for a later message, and a new schedule cannot be removed."
         },
         "x-iris-scope": "sequences:write",
         "x-member-access": "action"
@@ -30286,7 +30297,7 @@
     },
     "/api/v1/sequences/{sequenceId}/audience-enrollments": {
       "post": {
-        "description": "Queues every contact the audience holds now (a static audience) or matches now (a dynamic\none), and answers 202 with how many it queued. Each contact then enrolls in the background,\nthrough the same opt-out and consent checks as an audience join. A contact who is opted out\nor suppressed, already active or paused in the sequence, or not linked to the location of a\nlocation-bound sequence is skipped. Contacts who join the audience later are not enrolled:\nfor that, give an automation an `audience_joined` trigger on the audience. A retry with the\nsame `idempotency_key` answers the first answer and queues nothing new. Without a key, a\nsecond call queues the members again, and those already in the sequence are skipped.\nAn inactive sequence answers 409 `sequence_inactive`, a paused one 409 `sequence_paused`, an\narchived audience 409 `audience_archived`. A broadcast takes contacts from its own audience,\nnot from this call. Ask the user first: the sequence sends real messages.",
+        "description": "Queues every contact the audience holds now (a static audience) or matches now (a dynamic\none), and answers 202 with how many it queued. Each contact then enrolls in the background,\nthrough the same opt-out and consent checks as an audience join. A contact who is opted out\nor suppressed, already active or paused in the sequence, or not linked to the location of a\nlocation-bound sequence is skipped. Contacts who join the audience later are not enrolled:\nfor that, give an automation an `audience_joined` trigger on the audience. A retry with the\nsame `idempotency_key` answers the first answer and queues nothing new. Without a key, a\nsecond call queues the members again, and those already in the sequence are skipped.\nAn inactive sequence answers 409 `sequence_inactive`, a paused one 409 `sequence_paused`, an\narchived audience 409 `audience_archived`. A broadcast takes contacts from its own audience,\nnot from this call. A sequence that starts a Workflow with a `deal_create` step also needs the scope\n`work_records:write`, else 403 `insufficient_scope`. Ask the user first: the sequence sends real messages.",
         "operationId": "sequences_enroll_audience",
         "parameters": [
           {
@@ -57587,7 +57598,7 @@
     },
     "/api/v1/marketing-agent/sessions/{sessionId}/approve": {
       "post": {
-        "description": "Runs each action of the proposed plan, which can create, change, turn on and turn off sequences.\nA sequence turned on sends to the contacts it enrolls. Send the `version` and `plan_hash` you read,\nso you approve the plan you saw: another one answers 409. Read each action’s outcome in `results`.",
+        "description": "Runs each action of the proposed plan, which can create, change, turn on and turn off sequences.\nA sequence turned on sends to the contacts it enrolls. Send the `version` and `plan_hash` you read,\nso you approve the plan you saw: another one answers 409. Read each action’s outcome in `results`.\nAn action on a Workflow with a `deal_create` step fails without the scope `work_records:write`.",
         "operationId": "marketing_agent_approve",
         "parameters": [
           {
@@ -58070,7 +58081,7 @@
     },
     "/api/v1/email-settings/verify": {
       "post": {
-        "description": "Signs in to the provider with the stored credential and records the result as `connection_verified`.\nA failed check answers 200 with `success` false, a `code` and a plain reason in `error`. It sends no email.",
+        "description": "Signs in to the provider with the stored credential and records the result as `connection_verified`. A credential that the provider rejects sets it to false. A Resend key that can only send passes the check and sets it to true. For another provider, a credential that may not read the account leaves it as it was, and so does an outage.\nA failed check answers 200 with `success` false, a `code` and a plain reason in `error`. It sends no email.",
         "operationId": "email_settings_verify_connection",
         "parameters": [],
         "responses": {
@@ -91993,7 +92004,7 @@
           },
           "step_action_types": {
             "type": "array",
-            "description": "Every `action_config.type` an `action` step of a Sequence or a broadcast may take. `post_to_slack` is listed only while Slack is connected, and `move_stage` only while the organization has a pipeline stage field. `assign` is not listed, because only a Workflow assigns an owner.",
+            "description": "Every `action_config.type` an `action` step of a Sequence or a broadcast may take. `post_to_slack` is listed only while Slack is connected, and `move_stage` only while the organization has a pipeline stage field. `assign` and `deal_create` are not listed, because only a Workflow takes them.",
             "items": {
               "type": "string",
               "enum": [
@@ -92004,13 +92015,14 @@
                 "post_to_slack",
                 "assign",
                 "move_stage",
-                "start_sequence_run"
+                "start_sequence_run",
+                "deal_create"
               ]
             }
           },
           "workflow_step_action_types": {
             "type": "array",
-            "description": "Every `action_config.type` an `action` step of a Workflow may take: `step_action_types` and `assign`, less `start_sequence_run`, because only a Sequence starts a Workflow.",
+            "description": "Every `action_config.type` an `action` step of a Workflow may take: `step_action_types`, `assign` and `deal_create`, less `start_sequence_run`, because only a Sequence starts a Workflow.",
             "items": {
               "type": "string",
               "enum": [
@@ -92021,7 +92033,8 @@
                 "post_to_slack",
                 "assign",
                 "move_stage",
-                "start_sequence_run"
+                "start_sequence_run",
+                "deal_create"
               ]
             }
           }
@@ -92481,6 +92494,10 @@
             "nullable": true,
             "description": "What the token sends when the value is empty and no fallback is written. Null sends empty text.",
             "x-iris-untrusted-text": false
+          },
+          "is_private": {
+            "type": "boolean",
+            "description": "True when a customer message may not carry the field: an email or text that uses it is refused. Absent for every other token."
           }
         },
         "required": [
@@ -93050,9 +93067,10 @@
               "post_to_slack",
               "assign",
               "move_stage",
-              "start_sequence_run"
+              "start_sequence_run",
+              "deal_create"
             ],
-            "description": "`add_tag` and `remove_tag` change one tag on the contact. `update_field` sets one contact field. `remove_from_sequences` ends the contact's enrollment in one other automation, or in all the others. `post_to_slack` posts a message to a channel of the organization's Slack workspace. It saves without a connection, but turning the sequence on answers the blocker `slack_not_connected` until `slack_get_status` says `connected`. `assign`, which only a Workflow takes, gives the contact to one person, or to a team in turns, and in a `member_left` Workflow moves every record of the person who left. `move_stage` moves the contact to a stage of the pipeline stage field. `start_sequence_run` starts a Workflow for the contact, and only a Sequence takes it. `sequences_capabilities` lists the types the organization can use."
+            "description": "`add_tag` and `remove_tag` change one tag on the contact. `update_field` sets one contact field. `remove_from_sequences` ends the contact's enrollment in one other automation, or in all the others. `post_to_slack` posts a message to a channel of the organization's Slack workspace. It saves without a connection, but turning the sequence on answers the blocker `slack_not_connected` until `slack_get_status` says `connected`. `assign`, which only a Workflow takes, gives the contact to one person, or to a team in turns, and in a `member_left` Workflow moves every record of the person who left. `move_stage` moves the contact to a stage of the pipeline stage field. `start_sequence_run` starts a Workflow for the contact, and only a Sequence takes it. `deal_create`, which only a Workflow takes, makes a deal for the contact in one pipeline and stage, and makes none while the contact has an open deal in that pipeline. A key needs the scope `work_records:write` to save, copy, turn on or run a Workflow with it, to make its webhook secret, or to save a Sequence that starts it, else 403 `insufficient_scope`. To save it or turn it on, a key bound to a person or a role that may not create deals, or to a Member, gets 403 `deal_step_not_allowed`. `sequences_capabilities` lists the types the organization can use."
           },
           "tag": {
             "type": "string",
@@ -93159,6 +93177,16 @@
             "maxLength": 200,
             "description": "Required on `move_stage`: one option of the pipeline stage field. With no stage field the save answers 422 `stage_field_missing`.",
             "x-iris-untrusted-text": "business_fact"
+          },
+          "work_type_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Required on `deal_create`: the `id` of a pipeline from `work_types_list`. An unknown one answers 422 `deal_stage_unavailable`, and so does an archived one, unless the saved step already names it. Turning the Workflow on needs a pipeline that is not archived."
+          },
+          "status_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Required on `deal_create`: the `id` of an open stage of that pipeline, where the deal starts. An unknown stage answers 422 `deal_stage_unavailable`, and a won or lost one 422 `deal_stage_closed`. An archived stage follows the rule of `work_type_id`."
           }
         },
         "required": [
@@ -93366,7 +93394,7 @@
             ]
           },
           "unknown_variables": {
-            "description": "Variables the organization does not have",
+            "description": "Variables the organization does not have, or that a customer message may not carry",
             "type": "array",
             "items": {
               "type": "string"
@@ -93762,7 +93790,7 @@
           "reason": {
             "type": "string",
             "nullable": true,
-            "description": "Why an action step skipped or failed",
+            "description": "Why an action step skipped or failed, such as `has_open_deal` or `stage_unavailable`. A `deal_create` step skips with `has_open_deal`, `not_needed` or `deal_outside_location`",
             "x-iris-untrusted-text": false
           },
           "fallback": {
@@ -93860,7 +93888,7 @@
           "stop_code": {
             "type": "string",
             "nullable": true,
-            "description": "Why it stopped, such as `cancelled` or `step_failed`",
+            "description": "Why it stopped, such as `cancelled`, `step_failed` or `stage_unavailable`",
             "x-iris-untrusted-text": false
           },
           "started_at": {
@@ -109485,12 +109513,13 @@
           },
           "connection_verified": {
             "type": "boolean",
-            "description": "Whether the last connection check passed"
+            "description": "Whether the last connection check or test email passed"
           },
           "last_verified_at": {
             "type": "string",
             "nullable": true,
-            "format": "date-time"
+            "format": "date-time",
+            "description": "When the provider last accepted (`connection_verified` true) or rejected (false) the credential in a check, or took a test email."
           },
           "has_credentials": {
             "type": "boolean",
@@ -112039,6 +112068,16 @@
             "nullable": true,
             "description": "The current name of the agent or sequence that created the task. Null for any other `actor_kind`, and when the agent or sequence no longer exists.",
             "x-iris-untrusted-text": "business_fact"
+          },
+          "sequence_kind": {
+            "type": "string",
+            "enum": [
+              "automation",
+              "broadcast",
+              "workflow"
+            ],
+            "nullable": true,
+            "description": "What the sequence that created the task is: a sequence (`automation`), a `broadcast` or a `workflow`. Null for any other `actor_kind`, and when the sequence no longer exists."
           }
         },
         "required": [
@@ -112046,7 +112085,8 @@
           "at",
           "conversation_key",
           "credential_id",
-          "actor_label"
+          "actor_label",
+          "sequence_kind"
         ]
       },
       "TaskDto": {
