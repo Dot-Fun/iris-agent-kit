@@ -1453,6 +1453,10 @@ The answer includes `policy_outcome`: `outcome` (`none`, `late_cancel` or `no_sh
 `fee_minor`, `currency`, `deposit_treatment` and the pinned `terms_version_id`. Business
 cancellations, appointments without a policy version and recurring series source rows return
 `none` with a zero fee.
+Read `deposit_outcome` for a paid deposit: `forfeit`, `credit` or `refund` after the customer cancelled or
+moved the booking, by the policy it was made with. Null means that the deposit is still with the booking, or
+that nothing of it was left: none was paid, it was returned, or an invoice used it. Iris moves no money, so a person gives the refund or the credit. When a fee is due,
+`deposit_treatment` follows `deposit_outcome` first (`credit` reads as `apply`), and then the policy.
 Send `customer` when the customer cancelled. Cancel and reschedule refuse started work with `appointment_started`.
 An explicit lifecycle transition can close started work as cancelled. It records the actor and reason.
 A MEMBER can transition and record minutes only for appointments whose primary staff member is that MEMBER.
@@ -3386,6 +3390,11 @@ Contact edits refresh agent prompts. Raising `access_class` above `contact_detai
 2. Call `booking_policies_get` to read its current `terms_version`.
 3. As an owner or admin, call `booking_policies_create` or `booking_policies_update` to publish terms.
 4. Call `terms_versions_get` with a booking's version ID to read the exact terms it accepted.
+5. For a paid deposit, set `deposit_on_timely_cancel` (`forfeit`, `credit` or `refund`) for a cancel by the
+   customer, and `deposit_on_move` (`transfer`, `forfeit`, `credit` or `refund`) for a move by the customer.
+   `transfer` keeps the deposit with the booking and is the default. A new `cancellation_policy` replaces the
+   old one, but without `deposit_on_move` it keeps the move rule in force. Read the result of one booking in
+   `deposit_outcome` with `appointments_get`.
 
 Policy writes require `booking_policies:write`. Policy reads require `booking_policies:read`.
 Exact version reads require `offerings:read`. Changing a policy affects later holds and never
@@ -3429,6 +3438,11 @@ These four writes require `contacts:write`. A manager needs the contacts power a
 2. Call `booking_policies_get` to read its current `terms_version`.
 3. As an owner or admin, call `booking_policies_create` or `booking_policies_update` to publish terms.
 4. Call `terms_versions_get` with a booking's version ID to read the exact terms it accepted.
+5. For a paid deposit, set `deposit_on_timely_cancel` (`forfeit`, `credit` or `refund`) for a cancel by the
+   customer, and `deposit_on_move` (`transfer`, `forfeit`, `credit` or `refund`) for a move by the customer.
+   `transfer` keeps the deposit with the booking and is the default. A new `cancellation_policy` replaces the
+   old one, but without `deposit_on_move` it keeps the move rule in force. Read the result of one booking in
+   `deposit_outcome` with `appointments_get`.
 
 ### Configure groups and labels
 

@@ -10285,7 +10285,7 @@
     },
     "/api/v1/appointments/{appointmentId}/cancel": {
       "post": {
-        "description": "Cancels the appointment, removes it from Google Calendar and stops its reminders.\nA started appointment answers 409 appointment_started. cancelled_by_kind defaults to business. Send customer when the customer cancelled.\nIdempotent: cancelling a cancelled appointment returns it and only retries the Google removal.\nA repeating appointment answers 409 `recurring_series_not_supported` and nothing changes:\none occurrence carries the series id, so a cancel would cancel every occurrence. Change it in the Iris dashboard.\nThe response includes `policy_outcome`, evaluated from the appointment's pinned policy snapshot. It is `none` for a business cancellation, a timely customer cancellation, or an appointment without a policy snapshot.\nAt a staffed location a member’s credential books and checks only its own times, and changes only its own appointments. Anything else answers 403 `insufficient_role`. A manager’s credential with the appointments power books, checks and changes anyone’s appointments at its own locations.",
+        "description": "Cancels the appointment, removes it from Google Calendar and stops its reminders.\nA started appointment answers 409 appointment_started. cancelled_by_kind defaults to business. Send customer when the customer cancelled.\nIdempotent: cancelling a cancelled appointment returns it and only retries the Google removal.\nA repeating appointment answers 409 `recurring_series_not_supported` and nothing changes:\none occurrence carries the series id, so a cancel would cancel every occurrence. Change it in the Iris dashboard.\nThe response includes `policy_outcome`, evaluated from the appointment's pinned policy snapshot. It is `none` for a business cancellation, a timely customer cancellation, or an appointment without a policy snapshot. When a fee is due, `deposit_treatment` follows `deposit_outcome` first (`credit` reads as `apply`), and then the policy.\nAt a staffed location a member’s credential books and checks only its own times, and changes only its own appointments. Anything else answers 403 `insufficient_role`. A manager’s credential with the appointments power books, checks and changes anyone’s appointments at its own locations.",
         "operationId": "appointments_cancel",
         "parameters": [
           {
@@ -79502,7 +79502,7 @@
           "cancellation_policy": {
             "type": "object",
             "additionalProperties": true,
-            "description": "Version 1 policy: notice_minutes (null or nonnegative integer), late_fee (kind none, fixed with amount_minor and currency, or percent with ppm), deposit_on_late_cancel (forfeit, credit, refund), deposit_on_timely_cancel (credit, refund), deposit_treatment (apply, forfeit, refund). Omitted means no fees.",
+            "description": "Version 1 policy: notice_minutes (null or nonnegative integer), late_fee (kind none, fixed with amount_minor and currency, or percent with ppm), deposit_on_late_cancel (forfeit, credit, refund), deposit_on_timely_cancel (forfeit, credit, refund), deposit_on_move (optional: transfer, forfeit, credit, refund), deposit_treatment (apply, forfeit, refund). Omitted means no fees. deposit_on_move is what a paid deposit does when the customer moves the booking. The default is transfer: it stays with the booking. An update that leaves deposit_on_move out keeps the rule in force, and transfer sets the default again.",
             "example": {
               "notice_minutes": 1440,
               "late_fee": {
@@ -79512,6 +79512,7 @@
               },
               "deposit_on_late_cancel": "credit",
               "deposit_on_timely_cancel": "refund",
+              "deposit_on_move": "transfer",
               "deposit_treatment": "apply"
             }
           },
@@ -79553,7 +79554,7 @@
           "cancellation_policy": {
             "type": "object",
             "additionalProperties": true,
-            "description": "Version 1 policy: notice_minutes (null or nonnegative integer), late_fee (kind none, fixed with amount_minor and currency, or percent with ppm), deposit_on_late_cancel (forfeit, credit, refund), deposit_on_timely_cancel (credit, refund), deposit_treatment (apply, forfeit, refund). Omitted means no fees.",
+            "description": "Version 1 policy: notice_minutes (null or nonnegative integer), late_fee (kind none, fixed with amount_minor and currency, or percent with ppm), deposit_on_late_cancel (forfeit, credit, refund), deposit_on_timely_cancel (forfeit, credit, refund), deposit_on_move (optional: transfer, forfeit, credit, refund), deposit_treatment (apply, forfeit, refund). Omitted means no fees. deposit_on_move is what a paid deposit does when the customer moves the booking. The default is transfer: it stays with the booking. An update that leaves deposit_on_move out keeps the rule in force, and transfer sets the default again.",
             "example": {
               "notice_minutes": 1440,
               "late_fee": {
@@ -79563,6 +79564,7 @@
               },
               "deposit_on_late_cancel": "credit",
               "deposit_on_timely_cancel": "refund",
+              "deposit_on_move": "transfer",
               "deposit_treatment": "apply"
             }
           },
@@ -85237,6 +85239,16 @@
               "business"
             ]
           },
+          "deposit_outcome": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "forfeit",
+              "credit",
+              "refund"
+            ],
+            "description": "What the policy pinned on the booking did with the paid deposit when the customer cancelled or moved the booking: forfeit (the business keeps it), credit or refund. Null while the deposit is still with the booking, or when nothing of it was left: none was paid, it was returned, or an invoice used it. Iris records the result and moves no money."
+          },
           "actual_minutes": {
             "type": "number",
             "nullable": true,
@@ -85468,6 +85480,7 @@
           "state_label",
           "started_at",
           "cancelled_by_kind",
+          "deposit_outcome",
           "actual_minutes",
           "id",
           "title",
