@@ -930,7 +930,7 @@ It may book a new client: any contact at its locations whose id it has.
 ### 1. Find a contact
 
 1. If you have an email, call `contacts_search` with `email`. It returns the exact match only.
-2. Otherwise call `contacts_search` with `q` (part of a name, email or phone).
+2. Otherwise call `contacts_search` with `q` (part of a name, email or phone). A whole phone number works in any usual form, such as `(303) 555-0158`.
    To find contacts where `identity_unknown` is true and no email is on file, add `no_way_to_contact=true`. An unknown caller can be in this list. Each contact carries `no_way_to_contact`. A credential that cannot see `contact.endpoints` gets null for it, and the filter answers 422 `field_not_searchable`.
    Each contact also carries `tags`, its tag names, so an export needs no `contacts_get` call to read them. To read every contact, page with `page` and `limit` (at most 100) until a page comes back with no items. A `page` past the last one answers an empty page with the real `total`.
 3. If more than one contact matches, show the user the candidates (name, email, phone) and ask.

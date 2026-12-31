@@ -1428,7 +1428,7 @@ Export contacts as CSV
 
 - `contact_ids` (query, array of string uuid): Export these contacts within the credential’s scope. Takes precedence over q.
 - `location_id` (query, string uuid): Only the contacts linked to this location
-- `q` (query, string): Free text. Only contacts whose name, email or phone contains it.
+- `q` (query, string): Free text. Only contacts whose name, email or phone contains it. A whole phone number matches in any usual form, such as `(303) 555-0158`: ten US or Canadian digits, or a number with its country code after `+` or `00`. In a URL, encode the `+` as `%2B`.
 - `import_job_id` (query, string uuid): Only the contacts this import job added or changed. An import job of another business answers 404.
 
 ### contacts_find_by_endpoint
@@ -1682,7 +1682,7 @@ Search viewable contact fields
 - `columns` (query, string): Comma-separated list of plan, next_visit, owed and account
 - `archived` (query, string, one of `exclude`, `include`, `only`)
 - `owner_id` (query, string uuid): Filter by the contact owner’s membership ID
-- `q` (query, string): Free text. Matches contacts whose name, email or phone contains it, without regard to case.
+- `q` (query, string): Free text. Matches contacts whose name, email or phone contains it, without regard to case. A whole phone number matches in any usual form, such as `(303) 555-0158`: ten US or Canadian digits, or a number with its country code after `+` or `00`. In a URL, encode the `+` as `%2B`.
 - `email` (query, string email): Exact email, without regard to case
 - `external_id` (query, string): The exact ID another system gave the contact, case kept, as `contacts_upsert` stored it. Returns at most one contact.
 - `external_source` (query, string): The system that gave `external_id`. Default `default`. Send it only with `external_id`.
