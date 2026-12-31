@@ -18,7 +18,7 @@ Turn a subagent on, so it takes calls
 
 ### agents_create_subagent
 
-`POST /api/v1/agents/subagents`. Scope: `agents:write`. Member: `deny`. Changes: `agents`. Idempotent: send `idempotency_key`.
+`POST /api/v1/agents/subagents`. Scope: `agents:write`. Member: `deny`. Confirm: required. Changes: `agents`. Idempotent: send `idempotency_key`.
 
 Add a subagent that the orchestrator transfers calls to
 
@@ -98,7 +98,7 @@ List the versions an agent has published
 
 ### agents_retry_provisioning
 
-`POST /api/v1/agents/{agentId}/retry`. Scope: `agents:write`. Member: `deny`. Changes: `agents`.
+`POST /api/v1/agents/{agentId}/retry`. Scope: `agents:write`. Member: `deny`. Confirm: required. Changes: `agents`.
 
 Build a failed subagent’s voice agent again
 
@@ -116,7 +116,7 @@ Put an earlier version of an agent back on the phone line
 
 ### agents_update
 
-`PATCH /api/v1/agents/{agentId}`. Scope: `agents:write`. Member: `deny`. Changes: `agents`.
+`PATCH /api/v1/agents/{agentId}`. Scope: `agents:write`. Member: `deny`. Confirm: required. Changes: `agents`.
 
 Change a phone agent’s name, greeting or prompt fields
 
@@ -212,7 +212,7 @@ Transfer available units to one contact or group when sold terms allow it; prese
 
 ### appointment_series_end
 
-`POST /api/v1/appointment-series/{seriesId}/end`. Scope: `appointments:write`. Member: `action`. Action (`x-iris-action`): `appointment.edit`. Changes: `appointments`.
+`POST /api/v1/appointment-series/{seriesId}/end`. Scope: `appointments:write`. Member: `action`. Action (`x-iris-action`): `appointment.edit`. Confirm: required. Changes: `appointments`.
 
 End a live or ended appointment series
 
@@ -239,7 +239,7 @@ List live or ended appointment series occurrences
 
 ### appointment_series_replace
 
-`PUT /api/v1/appointment-series/{seriesId}`. Scope: `appointments:write`. Member: `scoped`. Action (`x-iris-action`): `appointment.edit`. Changes: `appointments`.
+`PUT /api/v1/appointment-series/{seriesId}`. Scope: `appointments:write`. Member: `scoped`. Action (`x-iris-action`): `appointment.edit`. Confirm: required. Changes: `appointments`.
 
 Replace a live or ended appointment series
 
@@ -284,7 +284,7 @@ Cancel an appointment
 
 ### appointments_create
 
-`POST /api/v1/appointments`. Scope: `appointments:write`. Member: `action`. Action (`x-iris-action`): `appointment.book`. Changes: `appointments`. Idempotent: send `idempotency_key`.
+`POST /api/v1/appointments`. Scope: `appointments:write`. Member: `action`. Action (`x-iris-action`): `appointment.book`. Confirm: required. Changes: `appointments`. Idempotent: send `idempotency_key`.
 
 Book an appointment for a contact
 
@@ -312,7 +312,7 @@ Book an appointment for a contact
 
 ### appointments_detach_occurrence
 
-`POST /api/v1/appointments/{appointmentId}/occurrences/{occurrenceStart}/detach`. Scope: `appointments:write`. Member: `action`. Action (`x-iris-action`): `appointment.edit`. Changes: `appointments`.
+`POST /api/v1/appointments/{appointmentId}/occurrences/{occurrenceStart}/detach`. Scope: `appointments:write`. Member: `action`. Action (`x-iris-action`): `appointment.edit`. Confirm: required. Changes: `appointments`.
 
 Detach one occurrence from an appointment series
 
@@ -337,7 +337,7 @@ Get the self-service link of an appointment
 
 ### appointments_keep_conflicted
 
-`POST /api/v1/appointments/{appointmentId}/keep`. Scope: `appointments:write`. Member: `deny`. Manager power: `staff`. Changes: `appointments`.
+`POST /api/v1/appointments/{appointmentId}/keep`. Scope: `appointments:write`. Member: `deny`. Manager power: `staff`. Confirm: required. Changes: `appointments`.
 
 Keep a conflicted appointment as it is
 
@@ -366,7 +366,7 @@ List appointments whose team member cannot do them
 
 ### appointments_record_minutes
 
-`POST /api/v1/appointments/{appointmentId}/record-minutes`. Scope: `appointments:write`. Member: `scoped`. Changes: `appointments`.
+`POST /api/v1/appointments/{appointmentId}/record-minutes`. Scope: `appointments:write`. Member: `scoped`. Confirm: required. Changes: `appointments`.
 
 Record actual minutes on a completed appointment
 
@@ -376,7 +376,7 @@ Record actual minutes on a completed appointment
 
 ### appointments_reschedule
 
-`POST /api/v1/appointments/{appointmentId}/reschedule`. Scope: `appointments:write`. Member: `action`. Action (`x-iris-action`): `appointment.reschedule`. Changes: `appointments`.
+`POST /api/v1/appointments/{appointmentId}/reschedule`. Scope: `appointments:write`. Member: `action`. Action (`x-iris-action`): `appointment.reschedule`. Confirm: required. Changes: `appointments`.
 
 Move an appointment to a new time
 
@@ -384,6 +384,7 @@ Move an appointment to a new time
 - `start_time` (body, string date-time, required)
 - `end_time` (body, string date-time, required)
 - `hold_id` (body, string uuid): Confirm a hold for this appointment and target time. Omit to create and confirm one atomically.
+- `notify_customer` (body, boolean): Whether the customer hears of the move. true: the appointment confirmation goes out again with the new time. false: the customer gets no message about the move. Reminders move to the new time and team notices go out in each case. Omit it to send only what the active `appointment_rescheduled` sequences send.
 
 ### appointments_reset_self_service_link
 
@@ -395,7 +396,7 @@ Reset the self-service link of an appointment
 
 ### appointments_transition
 
-`POST /api/v1/appointments/{appointmentId}/transition`. Scope: `appointments:write`. Member: `scoped`. Changes: `appointments`.
+`POST /api/v1/appointments/{appointmentId}/transition`. Scope: `appointments:write`. Member: `scoped`. Confirm: required. Changes: `appointments`.
 
 Start, complete, mark no-show, cancel or reopen an appointment
 
@@ -408,7 +409,7 @@ Start, complete, mark no-show, cancel or reopen an appointment
 
 ### appointments_update
 
-`PATCH /api/v1/appointments/{appointmentId}`. Scope: `appointments:write`. Member: `action`. Action (`x-iris-action`): `appointment.edit`. Changes: `appointments`.
+`PATCH /api/v1/appointments/{appointmentId}`. Scope: `appointments:write`. Member: `action`. Action (`x-iris-action`): `appointment.edit`. Confirm: required. Changes: `appointments`.
 
 Change an appointment’s title, notes or attendee details
 
@@ -423,7 +424,7 @@ Change an appointment’s title, notes or attendee details
 
 ### appointments_update_details
 
-`PATCH /api/v1/appointments/{appointmentId}/details`. Scope: `appointments:write`. Member: `scoped`. Changes: `appointments`.
+`PATCH /api/v1/appointments/{appointmentId}/details`. Scope: `appointments:write`. Member: `scoped`. Confirm: required. Changes: `appointments`.
 
 Change an appointment’s status, place, time zone, all-day flag or repeat rule
 
@@ -635,7 +636,7 @@ Count the contacts a draft definition matches
 
 ### audiences_remove_member
 
-`DELETE /api/v1/audiences/{audienceId}/members/{contactId}`. Scope: `audiences:write`. Member: `action`. Action (`x-iris-action`): `audiences.manage`. Confirm: required. Changes: `audiences`.
+`DELETE /api/v1/audiences/{audienceId}/members/{contactId}`. Scope: `audiences:write`. Member: `action`. Action (`x-iris-action`): `audiences.manage`. Changes: `audiences`.
 
 Remove a contact from a static audience
 
@@ -978,7 +979,7 @@ Revoke a calendar feed
 
 ### calendar_feeds_update_settings
 
-`PATCH /api/v1/calendar/feeds/settings`. Scope: `calendar:write`. Member: `deny`. Changes: `calendar`.
+`PATCH /api/v1/calendar/feeds/settings`. Scope: `calendar:write`. Member: `deny`. Confirm: required. Changes: `calendar`.
 
 Turn customer contact details in calendar feeds on or off
 
@@ -987,7 +988,7 @@ Turn customer contact details in calendar feeds on or off
 
 ### calendar_self_service_links_update_settings
 
-`PATCH /api/v1/calendar/self-service-links/settings`. Scope: `calendar:write`. Member: `deny`. Changes: `calendar`.
+`PATCH /api/v1/calendar/self-service-links/settings`. Scope: `calendar:write`. Member: `deny`. Confirm: required. Changes: `calendar`.
 
 Turn customers’ self-service appointment links on or off
 
@@ -1004,7 +1005,7 @@ Read the calendar settings
 
 ### calendar_settings_update
 
-`PATCH /api/v1/calendar/settings`. Scope: `calendar:write`. Member: `deny`. Manager power: `location_settings`. Changes: `calendar`.
+`PATCH /api/v1/calendar/settings`. Scope: `calendar:write`. Member: `deny`. Manager power: `location_settings`. Confirm: required. Changes: `calendar`.
 
 Turn agent booking on or off, or change a location’s booking schedule
 
@@ -1122,7 +1123,7 @@ List the calendars appointments can be booked on
 
 ### call_forwarding_create
 
-`POST /api/v1/call-forwarding`. Scope: `call_forwarding:write`. Member: `deny`. Changes: `call_forwarding`. Idempotent: send `idempotency_key`.
+`POST /api/v1/call-forwarding`. Scope: `call_forwarding:write`. Member: `deny`. Confirm: required. Changes: `call_forwarding`. Idempotent: send `idempotency_key`.
 
 Add a call forwarding number
 
@@ -1159,7 +1160,7 @@ List the call forwarding numbers
 
 ### call_forwarding_update
 
-`PATCH /api/v1/call-forwarding/{callForwardingId}`. Scope: `call_forwarding:write`. Member: `deny`. Changes: `call_forwarding`.
+`PATCH /api/v1/call-forwarding/{callForwardingId}`. Scope: `call_forwarding:write`. Member: `deny`. Confirm: required. Changes: `call_forwarding`.
 
 Change a call forwarding number
 
@@ -1243,7 +1244,7 @@ Get the organization’s web chat widget
 
 ### chat_widget_update
 
-`PATCH /api/v1/chat-widget`. Scope: `chat_widget:write`. Member: `deny`. Changes: `chat_widget`.
+`PATCH /api/v1/chat-widget`. Scope: `chat_widget:write`. Member: `deny`. Confirm: required. Changes: `chat_widget`.
 
 Change the organization’s web chat widget
 
@@ -1286,7 +1287,7 @@ Add a postal address to a contact
 
 ### contacts_add_endpoint
 
-`POST /api/v1/contacts/{contactId}/endpoints`. Scope: `contacts:write`. Member: `action`. Action (`x-iris-action`): `contact.edit`. Changes: `contacts`. Idempotent: send `idempotency_key`.
+`POST /api/v1/contacts/{contactId}/endpoints`. Scope: `contacts:write`. Member: `action`. Action (`x-iris-action`): `contact.edit`. Confirm: required. Changes: `contacts`. Idempotent: send `idempotency_key`.
 
 Add a phone number or email address to a contact
 
@@ -1319,7 +1320,7 @@ Block a sender or keep an address out of the CRM
 
 ### contacts_add_note
 
-`POST /api/v1/contacts/{contactId}/notes`. Scope: `contacts:write`. Member: `action`. Action (`x-iris-action`): `contact.edit`. Changes: `contacts`. Idempotent: send `idempotency_key`.
+`POST /api/v1/contacts/{contactId}/notes`. Scope: `contacts:write`. Member: `action`. Action (`x-iris-action`): `contact.edit`. Confirm: required. Changes: `contacts`. Idempotent: send `idempotency_key`.
 
 Add a note to a contact
 
@@ -1693,7 +1694,7 @@ Search viewable contact fields
 
 ### contacts_set_communication
 
-`POST /api/v1/contacts/{contactId}/communication`. Scope: `contacts:write`. Member: `scoped`. Action (`x-iris-action`): `contact.edit`. Changes: `contacts`.
+`POST /api/v1/contacts/{contactId}/communication`. Scope: `contacts:write`. Member: `scoped`. Action (`x-iris-action`): `contact.edit`. Confirm: required. Changes: `contacts`.
 
 Set a communication rule and return readable contact communication facts
 
@@ -1705,7 +1706,7 @@ Set a communication rule and return readable contact communication facts
 
 ### contacts_set_do_not_contact
 
-`POST /api/v1/contacts/{contactId}/do-not-contact`. Scope: `contacts:write`. Member: `deny`. Manager power: `contacts`. Changes: `contacts`.
+`POST /api/v1/contacts/{contactId}/do-not-contact`. Scope: `contacts:write`. Member: `deny`. Manager power: `contacts`. Confirm: required. Changes: `contacts`.
 
 Turn Do not contact on or off for a person
 
@@ -1763,7 +1764,7 @@ Suppress an email address or phone number
 
 ### contacts_update
 
-`PATCH /api/v1/contacts/{contactId}`. Scope: `contacts:write`. Member: `action`. Action (`x-iris-action`): `contact.edit`. Changes: `contacts`.
+`PATCH /api/v1/contacts/{contactId}`. Scope: `contacts:write`. Member: `action`. Action (`x-iris-action`): `contact.edit`. Confirm: required. Changes: `contacts`.
 
 Update a contact and its relationships
 
@@ -1811,7 +1812,7 @@ Change a contact’s owner, company or extra addresses at a location
 
 ### contacts_update_endpoint
 
-`PATCH /api/v1/contacts/{contactId}/endpoints/{endpointId}`. Scope: `contacts:write`. Member: `action`. Action (`x-iris-action`): `contact.edit`. Changes: `contacts`.
+`PATCH /api/v1/contacts/{contactId}/endpoints/{endpointId}`. Scope: `contacts:write`. Member: `action`. Action (`x-iris-action`): `contact.edit`. Confirm: required. Changes: `contacts`.
 
 Update an endpoint label or primary flag
 
@@ -1882,7 +1883,7 @@ Show what each AI agent can read and write
 
 ### context_access_pin_snapshot
 
-`PUT /api/v1/context-engine/access/pin`. Scope: `context_access:write`. Member: `deny`. Changes: `context_access`.
+`PUT /api/v1/context-engine/access/pin`. Scope: `context_access:write`. Member: `deny`. Confirm: required. Changes: `context_access`.
 
 Pin an agent to a published snapshot
 
@@ -1899,7 +1900,7 @@ Remove an add-on agent from the workspace
 
 ### context_access_set_ceiling
 
-`PUT /api/v1/context-engine/access/ceiling`. Scope: `context_access:write`. Member: `deny`. Changes: `context_access`.
+`PUT /api/v1/context-engine/access/ceiling`. Scope: `context_access:write`. Member: `deny`. Confirm: required. Changes: `context_access`.
 
 Set the most sensitive facts an agent may read
 
@@ -1908,7 +1909,7 @@ Set the most sensitive facts an agent may read
 
 ### context_access_set_grant
 
-`PUT /api/v1/context-engine/access/grants`. Scope: `context_access:write`. Member: `deny`. Changes: `context_access`.
+`PUT /api/v1/context-engine/access/grants`. Scope: `context_access:write`. Member: `deny`. Confirm: required. Changes: `context_access`.
 
 Grant or deny an agent access to facts
 
@@ -2025,7 +2026,7 @@ List the fact snapshots
 
 ### context_engine_publish_snapshot
 
-`POST /api/v1/context-engine/snapshots/{snapshotId}/publish`. Scope: `context_engine:write`. Member: `deny`. Changes: `context_engine`.
+`POST /api/v1/context-engine/snapshots/{snapshotId}/publish`. Scope: `context_engine:write`. Member: `deny`. Confirm: required. Changes: `context_engine`.
 
 Publish a captured snapshot
 
@@ -2076,7 +2077,7 @@ Set the kind of business Iris treats the organization as
 
 ### context_engine_set_fact_sharing
 
-`PATCH /api/v1/context-engine/facts/sharing`. Scope: `context_engine:write`. Member: `deny`. Changes: `context_engine`.
+`PATCH /api/v1/context-engine/facts/sharing`. Scope: `context_engine:write`. Member: `deny`. Confirm: required. Changes: `context_engine`.
 
 Set who Iris may share a fact with
 
@@ -3563,7 +3564,7 @@ Restore a custom field. Contact name clashes return 422 field_builtin_contact_na
 
 ### fields_update
 
-`PATCH /api/v1/fields/{fieldId}`. Scope: `fields:write`. Member: `action`. Action (`x-iris-action`): `fields.manage`. Changes: `fields`.
+`PATCH /api/v1/fields/{fieldId}`. Scope: `fields:write`. Member: `action`. Action (`x-iris-action`): `fields.manage`. Confirm: required. Changes: `fields`.
 
 Change a custom field. Contact name clashes return 422 field_builtin_contact_name
 
@@ -4579,7 +4580,7 @@ Link a held record to the GoHighLevel object the user found
 
 ### ghl_reconnect
 
-`POST /api/v1/integrations/ghl/mappings/{mappingId}/reconnect`. Scope: `integrations:write`. Member: `deny`. Changes: `integrations`.
+`POST /api/v1/integrations/ghl/mappings/{mappingId}/reconnect`. Scope: `integrations:write`. Member: `deny`. Confirm: required. Changes: `integrations`.
 
 Turn the sync of a mapping back on
 
@@ -4705,7 +4706,7 @@ Change the custom field pairs of a mapping
 
 ### ghl_update_engagement_settings
 
-`PUT /api/v1/integrations/ghl/mappings/{mappingId}/engagement/config`. Scope: `integrations:write`. Member: `deny`. Changes: `integrations`.
+`PUT /api/v1/integrations/ghl/mappings/{mappingId}/engagement/config`. Scope: `integrations:write`. Member: `deny`. Confirm: required. Changes: `integrations`.
 
 Change the engagement settings of a mapping
 
@@ -5056,7 +5057,7 @@ Revoke an invitation
 
 ### knowledge_base_create
 
-`POST /api/v1/agents/{agentId}/knowledge-base`. Scope: `knowledge_base:write`. Member: `deny`. Changes: `knowledge_base`. Idempotent: send `idempotency_key`.
+`POST /api/v1/agents/{agentId}/knowledge-base`. Scope: `knowledge_base:write`. Member: `deny`. Confirm: required. Changes: `knowledge_base`. Idempotent: send `idempotency_key`.
 
 Add a document to an agent’s knowledge base
 
@@ -5165,7 +5166,7 @@ List the locations appointments can be booked at
 
 ### locations_set_default
 
-`PUT /api/v1/locations/{locationId}/default`. Scope: `locations:write`. Member: `deny`. Changes: `locations`.
+`PUT /api/v1/locations/{locationId}/default`. Scope: `locations:write`. Member: `deny`. Confirm: required. Changes: `locations`.
 
 Make an active location the organization’s default
 
@@ -5317,7 +5318,7 @@ Remove a member from the organization
 
 ### members_set_access_level
 
-`PUT /api/v1/members/{membershipId}/access-level`. Scope: `members:write`. Member: `deny`. Manager power: `access_levels`. Changes: `members`.
+`PUT /api/v1/members/{membershipId}/access-level`. Scope: `members:write`. Member: `deny`. Manager power: `access_levels`. Confirm: required. Changes: `members`.
 
 Set a member’s record level
 
@@ -5347,7 +5348,7 @@ Let a person pay for Iris, or stop it
 
 ### members_set_locations
 
-`PUT /api/v1/members/{membershipId}/locations`. Scope: `members:write`. Member: `deny`. Changes: `members`.
+`PUT /api/v1/members/{membershipId}/locations`. Scope: `members:write`. Member: `deny`. Confirm: required. Changes: `members`.
 
 Set a manager’s or member’s locations
 
@@ -5357,7 +5358,7 @@ Set a manager’s or member’s locations
 
 ### members_set_manager_powers
 
-`PUT /api/v1/members/{membershipId}/manager-powers`. Scope: `members:write`. Member: `deny`. Changes: `members`.
+`PUT /api/v1/members/{membershipId}/manager-powers`. Scope: `members:write`. Member: `deny`. Confirm: required. Changes: `members`.
 
 Set a manager’s powers
 
@@ -5377,7 +5378,7 @@ Let a member text their clients, or stop it
 
 ### members_update_agent_access
 
-`PATCH /api/v1/members/{membershipId}/agent-access`. Scope: `members:write`. Member: `deny`. Manager power: `staff`. Changes: `members`.
+`PATCH /api/v1/members/{membershipId}/agent-access`. Scope: `members:write`. Member: `deny`. Manager power: `staff`. Confirm: required. Changes: `members`.
 
 Switch a member’s agent access off or on
 
@@ -5579,7 +5580,7 @@ Turn agent access off or on for admins, managers or members
 
 ### organization_set_close_rule
 
-`PUT /api/v1/organization/close-rule`. Scope: `organization:write`. Member: `deny`. Changes: `organization`.
+`PUT /api/v1/organization/close-rule`. Scope: `organization:write`. Member: `deny`. Confirm: required. Changes: `organization`.
 
 Turn on or off the rule that only a work record’s owner or a manager closes it
 
@@ -5588,7 +5589,7 @@ Turn on or off the rule that only a work record’s owner or a manager closes it
 
 ### organization_update
 
-`PATCH /api/v1/organization`. Scope: `organization:write`. Member: `deny`. Changes: `organization`.
+`PATCH /api/v1/organization`. Scope: `organization:write`. Member: `deny`. Confirm: required. Changes: `organization`.
 
 Change the organization’s industry, website, timezone or default owner
 
@@ -5822,7 +5823,7 @@ Send a payment receipt to chosen recipients, or request staff approval
 
 ### phone_lines_add_location
 
-`POST /api/v1/phone-lines/{phoneLineId}/locations/{locationId}`. Scope: `phone_lines:write`. Member: `deny`. Changes: `phone_lines`.
+`POST /api/v1/phone-lines/{phoneLineId}/locations/{locationId}`. Scope: `phone_lines:write`. Member: `deny`. Confirm: required. Changes: `phone_lines`.
 
 Add one location a phone line answers for
 
@@ -5897,7 +5898,7 @@ List the US A2P 10DLC texting registration of each line
 
 ### phone_lines_reconnect
 
-`POST /api/v1/phone-lines/{phoneLineId}/reconnect`. Scope: `phone_lines:write`. Member: `deny`. Changes: `phone_lines`.
+`POST /api/v1/phone-lines/{phoneLineId}/reconnect`. Scope: `phone_lines:write`. Member: `deny`. Confirm: required. Changes: `phone_lines`.
 
 Reconnect a disconnected phone line
 
@@ -5906,7 +5907,7 @@ Reconnect a disconnected phone line
 
 ### phone_lines_retry
 
-`POST /api/v1/phone-lines/{phoneLineId}/retry`. Scope: `phone_lines:write`. Member: `deny`. Changes: `phone_lines`.
+`POST /api/v1/phone-lines/{phoneLineId}/retry`. Scope: `phone_lines:write`. Member: `deny`. Confirm: required. Changes: `phone_lines`.
 
 Retry the import of a failed phone line
 
@@ -5914,7 +5915,7 @@ Retry the import of a failed phone line
 
 ### phone_lines_set_routing
 
-`PUT /api/v1/phone-lines/{phoneLineId}/routing`. Scope: `phone_lines:write`. Member: `deny`. Changes: `phone_lines`.
+`PUT /api/v1/phone-lines/{phoneLineId}/routing`. Scope: `phone_lines:write`. Member: `deny`. Confirm: required. Changes: `phone_lines`.
 
 Set the locations a phone line answers for
 
@@ -7518,7 +7519,7 @@ Add a work record comment with work_record.edit permission
 
 ### work_records_archive
 
-`POST /api/v1/work-records/{workRecordId}/archive`. Scope: `work_records:write`. Member: `scoped`. Action (`x-iris-action`): `work_record.archive`. Changes: `work_records`.
+`POST /api/v1/work-records/{workRecordId}/archive`. Scope: `work_records:write`. Member: `scoped`. Action (`x-iris-action`): `work_record.archive`. Confirm: required. Changes: `work_records`.
 
 Archive a work record
 

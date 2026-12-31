@@ -3203,6 +3203,7 @@
         "x-iris-changes": [
           "contacts"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "restore": {
             "operation": "contacts_get",
@@ -3459,6 +3460,7 @@
         "x-iris-changes": [
           "contacts"
         ],
+        "x-iris-confirm": true,
         "x-iris-idempotent": true,
         "x-iris-reverse": {
           "irreversible": "Archive the endpoint with contacts_archive_endpoint."
@@ -3590,6 +3592,7 @@
         "x-iris-changes": [
           "contacts"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "irreversible": "Restore the prior label or primary endpoint manually."
         },
@@ -4390,6 +4393,7 @@
         "x-iris-changes": [
           "contacts"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "irreversible": "Set the prior communication state again with contacts_set_communication."
         },
@@ -4731,6 +4735,7 @@
         "x-iris-changes": [
           "contacts"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "irreversible": "Set the prior switch state again with contacts_set_do_not_contact."
         },
@@ -6142,6 +6147,7 @@
         "x-iris-changes": [
           "contacts"
         ],
+        "x-iris-confirm": true,
         "x-iris-idempotent": true,
         "x-iris-reverse": {
           "operation": "contacts_delete_note",
@@ -9062,6 +9068,7 @@
         "x-iris-changes": [
           "appointments"
         ],
+        "x-iris-confirm": true,
         "x-iris-idempotent": true,
         "x-iris-reverse": {
           "irreversible": "Booking an appointment can send the customer a confirmation."
@@ -9174,6 +9181,7 @@
         "x-iris-changes": [
           "appointments"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "irreversible": "Detaching an occurrence creates a standalone appointment."
         },
@@ -9677,6 +9685,7 @@
         "x-iris-changes": [
           "appointments"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "restore": {
             "operation": "appointments_get",
@@ -9812,6 +9821,7 @@
         "x-iris-changes": [
           "appointments"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "restore": {
             "operation": "appointments_get",
@@ -9927,6 +9937,7 @@
         "x-iris-changes": [
           "appointments"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "irreversible": "Kept causes stay kept. The appointment comes back to the list only when a new cause appears."
         },
@@ -9937,7 +9948,7 @@
     },
     "/api/v1/appointments/{appointmentId}/reschedule": {
       "post": {
-        "description": "Holds the target slot, then moves the same appointment and its reservations in one transaction.\nSend hold_id to confirm a matching reschedule hold. Omit it to create and confirm one atomically.\nKeeps booking lines and policy terms, moves the Google Calendar copy, and re-times reminders.\nA started appointment answers 409 `appointment_started` and nothing changes.\nA repeating appointment answers 409 `recurring_series_not_supported` and nothing changes:\none occurrence carries the series id, so a change would move every occurrence. Change it in the Iris dashboard.\nAt a staffed location a member’s credential books and checks only its own times, and changes only its own appointments. Anything else answers 403 `insufficient_role`. A manager’s credential with the appointments power books, checks and changes anyone’s appointments at its own locations.\nA cancelled appointment answers 409 `appointment_cancelled` and nothing changes: book a new one.",
+        "description": "Holds the target slot, then moves the same appointment and its reservations in one transaction.\nSend hold_id to confirm a matching reschedule hold. Omit it to create and confirm one atomically.\nKeeps booking lines and policy terms, moves the Google Calendar copy, and re-times reminders.\nSend notify_customer to send the customer the new time, or to send no message about the move.\nA started appointment answers 409 `appointment_started` and nothing changes.\nA repeating appointment answers 409 `recurring_series_not_supported` and nothing changes:\none occurrence carries the series id, so a change would move every occurrence. Change it in the Iris dashboard.\nAt a staffed location a member’s credential books and checks only its own times, and changes only its own appointments. Anything else answers 403 `insufficient_role`. A manager’s credential with the appointments power books, checks and changes anyone’s appointments at its own locations.\nA cancelled appointment answers 409 `appointment_cancelled` and nothing changes: book a new one.",
         "operationId": "appointments_reschedule",
         "parameters": [
           {
@@ -10042,6 +10053,7 @@
         "x-iris-changes": [
           "appointments"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "irreversible": "Moving an appointment can send the customer a message about the new time."
         },
@@ -10152,6 +10164,7 @@
         "x-iris-changes": [
           "appointments"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "irreversible": "Lifecycle changes can send appointment notices."
         },
@@ -10262,6 +10275,7 @@
         "x-iris-changes": [
           "appointments"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "irreversible": "Recorded minutes can settle appointment entitlements."
         },
@@ -10701,6 +10715,7 @@
         "x-iris-changes": [
           "appointments"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "irreversible": "Replacing a series changes future appointment occurrences."
         },
@@ -10808,6 +10823,7 @@
         "x-iris-changes": [
           "appointments"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "irreversible": "Ending a series changes future appointment occurrences."
         },
@@ -12996,6 +13012,7 @@
         "x-iris-changes": [
           "calendar"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "restore": {
             "operation": "calendar_settings_get",
@@ -13110,6 +13127,7 @@
         "x-iris-changes": [
           "calendar"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "restore": {
             "operation": "calendar_settings_get",
@@ -13221,6 +13239,7 @@
         "x-iris-changes": [
           "calendar"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "restore": {
             "operation": "calendar_settings_get",
@@ -15555,6 +15574,7 @@
         "x-iris-changes": [
           "locations"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "operation": "locations_set_default",
           "args": {
@@ -18242,7 +18262,6 @@
         "x-iris-changes": [
           "audiences"
         ],
-        "x-iris-confirm": true,
         "x-iris-reverse": {
           "irreversible": "Putting the contact back in the audience could start sequences that message them."
         },
@@ -31136,6 +31155,7 @@
         "x-iris-changes": [
           "agents"
         ],
+        "x-iris-confirm": true,
         "x-iris-idempotent": true,
         "x-iris-reverse": {
           "irreversible": "A background job updates the agent after this call, so rewind cannot undo it. Remove the subagent with agents_delete."
@@ -31431,6 +31451,7 @@
         "x-iris-changes": [
           "agents"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "irreversible": "A background job updates the agent after this call, so rewind cannot undo it. Send agents_update again with the earlier values."
         },
@@ -31664,6 +31685,7 @@
         "x-iris-changes": [
           "agents"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "irreversible": "A background job updates the agent after this call, so rewind cannot undo it. A retry that fails again leaves the subagent `failed`."
         },
@@ -32529,6 +32551,7 @@
         "x-iris-changes": [
           "organization"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "restore": {
             "operation": "organization_get",
@@ -32765,6 +32788,7 @@
         "x-iris-changes": [
           "organization"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "restore": {
             "operation": "organization_get",
@@ -33544,6 +33568,7 @@
         "x-iris-changes": [
           "members"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "restore": {
             "operation": "members_get",
@@ -33680,6 +33705,7 @@
         "x-iris-changes": [
           "members"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "restore": {
             "operation": "members_get",
@@ -33815,6 +33841,7 @@
         "x-iris-changes": [
           "members"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "restore": {
             "operation": "members_get",
@@ -33947,6 +33974,7 @@
         "x-iris-changes": [
           "members"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "restore": {
             "operation": "members_get",
@@ -36574,6 +36602,7 @@
         "x-iris-changes": [
           "chat_widget"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "restore": {
             "operation": "chat_widget_get",
@@ -38184,6 +38213,7 @@
         "x-iris-changes": [
           "knowledge_base"
         ],
+        "x-iris-confirm": true,
         "x-iris-idempotent": true,
         "x-iris-reverse": {
           "irreversible": "A background job sends the document to the agent after this call, so rewind cannot undo it. Delete it with knowledge_base_delete."
@@ -39267,6 +39297,7 @@
         "x-iris-changes": [
           "context_engine"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "irreversible": "To undo it, set the earlier sharing again. context_engine_list_facts shows the sharing of each fact."
         },
@@ -40990,6 +41021,7 @@
         "x-iris-changes": [
           "context_engine"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "irreversible": "Publishing archives the topic’s earlier published snapshot. To go back, capture and publish a new snapshot."
         },
@@ -41161,6 +41193,7 @@
         "x-iris-changes": [
           "context_access"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "irreversible": "To undo it, set the earlier access again. context_access_get_summary shows what the agent could read and write."
         },
@@ -41251,6 +41284,7 @@
         "x-iris-changes": [
           "context_access"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "irreversible": "To undo it, set the earlier ceiling again. context_access_get_summary shows the ceiling and where it came from."
         },
@@ -41354,6 +41388,7 @@
         "x-iris-changes": [
           "context_access"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "irreversible": "To undo it, pin the earlier snapshot again, or send a null snapshot_id. context_access_get_summary shows the pin."
         },
@@ -43301,6 +43336,7 @@
         "x-iris-changes": [
           "integrations"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "irreversible": "The mapping answers no updated_at for rewind to check. Stop the sync again with ghl_pause."
         },
@@ -44398,6 +44434,7 @@
         "x-iris-changes": [
           "integrations"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "irreversible": "The settings answer no updated_at for an undo to check. Read them with ghl_get_engagement_settings first, and send ghl_update_engagement_settings again with the earlier values."
         },
@@ -51615,6 +51652,7 @@
         "x-iris-changes": [
           "phone_lines"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "restore": {
             "operation": "phone_lines_get",
@@ -51733,6 +51771,7 @@
         "x-iris-changes": [
           "phone_lines"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "operation": "phone_lines_set_routing",
           "args": {
@@ -51997,6 +52036,7 @@
         "x-iris-changes": [
           "phone_lines"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "irreversible": "A background job updates the line after this call, so rewind cannot undo it."
         },
@@ -52100,6 +52140,7 @@
         "x-iris-changes": [
           "phone_lines"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "irreversible": "A retry starts the import of a failed line again, which cannot be called back."
         },
@@ -52279,6 +52320,7 @@
         "x-iris-changes": [
           "call_forwarding"
         ],
+        "x-iris-confirm": true,
         "x-iris-idempotent": true,
         "x-iris-reverse": {
           "operation": "call_forwarding_delete",
@@ -52508,6 +52550,7 @@
         "x-iris-changes": [
           "call_forwarding"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "restore": {
             "operation": "call_forwarding_get",
@@ -61929,6 +61972,7 @@
         "x-iris-changes": [
           "fields"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "irreversible": "Option history, cardinality widening and calendar cleanup cannot be rewound automatically. Edit at the current revision."
         },
@@ -66910,6 +66954,7 @@
         "x-iris-changes": [
           "work_records"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "irreversible": "Archiving is retained in history; restore the record to make it active again."
         },
@@ -85849,6 +85894,10 @@
             "type": "string",
             "format": "uuid",
             "description": "Confirm a hold for this appointment and target time. Omit to create and confirm one atomically."
+          },
+          "notify_customer": {
+            "type": "boolean",
+            "description": "Whether the customer hears of the move. true: the appointment confirmation goes out again with the new time. false: the customer gets no message about the move. Reminders move to the new time and team notices go out in each case. Omit it to send only what the active `appointment_rescheduled` sequences send."
           }
         },
         "required": [

@@ -651,9 +651,9 @@ Ask the user before any write that sends a message to a person (`sequences_activ
 `conversations_reply`, `conversations_resume`) unless they asked for that exact action.
 
 Each operation in `references/endpoints.md` states these facts, and the OpenAPI document carries
-them as extensions. `Confirm: required` (`x-iris-confirm`) marks a call that sends to a customer,
-deletes or cancels, or moves money. Ask the user before you call it, unless they asked for that
-exact action. `Changes` (`x-iris-changes`) names the resources a write changes, or `none`.
+them as extensions. `Confirm: required` (`x-iris-confirm`) marks a call that can send a
+customer a message, deletes or cancels, moves money, or changes a booking, phone routing, an agent
+or access. Ask the user before you call it, unless they asked for that exact action. `Changes` (`x-iris-changes`) names the resources a write changes, or `none`.
 Over MCP, each tool's `_meta` carries both as `iris/confirm` and
 `iris/changes`. `Idempotent` (`x-iris-idempotent`) marks a call that takes an `idempotency_key`
 of your own. A retry on the same credential with the same key and details within 24 hours
@@ -3112,7 +3112,10 @@ gets 403 `insufficient_role`.
 4. Call `appointments_get` to read `resources[]` and `lines[]`. Each resource row names its state and origin. A detached occurrence includes independent booking line snapshots. Recurring sources show their first occurrence with origin `series` and omit template lines.
 
 For `appointments_reschedule`, send `start_time` and `end_time`. Optionally send `hold_id` for a
-reschedule hold tied to the same appointment. Omit it to hold and confirm in one call. Keep the
+reschedule hold tied to the same appointment. Omit it to hold and confirm in one call.
+`notify_customer: true` sends the customer the appointment confirmation again with the new time.
+`false` sends the customer no message about the move. Omit it to send only what the active
+`appointment_rescheduled` sequences send. Keep the
 existing appointment ID after success. If Iris returns `appointment_started`, leave the appointment
 unchanged. A failed confirmation releases the hold and preserves the original booking terms.
 
