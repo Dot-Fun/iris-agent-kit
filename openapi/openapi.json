@@ -94363,7 +94363,7 @@
           "condition": {
             "type": "object",
             "additionalProperties": true,
-            "description": "The routing condition in the condition DSL. Loop and A/B edges carry `maxIterations` and `variant` here. A named Branch path carries its `name` here."
+            "description": "The routing condition in the condition DSL. Loop and A/B edges carry `maxIterations` and `variant` here. A named Branch path carries its `name` here. On a Workflow, `toDefaultOwner: true` on the else edge that ends a Branch means that a lead which matches no rule goes to the default owner. The server works it out on every save of the steps and edges, and ignores it in a request."
           },
           "priority": {
             "type": "number"
@@ -94807,17 +94807,17 @@
           "reason": {
             "type": "string",
             "nullable": true,
-            "description": "Why an action step skipped or failed, such as `has_open_deal` or `stage_unavailable`. A `deal_create` step skips with `has_open_deal`, `not_needed` or `deal_outside_location`",
+            "description": "Why an action step skipped or failed, such as `has_open_deal` or `stage_unavailable`. A `deal_create` step skips with `has_open_deal`, `not_needed` or `deal_outside_location`. On a step with `fallback: false` and `fallback_reason: \"no_rule_matched\"` that did not skip: why nobody got the lead, such as `needs_approval_not_supported`",
             "x-iris-untrusted-text": false
           },
           "fallback": {
             "type": "boolean",
-            "description": "An assign step: true when the default owner took the record"
+            "description": "True when the default owner, or the business owner in their place, took the record: at an assign step, or because no rule of a Branch matched"
           },
           "fallback_reason": {
             "type": "string",
             "nullable": true,
-            "description": "Why the default owner took it: `nobody_free`, `person_unavailable` or `out_of_reach`",
+            "description": "Why that person took it: `nobody_free`, `person_unavailable`, `out_of_reach` or `no_rule_matched`. `no_rule_matched` with `fallback: false` means nobody got the lead",
             "x-iris-untrusted-text": false
           },
           "team": {
@@ -98484,7 +98484,7 @@
             "type": "string",
             "format": "uuid",
             "nullable": true,
-            "description": "The membership that gets a lead nobody on a team can take (a Workflow assign step falls back to it). Null means the business owner: the earliest active owner."
+            "description": "The membership that gets a lead nobody on a team can take (a Workflow assign step falls back to it) and a lead that matches no rule of a Workflow. Null means the business owner: the earliest active owner."
           },
           "require_two_factor": {
             "type": "boolean",
@@ -98528,7 +98528,7 @@
             "type": "string",
             "format": "uuid",
             "nullable": true,
-            "description": "The membership that gets a lead nobody on a team can take (a Workflow assign step falls back to it). Null means the business owner: the earliest active owner. Send null to set the business owner back."
+            "description": "The membership that gets a lead nobody on a team can take (a Workflow assign step falls back to it) and a lead that matches no rule of a Workflow. Null means the business owner: the earliest active owner. Send null to set the business owner back."
           }
         }
       },

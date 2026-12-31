@@ -5612,7 +5612,7 @@ Change the organization’s industry, website, timezone or default owner
 - `industry` (body, string): A suggested industry or a typed one. An empty string sets the business back to no industry.
 - `website_url` (body, string): An http or https URL. An empty string clears it.
 - `timezone` (body, string): IANA timezone, such as America/Chicago
-- `lead_default_owner_id` (body, string uuid): The membership that gets a lead nobody on a team can take (a Workflow assign step falls back to it). Null means the business owner: the earliest active owner. Send null to set the business owner back.
+- `lead_default_owner_id` (body, string uuid): The membership that gets a lead nobody on a team can take (a Workflow assign step falls back to it) and a lead that matches no rule of a Workflow. Null means the business owner: the earliest active owner. Send null to set the business owner back.
 
 ## Organizations
 
