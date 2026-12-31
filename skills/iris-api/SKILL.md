@@ -16,7 +16,7 @@ metadata:
 
 ## Field access
 
-Contact, interaction, appointment, task and work-record responses apply the field grants of the
+Contact, interaction, appointment, task, work-record and sequence enrollment list responses apply the field grants of the
 credential. A denied scalar field remains in the response as `null`, and its catalog key appears
 in `restricted_fields`. Denied endpoint and address lists return an empty `items` array and name
 their catalog key in `restricted_fields`. Writes that include a denied field return 403
@@ -1102,6 +1102,9 @@ and a primary flag.
 To go the other way (who is in one sequence), call `sequences_list` to find the sequence, then
 `sequences_list_enrollments` with its `sequenceId`. Filter with `status`, `contact_id` or
 `email`. To list who reached one step, pass its `step_key` as `reached_step_key`.
+A credential that may not view `contact.endpoints` gets null for `contact_email` and `contact_phone`, and 422
+`field_not_searchable` for the `email` filter. Then filter with `contact_id`. A credential limited to
+locations gets the same nulls for a contact outside them, and `email` finds no such contact.
 
 ### 3. Enroll a contact without double-enrolling
 

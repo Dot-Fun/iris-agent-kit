@@ -8292,7 +8292,7 @@
     },
     "/api/v1/sequences/{sequenceId}/enrollments": {
       "get": {
-        "description": "Newest first. `email` resolves the contact in the key’s organization and then filters by\nit, so an email no contact carries returns an empty page rather than a 404.\n\n`recipient_kind` says what each row messages: `contact` names `contact_id`, `document` is an\ninvoice reminder for the issued invoice `document_id`, sent to the invoice’s recipients.\n\nRead `next_step_due_at` for the next send time and fall back to `next_run_at`;\n`next_step_approval_request_id` identifies a held step. Its `next_step_due_at` is in the past by design.\n`current_step_index` is the step, `created_at` is when the contact was enrolled, and\n`updated_at` read together with `status` is when a completed or cancelled enrollment ended.\n`other_sequence_count` and `other_sequences` say which other live sequences the contact is in.\n`crowded_day` names the day the contact is due the most emails and texts across them, when that is 5 or more.",
+        "description": "Newest first. `email` resolves the contact in the key’s organization and then filters by\nit, so an email no contact carries returns an empty page rather than a 404.\n\nWhen the caller may not view `contact.endpoints`, `contact_email` and `contact_phone` are null,\n`restricted_fields` names the field, and `email` answers 422 `field_not_searchable`.\nA credential limited to locations reads the same nulls for a contact outside them, and `email` finds no such contact.\n\n`recipient_kind` says what each row messages: `contact` names `contact_id`, `document` is an\ninvoice reminder for the issued invoice `document_id`, sent to the invoice’s recipients.\n\nRead `next_step_due_at` for the next send time and fall back to `next_run_at`;\n`next_step_approval_request_id` identifies a held step. Its `next_step_due_at` is in the past by design.\n`current_step_index` is the step, `created_at` is when the contact was enrolled, and\n`updated_at` read together with `status` is when a completed or cancelled enrollment ended.\n`other_sequence_count` and `other_sequences` say which other live sequences the contact is in.\n`crowded_day` names the day the contact is due the most emails and texts across them, when that is 5 or more.",
         "operationId": "sequences_list_enrollments",
         "parameters": [
           {
@@ -8357,7 +8357,7 @@
             "name": "email",
             "required": false,
             "in": "query",
-            "description": "Only the enrollments of the contact with this email, in the key’s organization. Matched without regard to case. Takes precedence over `contact_id`. An email no contact carries returns an empty page, not a 404. When more than one contact carries the email, the one that owns it as its identity is used.",
+            "description": "Only the enrollments of the contact with this email, in the key’s organization. Matched without regard to case. Takes precedence over `contact_id`. An email no contact carries returns an empty page, not a 404. When more than one contact carries the email, the one that owns it as its identity is used. Answers 422 `field_not_searchable` when the caller may not view `contact.endpoints`.",
             "schema": {
               "type": "string"
             }
@@ -8416,6 +8416,16 @@
           },
           "404": {
             "description": "No such sequence in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`field_not_searchable`",
             "content": {
               "application/json": {
                 "schema": {
@@ -83778,6 +83788,14 @@
           "contact_phone": {
             "type": "string",
             "nullable": true
+          },
+          "restricted_fields": {
+            "description": "Field keys hidden from this reader.",
+            "x-iris-untrusted-text": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "status": {
             "type": "string",

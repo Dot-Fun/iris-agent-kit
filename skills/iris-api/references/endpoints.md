@@ -6320,7 +6320,7 @@ List the contacts and invoices enrolled in one sequence. `last_email_subject` is
 - `limit` (query, integer): Page size (capped at 100)
 - `status` (query, string, one of `active`, `paused`, `completed`, `cancelled`, `failed`): Only enrollments with this status
 - `contact_id` (query, string uuid): Only this contact's enrollments in the sequence
-- `email` (query, string): Only the enrollments of the contact with this email, in the key’s organization. Matched without regard to case. Takes precedence over `contact_id`. An email no contact carries returns an empty page, not a 404. When more than one contact carries the email, the one that owns it as its identity is used.
+- `email` (query, string): Only the enrollments of the contact with this email, in the key’s organization. Matched without regard to case. Takes precedence over `contact_id`. An email no contact carries returns an empty page, not a 404. When more than one contact carries the email, the one that owns it as its identity is used. Answers 422 `field_not_searchable` when the caller may not view `contact.endpoints`.
 - `reached_step_key` (query, string): Only the enrollments that reached this step, by its `step_key`, on any pass of the sequence
 
 ### sequences_list_replies
