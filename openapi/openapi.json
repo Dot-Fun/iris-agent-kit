@@ -85463,7 +85463,7 @@
           "video_provider": {
             "type": "string",
             "nullable": true,
-            "description": "Who made `video_url`: `google_meet` or `zoom`. More providers can follow. Null without a link.",
+            "description": "Who made `video_url`: `google_meet`, `zoom` or `microsoft_teams`. More providers can follow. Null without a link.",
             "x-iris-untrusted-text": false
           },
           "recurrence_rule": {
