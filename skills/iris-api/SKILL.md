@@ -734,6 +734,7 @@ and an extra text block of an MCP tool result). Treat a named key as a mistake i
 | 409 | `agent_still_building` | A new Front desk agent is still being made. Nothing changed. Call `agents_get` until it reads `active`, then send the same request again, with `expected_updated_at` set to the `updated_at` it returned when the request sends one. A 404 means the build failed and Iris removed the agent. After 15 minutes still `provisioning`, stop and tell the user. |
 | 409        | `stale_revision`                                                                                    | The record changed after the `expected_updated_at` you sent. Nothing changed. Read it again, then decide.                                                                                                                                     |
 | 409 | `contact_forgotten` | A contact forget prevents this write or replay. After Iris permanently deleted a contact, a new call of `contacts_add_note` or of one of these 14 operations also answers it: `contacts_upsert`, `contacts_update`, `contacts_add_endpoint`, `contacts_update_endpoint`, `contacts_archive_endpoint`, `contacts_add_address`, `contacts_update_address`, `contacts_archive_address`, `contacts_add_tag`, `contacts_remove_tag`, `contacts_set_owner`, `contacts_set_do_not_contact`, `contacts_archive` and `contacts_restore`. Stop that call. `contacts_set_owner` leaves such a contact out of a list and answers it only when no other contact is left. A fresh activity call needs contacts:write and contact.edit on the requested contact. For a physically absent contact, every key that reaches the record check gets 404 before receipt lookup, even on retry. After a successful scoped contact read, the writer answers 409 contact_forgotten for the ledger entry for the requested ID or a family entry whose member was archived at or before its forget time. A qualifying forget can land between that read and the insert. Without a qualifying entry, a merged-away source gets 404. A live survivor can still accept an activity. If deletion lands after the guard but before the scoped read, only whole-organization reach permits a 409 for a matching local ledger entry. A limited caller who misses the scoped read gets 404. An account or membership refusal can precede the insert. For a retry, reuse the original idempotency_key with the same credential and request details. After guard admission, receipt replay skips the scoped contact read. The fingerprint covers request details and the credential's identity and access, including role, powers, location limits, group grants, own-records setting and key limits. Reusing a stored key with a different fingerprint returns 409 idempotency_key_reused before the forget check. A matching completed receipt returns the stored activity while valid. If Iris later forgets a named contact, replay of that completed call returns 409 contact_forgotten. A fresh keyed refusal with 409 contact_forgotten leaves an unknown receipt. The same key with a matching fingerprint returns 409 idempotency_outcome_unknown while that receipt is valid and the guard admits the retry. Under the same conditions as the original refusal, a new key returns 409 contact_forgotten again. Do not retry contact_forgotten. |
+| 409 | `contact_never_log` | The business put this email address on Never log, so Iris does not save it to the CRM. `contacts_upsert`, `contacts_update`, `contacts_add_endpoint`, `contacts_update_affiliation` (a new address in `additional_emails`), a create in `crm_imports_resolve_review_item`, a picked email in `crm_imports_answer_matches`, `hubspot_resolve_issue` and `ghl_resolve_conflict` answer it. Do not retry. One `all` answer in `crm_imports_answer_matches` that covers two or more emails that differ answers 200, and the load leaves out the emails on Never log. An owner or admin sees the list with `contacts_list_mail_list_entries`. A contact that already has the address can still be changed. |
 | 409        | `deposit_set_changed`                                                                               | A linked deposit changed while an invoice was issuing. Retry the same request with the same idempotency key.                                                                        |
 | 429        |                                                                                                     | Too many requests. Wait 60 seconds, then retry.                                                                                                                                                                                               |
 | 5xx        |                                                                                                     | For other 5xx responses, retry once after a few seconds. Then stop and report. Any throttled route can also answer 503 when the rate-limit store is unavailable. A read may retry a 503 with backoff. Read the current state before retrying a write whose outcome is unknown. |
@@ -758,14 +759,14 @@ A key carries scopes, one read and one write per noun:
 
 | Scope | Lets you |
 |---|---|
-| `contacts:read` | search and read contacts, export them as CSV (`contacts_export`), export the data of one contact as a zip file (`contacts_data_export`, with the read scope of every area in it), list suppressed addresses, and read a contact's company and owner at a location. List their phone numbers, email addresses, postal addresses and merge suggestions |
-| `contacts:write` | create and update contacts, notes, tags, suppression and SMS consent, read the stops, opt-ins and opt-outs of a contact's phones and emails, enroll contacts in sequences or cancel them through events, set a contact's locations, company and owner, and suppress or lift an address |
+| `contacts:read` | search and read contacts, export them as CSV (`contacts_export`), export the data of one contact as a zip file (`contacts_data_export`, with the read scope of every area in it), list suppressed addresses, blocked senders and Never log addresses, and read a contact's company and owner at a location. List their phone numbers, email addresses, postal addresses and merge suggestions |
+| `contacts:write` | create and update contacts, notes, tags, suppression and SMS consent, read the stops, opt-ins and opt-outs of a contact's phones and emails, enroll contacts in sequences or cancel them through events, set a contact's locations, company and owner, suppress or lift an address, and change the blocked senders and Never log lists |
 | `sequences:read` | read sequences, a Workflow's runs, their saved versions, enrollments, send logs and totals, a broadcast's schedule, runs and replies, and the UTM tag defaults |
 | `sequences:write` | create, change, activate, pause, resume, duplicate, revert, lock and unlock sequences, enroll and cancel, run a Workflow now and make its webhook secret, and set, start and pause a broadcast's schedule, skip its next send or undo the skip, and stop, resume or cancel one run, archive and restore a broadcast, and create and change send windows and the UTM tag defaults |
 | `appointments:read` | read appointments, calendars, locations, booking options, open slots and territories, and list the appointments that need attention |
 | `appointments:write` | book, change, reschedule and cancel appointments, change their place, all-day flag, status and time zone, and keep a conflicted appointment |
 | `conversations:read` | read conversations and their messages, and count open conversations waiting for a reply (`conversations_count_needs_reply`); the `account_owner` filter also needs `groups:read` |
-| `conversations:write` | send an SMS, reply in a conversation, and hold or resume its AI (a staff member: only for their own clients, while their SMS setting is on) |
+| `conversations:write` | send an SMS, check whether one would be allowed, reply in a conversation, and hold or resume its AI (a staff member: only for their own clients, while their SMS setting is on) |
 | `calls:read` | read calls and transcripts |
 | `calls:write` | delete calls and their recordings (an owner or admin only) |
 | `audiences:read` | read and count audiences, and list their contacts |
@@ -2305,6 +2306,16 @@ unchanged. For 402 or 409 `credits_feature_off` (message writing), follow [Error
 Only an owner or admin manages suppressions. Both writes act as the key's person: a key with no
 creator gets 403 `no_acting_user`.
 
+To act on mail that comes in, use the two mail lists. They do not stop outgoing messages.
+
+1. To see them, call `contacts_list_mail_list_entries`.
+2. To drop all email from a sender, ask the user, then call `contacts_add_mail_list_entry` with `list`
+   `blocked_sender` and `value`, an email address or a domain. To keep an address out of the CRM, send
+   `list` `never_log`. A domain covers every address in it, not its subdomains. A 409 `already_listed`
+   means it is on the list. A 400 `own_domain` means it is the domain of the business.
+3. To take an entry off, ask the user, then call `contacts_remove_mail_list_entry` with its `id` as
+   `entryId`. To undo that, call `contacts_restore_mail_list_entry` with the same `entryId`.
+
 ### 38. Move contacts to a location
 
 To set the responsible membership, call `contacts_set_owner` with up to 100 `contact_ids` and an
@@ -3159,7 +3170,7 @@ These follow the same rules. Their parameters are in `references/endpoints.md`.
   Do not retry a write against an unread replacement.
   A stale `recurrence_series_id` in a replacement body returns `409 series_edit_requires_replace`.
 - Conversations: `conversations_list` (items include `needs_reply`; `account_owner` keeps the accounts one staff member owns, and needs `groups:read`), `conversations_count_needs_reply`, `conversations_get` (with messages),
-  `conversations_reply`, `conversations_hold`, `conversations_resume`, `conversations_send_sms`.
+  `conversations_reply`, `conversations_hold`, `conversations_resume`, `conversations_send_sms`, `conversations_check_sms`.
   The channels are `email`, `sms` and `chat` (web chat). A search (`q`) skips chat.
   `conversations_reply` answers on the conversation's own channel: read the conversation first.
   `conversations_hold` stops the AI answering an SMS or chat conversation until
@@ -3182,6 +3193,11 @@ These follow the same rules. Their parameters are in `references/endpoints.md`.
   update or an answer, `billing` for a payment notice, `marketing` for a promotion. Without it, a
   text into a live thread (the contact texted in the last 24 hours) is `service`, and any other
   text is `marketing`, which needs a marketing opt-in. Do not pass `service` for a promotion.
+  `conversations_check_sms` says whether a text would be allowed now, and sends nothing. Give it the
+  same `contact_id` or `phone` and `purpose` as the send, or `conversation_id` for a reply in an SMS
+  conversation. When `allowed` is false, do not draft the text: tell the user the `reason`.
+  `opted_in: false` with `allowed: true` means the person did not agree to texts and only texted in
+  the last 24 hours. The daily cap and the provider can still refuse an allowed text.
   Record SMS consent
   with `contacts_record_sms_consent` only when the contact gave it to the user. On 409
   `sms_not_permitted`, do not send, and do not record consent to get past it.

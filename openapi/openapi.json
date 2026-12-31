@@ -1155,7 +1155,7 @@
             }
           },
           "409": {
-            "description": "`stage_config_changed`: the live stage key changed and `fields` includes the new key. Retry the request. Also returned when no email was sent and multiple reachable contacts hold the phone, or an archived reachable contact has it as its main phone. Those two carry `code` `phone_taken` and `field` `phone`. The archived holder is named in `other_contact_id`. Several holders are not named. `match_conflict`, in `error` and `code`: the external_id names one contact and the email, or the phone when no email is sent, names another. Nothing was written. If the contact changed during the write, it returns `This contact changed. Try again.` If Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.",
+            "description": "`stage_config_changed`: the live stage key changed and `fields` includes the new key. Retry the request. Also returned when no email was sent and multiple reachable contacts hold the phone, or an archived reachable contact has it as its main phone. Those two carry `code` `phone_taken` and `field` `phone`. The archived holder is named in `other_contact_id`. Several holders are not named. `match_conflict`, in `error` and `code`: the external_id names one contact and the email, or the phone when no email is sent, names another. Nothing was written. If the contact changed during the write, it returns `This contact changed. Try again.` If Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry. `contact_never_log`: the business put this email address on Never log, so Iris does not save it to the CRM. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3169,7 +3169,7 @@
             }
           },
           "409": {
-            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.\n\nAnother contact already uses that phone number or email. A value another contact holds adds `code` `email_taken` or `phone_taken`, `field`, and `other_contact_id` when the credential can reach that contact.\n\nIf the contact changed during the write, it returns `This contact changed. Try again.` If Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.",
+            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.\n\nAnother contact already uses that phone number or email. A value another contact holds adds `code` `email_taken` or `phone_taken`, `field`, and `other_contact_id` when the credential can reach that contact.\n\nIf the contact changed during the write, it returns `This contact changed. Try again.` If Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry. `contact_never_log`: the business put this email address on Never log, so Iris does not save it to the CRM. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3415,7 +3415,7 @@
             }
           },
           "409": {
-            "description": "The endpoint conflicts with another row. A phone may be the primary phone of several contacts. A value another contact holds adds `code` `email_taken` or `phone_taken`, `field`, and `other_contact_id` when the credential can reach that contact. If the contact changed during the write, it returns `This contact changed. Try again.` Retry with a new `idempotency_key` because the same key answers 409 `idempotency_outcome_unknown` for 24 hours. If Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
+            "description": "The endpoint conflicts with another row. A phone may be the primary phone of several contacts. A value another contact holds adds `code` `email_taken` or `phone_taken`, `field`, and `other_contact_id` when the credential can reach that contact. If the contact changed during the write, it returns `This contact changed. Try again.` Retry with a new `idempotency_key` because the same key answers 409 `idempotency_outcome_unknown` for 24 hours. If Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry. `contact_never_log`: the business put this email address on Never log, so Iris does not save it to the CRM. Do not retry.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5626,7 +5626,7 @@
         "x-member-access": "scoped"
       },
       "put": {
-        "description": "GoHighLevel organizations only. Changes only the fields sent. Send `expected_revision` from\n`contacts_get_affiliation`, or 0 when its `affiliation` is null.\nTwo cases return HTTP 409. If the affiliation changed since `expected_revision`, read it again. If Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.\n`business_id` names a company from `companies`. Create one with `contacts_upsert_company`.\nThe primary email and phone never change here.\nA MEMBER at the own-records level reaches only the clients of their own appointments (404 otherwise).",
+        "description": "GoHighLevel organizations only. Changes only the fields sent. Send `expected_revision` from\n`contacts_get_affiliation`, or 0 when its `affiliation` is null.\nThree cases return HTTP 409. If the affiliation changed since `expected_revision`, read it again. If Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry. `contact_never_log`: the business put this email address on Never log, so Iris does not save it to the CRM. Do not retry.\n`business_id` names a company from `companies`. Create one with `contacts_upsert_company`.\nThe primary email and phone never change here.\nA MEMBER at the own-records level reaches only the clients of their own appointments (404 otherwise).",
         "operationId": "contacts_update_affiliation",
         "parameters": [
           {
@@ -5713,7 +5713,7 @@
             }
           },
           "409": {
-            "description": "If the affiliation changed since `expected_revision`, read it again. If Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.",
+            "description": "If the affiliation changed since `expected_revision`, read it again. If Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry. `contact_never_log`: the business put this email address on Never log, so Iris does not save it to the CRM. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7664,6 +7664,389 @@
         "x-iris-action": "contact.view",
         "x-iris-scope": "contacts:read",
         "x-member-access": "action"
+      }
+    },
+    "/api/v1/contacts/mail-list-entries": {
+      "get": {
+        "description": "Lists the email addresses and domains on two lists, newest first. `blocked_sender`: Iris drops email from them, so it never reaches the inbox.\n`never_log`: Iris does not save them as a contact.\nNeither list stops outgoing messages: for that use `contacts_list_suppressions`. Only an OWNER or ADMIN.",
+        "operationId": "contacts_list_mail_list_entries",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactMailListEntryListDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not carry the `contacts:read` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "List blocked senders and Never log addresses",
+        "tags": [
+          "Contacts",
+          "Public API"
+        ],
+        "x-iris-scope": "contacts:read",
+        "x-member-access": "deny"
+      },
+      "post": {
+        "description": "Adds an email address or a whole domain to `blocked_sender` or `never_log`. A domain covers every address in it, not its subdomains.\nA contact that already has a `never_log` address stays. Only an OWNER or ADMIN.",
+        "operationId": "contacts_add_mail_list_entry",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMailListEntryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactMailListEntryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_value`: not a full address or domain. `own_domain`: the domain of the business itself, which cannot be listed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not carry the `contacts:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`already_listed`: the value is on this list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Block a sender or keep an address out of the CRM",
+        "tags": [
+          "Contacts",
+          "Public API"
+        ],
+        "x-iris-changes": [
+          "contacts"
+        ],
+        "x-iris-confirm": true,
+        "x-iris-reverse": {
+          "irreversible": "Remove it with contacts_remove_mail_list_entry. Email that was dropped does not come back."
+        },
+        "x-iris-scope": "contacts:write",
+        "x-member-access": "deny"
+      }
+    },
+    "/api/v1/contacts/mail-list-entries/{entryId}": {
+      "delete": {
+        "description": "Takes the entry off its list. New email from the sender reaches the inbox again, or Iris may save the address again.\nEmail dropped before does not come back. `contacts_restore_mail_list_entry` undoes the removal. Only an OWNER or ADMIN.",
+        "operationId": "contacts_remove_mail_list_entry",
+        "parameters": [
+          {
+            "name": "entryId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactRemoveMailListEntryResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not carry the `contacts:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such live mail list entry in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Remove a blocked sender or a Never log address",
+        "tags": [
+          "Contacts",
+          "Public API"
+        ],
+        "x-iris-changes": [
+          "contacts"
+        ],
+        "x-iris-confirm": true,
+        "x-iris-reverse": {
+          "irreversible": "Put it back with contacts_restore_mail_list_entry."
+        },
+        "x-iris-scope": "contacts:write",
+        "x-member-access": "deny"
+      }
+    },
+    "/api/v1/contacts/mail-list-entries/{entryId}/restore": {
+      "post": {
+        "description": "Puts a removed entry back on its list with its first name and date. An entry that is on the list already answers 200 unchanged. Only an OWNER or ADMIN.",
+        "operationId": "contacts_restore_mail_list_entry",
+        "parameters": [
+          {
+            "name": "entryId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactMailListEntryDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not carry the `contacts:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such mail list entry in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`already_listed`: the same value was added again after the removal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Restore a removed blocked sender or Never log address",
+        "tags": [
+          "Contacts",
+          "Public API"
+        ],
+        "x-iris-changes": [
+          "contacts"
+        ],
+        "x-iris-confirm": true,
+        "x-iris-reverse": {
+          "irreversible": "Remove it again with contacts_remove_mail_list_entry."
+        },
+        "x-iris-scope": "contacts:write",
+        "x-member-access": "deny"
       }
     },
     "/api/v1/sequences": {
@@ -16081,6 +16464,140 @@
         "x-iris-reverse": {
           "irreversible": "It sent a text to a customer, which cannot be unsent."
         },
+        "x-iris-scope": "conversations:write",
+        "x-iris-sms-setting": true,
+        "x-member-access": "action"
+      }
+    },
+    "/api/v1/conversations/sms/check": {
+      "get": {
+        "description": "Gives the decision the communication gate would make now for `conversations_send_sms` (with `contact_id` or\n`phone`, and its `purpose`) or for `conversations_reply` (with `conversation_id`), for the same caller.\nSend exactly one of the three. It sends and stores nothing.\n`conversation_id` takes SMS conversations only: any other id answers 404.\nIt needs the same scope and access as the send, and a person the send would not reach answers the same error here.\nIt does not check the daily per-contact cap or the SMS provider, so an allowed text can still fail.\nThe send decides again. The answer never holds the phone number.",
+        "operationId": "conversations_check_sms",
+        "parameters": [
+          {
+            "name": "contact_id",
+            "required": false,
+            "in": "query",
+            "description": "A first text to this contact, as `conversations_send_sms`",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "phone",
+            "required": false,
+            "in": "query",
+            "description": "A first text to this number, with its country code, as `conversations_send_sms`",
+            "schema": {
+              "example": "+14155550100",
+              "type": "string"
+            }
+          },
+          {
+            "name": "conversation_id",
+            "required": false,
+            "in": "query",
+            "description": "A reply in this SMS conversation, as `conversations_reply`. It takes no `purpose`.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "purpose",
+            "required": false,
+            "in": "query",
+            "description": "The `purpose` you would send. Without it the check picks the one `conversations_send_sms` would: `service` in a live thread, else `marketing`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "service",
+                "billing",
+                "marketing"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmsCheckDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not exactly one recipient, `purpose` with `conversation_id`, or a contact with no phone"
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `conversations:write` scope; `required` names it. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such contact or SMS conversation, or none the caller may text",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "No SMS number can text the contact, the contact has no active primary phone for a credential that uses only that one, or (for a manager) the thread belongs to another location"
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Check whether an SMS to one person would be allowed, without sending it",
+        "tags": [
+          "Conversations",
+          "Public API"
+        ],
+        "x-iris-action": "conversations.reply",
         "x-iris-scope": "conversations:write",
         "x-iris-sms-setting": true,
         "x-member-access": "action"
@@ -43139,6 +43656,16 @@
               }
             }
           },
+          "409": {
+            "description": "The conflict changed: read it again. `contact_never_log`: the business put the chosen email address on Never log, so Iris does not save it to the CRM.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
           "429": {
             "description": "More than 600 requests in 60 seconds from this client address",
             "content": {
@@ -47916,6 +48443,16 @@
           },
           "404": {
             "description": "No such issue in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The issue changed: read it again. `contact_never_log`: the business put the chosen email address on Never log, so Iris does not save it to the CRM.",
             "content": {
               "application/json": {
                 "schema": {
@@ -55416,7 +55953,7 @@
             }
           },
           "409": {
-            "description": "The item was already resolved, or someone resolved it during the call."
+            "description": "The item was already resolved, or someone resolved it during the call. `contact_never_log`: the business put the email address of the record on Never log, so Iris does not save it to the CRM."
           },
           "429": {
             "description": "More than 600 requests in 60 seconds from this client address",
@@ -56077,7 +56614,7 @@
             }
           },
           "409": {
-            "description": "The list is not a finished dry run: it is still running, failed, or already loading or loaded.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
+            "description": "The list is not a finished dry run: it is still running, failed, or already loading or loaded. `contact_never_log`: the business put a picked email address of the CRM on Never log, so Iris does not save it and stores no answer of this call.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -82885,6 +83422,97 @@
           "limit"
         ]
       },
+      "ContactMailListEntryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "list": {
+            "type": "string",
+            "enum": [
+              "blocked_sender",
+              "never_log"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "description": "The email address or domain, trimmed and in lower case",
+            "x-iris-untrusted-text": false
+          },
+          "is_domain": {
+            "type": "boolean",
+            "description": "True when the value is a domain, which covers every address in it"
+          },
+          "added_by_name": {
+            "type": "string",
+            "nullable": true,
+            "description": "The person who added it. Null for a key with no person, or a person with no name.",
+            "x-iris-untrusted-text": false
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "list",
+          "value",
+          "is_domain",
+          "added_by_name",
+          "created_at"
+        ]
+      },
+      "ContactMailListEntryListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "The live entries of both lists, newest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContactMailListEntryDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "CreateMailListEntryDto": {
+        "type": "object",
+        "properties": {
+          "list": {
+            "type": "string",
+            "enum": [
+              "blocked_sender",
+              "never_log"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "description": "An email address, or a domain that covers every address in it",
+            "example": "example.com"
+          }
+        },
+        "required": [
+          "list",
+          "value"
+        ]
+      },
+      "ContactRemoveMailListEntryResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
       "SequenceLatestRunDto": {
         "type": "object",
         "properties": {
@@ -88208,6 +88836,45 @@
           "to",
           "body",
           "status"
+        ]
+      },
+      "SmsCheckDto": {
+        "type": "object",
+        "properties": {
+          "allowed": {
+            "type": "boolean",
+            "description": "Whether the communication gate would let the text out now"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why not: `channel_stop`, `do_not_contact`, `opted_out`, `no_consent`, `no_opt_in`, `restricted` or `invalid_endpoint`. Null when allowed.",
+            "x-iris-untrusted-text": false
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "service",
+              "billing",
+              "marketing"
+            ],
+            "description": "The purpose the gate decided for"
+          },
+          "opted_in": {
+            "type": "boolean",
+            "description": "Whether the person agreed to these texts. False when the text is refused, and when it is allowed only because the person texted in the last 24 hours."
+          },
+          "texted_stop": {
+            "type": "boolean",
+            "description": "True when Iris has a record that the person texted STOP. False for a stop recorded in another way, and when `reason` is not `channel_stop`."
+          }
+        },
+        "required": [
+          "allowed",
+          "reason",
+          "purpose",
+          "opted_in",
+          "texted_stop"
         ]
       },
       "EmailFirstMessageDto": {

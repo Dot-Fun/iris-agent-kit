@@ -1308,6 +1308,15 @@ Create a signed contact file upload
 - `content_type` (body, string, required): Content type of the file bytes. Use at most 255 Unicode code points. Include a nonblank character and omit NUL and unpaired surrogates.
 - `size_bytes` (body, integer, required): File size in bytes, up to 52428800.
 
+### contacts_add_mail_list_entry
+
+`POST /api/v1/contacts/mail-list-entries`. Scope: `contacts:write`. Member: `deny`. Confirm: required. Changes: `contacts`.
+
+Block a sender or keep an address out of the CRM
+
+- `list` (body, string, required, one of `blocked_sender`, `never_log`)
+- `value` (body, string, required): An email address, or a domain that covers every address in it
+
 ### contacts_add_note
 
 `POST /api/v1/contacts/{contactId}/notes`. Scope: `contacts:write`. Member: `action`. Action (`x-iris-action`): `contact.edit`. Changes: `contacts`. Idempotent: send `idempotency_key`.
@@ -1539,6 +1548,12 @@ List the interactions of a contact
 - `channel` (query, string, one of `voice`, `chat`, `sms`): Only interactions on this channel
 - `status` (query, string, one of `in_progress`, `completed`, `abandoned`): Only interactions in this status
 
+### contacts_list_mail_list_entries
+
+`GET /api/v1/contacts/mail-list-entries`. Scope: `contacts:read`. Member: `deny`.
+
+List blocked senders and Never log addresses
+
 ### contacts_list_merge_suggestions
 
 `GET /api/v1/contacts/merge-suggestions`. Scope: `contacts:read`. Member: `action`. Action (`x-iris-action`): `contacts.details`.
@@ -1621,6 +1636,14 @@ Remove a file from a contact
 - `fileId` (path, string uuid, required)
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check. When `contactId` names a merged contact, send the `updated_at` of the kept contact at the end of the merge chain.
 
+### contacts_remove_mail_list_entry
+
+`DELETE /api/v1/contacts/mail-list-entries/{entryId}`. Scope: `contacts:write`. Member: `deny`. Confirm: required. Changes: `contacts`.
+
+Remove a blocked sender or a Never log address
+
+- `entryId` (path, string uuid, required)
+
 ### contacts_remove_tag
 
 `DELETE /api/v1/contacts/{contactId}/tags/{tag}`. Scope: `contacts:write`. Member: `action`. Action (`x-iris-action`): `contact.edit`. Confirm: required. Changes: `contacts`.
@@ -1638,6 +1661,14 @@ Remove a tag from a contact
 Restore an archived contact
 
 - `contactId` (path, string uuid, required)
+
+### contacts_restore_mail_list_entry
+
+`POST /api/v1/contacts/mail-list-entries/{entryId}/restore`. Scope: `contacts:write`. Member: `deny`. Confirm: required. Changes: `contacts`.
+
+Restore a removed blocked sender or Never log address
+
+- `entryId` (path, string uuid, required)
 
 ### contacts_search
 
@@ -2090,6 +2121,17 @@ Record a contact’s SMS opt-in or opt-out
 - `idempotency_key` (body, string): Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`.
 - `action` (body, string, required, one of `opt_in`, `opt_out`)
 - `source` (body, string): Where the contact gave or withdrew consent, for example "web form". Kept with an opt-in.
+
+### conversations_check_sms
+
+`GET /api/v1/conversations/sms/check`. Scope: `conversations:write`. Member: `action`. Action (`x-iris-action`): `conversations.reply`.
+
+Check whether an SMS to one person would be allowed, without sending it
+
+- `contact_id` (query, string uuid): A first text to this contact, as `conversations_send_sms`
+- `phone` (query, string): A first text to this number, with its country code, as `conversations_send_sms`
+- `conversation_id` (query, string uuid): A reply in this SMS conversation, as `conversations_reply`. It takes no `purpose`.
+- `purpose` (query, string, one of `service`, `billing`, `marketing`): The `purpose` you would send. Without it the check picks the one `conversations_send_sms` would: `service` in a live thread, else `marketing`.
 
 ### conversations_count_needs_reply
 

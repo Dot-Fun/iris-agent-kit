@@ -236,7 +236,7 @@ person's current role. `me_get` shows them as `principal`: `user_id`, `role` and
 a MEMBER's access, plus the `deny` operations marked `x-manager-power` for a power the manager
 holds, at their locations. With the `sequences` power that means the sequences bound to their
 locations only, never an organization-wide one. An operation whose member access is `sms_setting`
-(`conversations_send_sms`, `conversations_reply`, `conversations_hold`, `conversations_resume`)
+(`conversations_send_sms`, `conversations_check_sms`, `conversations_reply`, `conversations_hold`, `conversations_resume`)
 admits a MEMBER only while their SMS setting is on, and only for their own clients, and a MANAGER
 only with the `contacts` power. While a person may not text, the consent
 page leaves `conversations:write` out and the grant drops it, and a personal key cannot take it.
