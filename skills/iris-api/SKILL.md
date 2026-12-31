@@ -1766,16 +1766,27 @@ the user to use a personal key or an agent connection.
    `contacts_upsert` accepts the same stage id in `fields` under the configured stage key.
    Do not change the `value` of a stage contacts are on: they stay on the old id.
 3. Call `crm_fields_set` with every field from step 1, in order, and the edited stage field. It
-   replaces the whole list: a field you leave out is turned off. Ask the user first. Send the
+   replaces the whole list: a field you leave out is turned off. Only the built-in field `lifecycle`
+   stays on when you leave it out. Ask the user first. Send the
    list's `updated_at` as `expected_updated_at`. A 409 `stale_revision` means someone changed the
    fields: start again from step 1. A 400 that names a built-in column means a field reuses Name,
    Phone or Email: ask the user, then rename that field or leave it out.
+   A 422 `lifecycle_field_locked` means the list renames `lifecycle`, or renames or drops one of its
+   built-in options: send it as step 1 gave it, or leave the field out.
 4. Call `crm_fields_set_stage_config` with `stage_field`, and the `booking_stage_id` and
    `no_booking_stage_id` a call moves its contact to, or null. A stage id you leave out is cleared,
    so send both. Send the stage setup's `updated_at` as `expected_updated_at`. A 400 means the field is
-   not an enum field that is on, or a stage id is not one of its options.
+   not an enum field that is on, or a stage id is not one of its options. `lifecycle` cannot be the
+   stage field: it answers 400 `stage_field_built_in`.
 5. Call `contacts_list_stages` to read the stages back. Both writes need an owner or admin: a
    staff member gets 403 `insufficient_role`. Tell the user, and do not retry.
+
+The contact field `lifecycle` is not the pipeline stage. Every business has it, with the option keys
+`lead`, `mql`, `sal`, `sql` and `customer`, and any option the business added. To set it, call
+`contacts_update` with `custom_fields.lifecycle`, or `contacts_upsert` with `fields.lifecycle`. Send the option
+key that `crm_fields_list` gives, not the label: any other value answers 400 `lifecycle_invalid` and
+saves nothing. Send null to clear it. A new contact starts as `lead` when it comes
+from a call, text, chat, form or booking, or from an import of new leads. One you create with `contacts_upsert` has no value unless you send one. Phone agents never set it. To add an option, call `fields_update`.
 
 ### 21. Set up the booking page and the web chat widget
 
@@ -3380,6 +3391,7 @@ Other record kinds can use these names.
 A designated owner or assignment field cannot be archived. Clear its designation first.
 `fields_get_usage` lists it under `blockers`. It needs `fields:read` and an OWNER or ADMIN.
 Widening a designated custom owner field to many values with `fields_update` answers 409 `field_designated`. Clear its designation with `fields_update_object` first.
+The contact field `lifecycle` and its options Lead, MQL, SAL, SQL and Customer are built in. A rename or archive of the field or of these options answers 422 `lifecycle_field_locked`. Add your own options beside them.
 The built-in account owner stays single-valued (422 `builtin_group_field_cardinality_immutable`) even if cleared, so keep its designation.
 A stale revision answers 409. Read the current field before trying the intended edit again.
 A type change or an edit to an archived field answers 422. Restore an archived field before editing it.

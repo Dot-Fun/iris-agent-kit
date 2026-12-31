@@ -1080,7 +1080,7 @@
     },
     "/api/v1/contacts": {
       "post": {
-        "description": "Upserts a contact in the organization the API key belongs to. Send an email, a phone, or both, or an `external_id` alone that names a contact.\n\nWith an `external_id`, the ID is the first key: Iris writes to the contact it names, and `external_source`\n(default `default`) names the system that gave it. When the email, or the phone when no email is sent, names\nanother contact, the call answers 409 `match_conflict` (in `error` and `code`) and writes nothing. It names each contact the credential\ncan reach in `external_id_contact_id` and `email_or_phone_contact_id`. A new email becomes the contact email,\nunless `fill_blanks_only` keeps a stored one. That change needs edit access to `contact.endpoints`, as\n`contacts_update` does, or the call answers 403 `field_not_editable`. `external_source` without `external_id` answers 400.\nAn ID that names no contact is linked to the contact the email or phone names, or to the contact the call\ncreates. With an ID and neither email nor phone, an ID that names no contact answers 400 `external_id_not_found`, in `error` and `code`.\nAn ID that names a contact outside the key reach answers 404, as an email does.\n\nWith an email, the email is the key, matched without regard to case.\nA valid phone sent with + and a country code becomes the contact's main phone when it has none and no other contact holds it as its main phone.\nOtherwise it is an extra phone, unless it already is the main phone, and `phone_issue` says why.\n\nWith no email, the phone alone is the key. It must start with + and a country code. Iris\nupdates the one active contact that holds the number, or creates a contact when none does when the credential can reach it.\nWhen more than one contact holds it, the call writes nothing. For a 409, find them with\n`contacts_find_by_endpoint` and update one with `contacts_update`. When no active contact holds\nit and an archived contact has it as its main phone, the call answers 409 and writes nothing:\nrestore that contact with `contacts_restore`. An archived contact never matches otherwise.\n\nA credential that reaches no location gets 403 `insufficient_role` before any lookup, even when the email or phone exists.\nA match outside the key's reach (its location scope or own-records limit) answers 404, as a missing contact does, before any write.\nWith no email, a reach-limited key gets 404 if any phone holder is outside its reach. It gets 409 for several holders only when all are reachable.\nThe holder reach check covers every holder in one database call.\nA contact outside the key's reach answers 404 even when this key created it.\nFor a location key, a concurrent create of the same contact at the caller's location merges into that contact.\nAn own-records key gets 404 until an existing contact is the member's client.\nAn unknown email or phone creates a contact only when the credential can reach it. An unknown email still answers differently from a known one outside reach. This is the same existence signal Zapier upsert gives.\n\nOnly contacts this call creates get a location link. Matched contacts keep their links.\nSend optional `location_id` within the key scope and organization, or receive 403 `insufficient_role`.\nA key with one location implies it. Several locations require `location_id` on creation, or 400 `location_id_required`.\nAn explicit inactive location answers 400 `location_inactive` on creation. A sole implied location that is inactive or deleted answers 400 `location_inactive` on creation.\nOrganization-wide keys without `location_id` create unlinked.\nA create and its location link are one write. A failed link leaves no contact and answers the error 400 `location_inactive`. A retry gets the same answer until the location is active again.\n\nA new contact must be one the credential can reach, or the call writes nothing.\nAn own-records credential gets 403 `insufficient_role` for a new email or phone. An existing client still merges.\nBoth 403 refusals say `This credential cannot reach the contact it would create`. With no location, ask an owner or admin to give the holder a location. With own records, ask someone with wider access to create the contact.\nThe 400 `location_inactive` for a credential with one location names that location, not a `location_id` the caller sent. Another `location_id` answers 403. Ask for the location to be made active.\nThe same credential gets the same answer until the holder's locations, the location's status or the contact changes. `me_get` shows the holder's current role and locations.\nThe no-location 403 comes first. The own-records 403 comes after the lookup and before field and stage checks. The sole-location 400 comes after field, stage and location checks.\nA matched contact that is gone at write time answers 404 and creates nothing. An active phone holder archived during the call answers 404, and a retry gets the 409.\n\nA stage value in `fields` must be a pipeline stage string. Null clears it.\n\nAn empty or whitespace-only string in `fields` keeps the stored value, so a re-run of a file with an\nempty cell never wipes data. `null` clears a value. With `fill_blanks_only: true`, a matched contact\nkeeps every value it already has and its name: only empty fields are written.\nThe answer names what did not land as sent. `kept_fields`: `fields` keys whose stored value was kept.\n`ignored_keys`: top-level keys Iris does not know, not stored. `loose_fields`: `fields` keys that are\nnot custom fields of the organization, stored as extra data that `contacts_update` refuses.\n`phone_issue`: why `phone` did not become the contact's main phone. Each is present only when it has a key.\nChanging the stage on an existing contact fires `stage_changed` automations and the\n`crm.contact.stage_changed` event. A new contact fires only lead-created automations.\n\n`cancel_events` are processed first, then `events` are fired, so one request can replace\nthe journey a contact is on. Cancellations and other events are best effort.\n`assessment_abandoned` requires transactional acceptance: failures fail the request even if\nthe contact was already upserted. Only a matching `assessmentAbandonment` receipt with\n`status: accepted` confirms durable enrollment acceptance; delivery is not guaranteed.\nAn event whose name no active sequence subscribes to leaves its `key` unspent, so a later\nretry still enrolls.\n\n`skip_automations: true` makes the upsert itself start nothing: no \"New lead\" sequence, no\n`crm.lead.created`, `crm.contact.updated` or `crm.contact.stage_changed` event, or stage-change automation.\nNamed `events` and `cancel_events` still run.\n\nWith an API key, an upsert that creates the contact confirms its email: the AI agents may then email it model-written text. An upsert that matches an existing contact confirms nothing. Use `contacts_update` to confirm its email. A call with an OAuth token, or one made through `/api/v1/mcp`, confirms nothing.\nexternal_sync keeps token-loss outages as disconnected with their last sync time. Retired bindings are omitted.",
+        "description": "Upserts a contact in the organization the API key belongs to. Send an email, a phone, or both, or an `external_id` alone that names a contact.\n\nWith an `external_id`, the ID is the first key: Iris writes to the contact it names, and `external_source`\n(default `default`) names the system that gave it. When the email, or the phone when no email is sent, names\nanother contact, the call answers 409 `match_conflict` (in `error` and `code`) and writes nothing. It names each contact the credential\ncan reach in `external_id_contact_id` and `email_or_phone_contact_id`. A new email becomes the contact email,\nunless `fill_blanks_only` keeps a stored one. That change needs edit access to `contact.endpoints`, as\n`contacts_update` does, or the call answers 403 `field_not_editable`. `external_source` without `external_id` answers 400.\nAn ID that names no contact is linked to the contact the email or phone names, or to the contact the call\ncreates. With an ID and neither email nor phone, an ID that names no contact answers 400 `external_id_not_found`, in `error` and `code`.\nAn ID that names a contact outside the key reach answers 404, as an email does.\n\nWith an email, the email is the key, matched without regard to case.\nA valid phone sent with + and a country code becomes the contact's main phone when it has none and no other contact holds it as its main phone.\nOtherwise it is an extra phone, unless it already is the main phone, and `phone_issue` says why.\n\nWith no email, the phone alone is the key. It must start with + and a country code. Iris\nupdates the one active contact that holds the number, or creates a contact when none does when the credential can reach it.\nWhen more than one contact holds it, the call writes nothing. For a 409, find them with\n`contacts_find_by_endpoint` and update one with `contacts_update`. When no active contact holds\nit and an archived contact has it as its main phone, the call answers 409 and writes nothing:\nrestore that contact with `contacts_restore`. An archived contact never matches otherwise.\n\nA credential that reaches no location gets 403 `insufficient_role` before any lookup, even when the email or phone exists.\nA match outside the key's reach (its location scope or own-records limit) answers 404, as a missing contact does, before any write.\nWith no email, a reach-limited key gets 404 if any phone holder is outside its reach. It gets 409 for several holders only when all are reachable.\nThe holder reach check covers every holder in one database call.\nA contact outside the key's reach answers 404 even when this key created it.\nFor a location key, a concurrent create of the same contact at the caller's location merges into that contact.\nAn own-records key gets 404 until an existing contact is the member's client.\nAn unknown email or phone creates a contact only when the credential can reach it. An unknown email still answers differently from a known one outside reach. This is the same existence signal Zapier upsert gives.\n\nOnly contacts this call creates get a location link. Matched contacts keep their links.\nSend optional `location_id` within the key scope and organization, or receive 403 `insufficient_role`.\nA key with one location implies it. Several locations require `location_id` on creation, or 400 `location_id_required`.\nAn explicit inactive location answers 400 `location_inactive` on creation. A sole implied location that is inactive or deleted answers 400 `location_inactive` on creation.\nOrganization-wide keys without `location_id` create unlinked.\nA create and its location link are one write. A failed link leaves no contact and answers the error 400 `location_inactive`. A retry gets the same answer until the location is active again.\n\nA new contact must be one the credential can reach, or the call writes nothing.\nAn own-records credential gets 403 `insufficient_role` for a new email or phone. An existing client still merges.\nBoth 403 refusals say `This credential cannot reach the contact it would create`. With no location, ask an owner or admin to give the holder a location. With own records, ask someone with wider access to create the contact.\nThe 400 `location_inactive` for a credential with one location names that location, not a `location_id` the caller sent. Another `location_id` answers 403. Ask for the location to be made active.\nThe same credential gets the same answer until the holder's locations, the location's status or the contact changes. `me_get` shows the holder's current role and locations.\nThe no-location 403 comes first. The own-records 403 comes after the lookup and before field and stage checks. The sole-location 400 comes after field, stage and location checks.\nA matched contact that is gone at write time answers 404 and creates nothing. An active phone holder archived during the call answers 404, and a retry gets the 409.\n\nA stage value in `fields` must be a pipeline stage string. Null clears it.\n`lifecycle` in `fields` takes the key of an active option of that built-in field, which `crm_fields_list`\nlists. A label or any other value answers 400 `lifecycle_invalid`, and nothing is written. Null clears it.\n\nAn empty or whitespace-only string in `fields` keeps the stored value, so a re-run of a file with an\nempty cell never wipes data. `null` clears a value. With `fill_blanks_only: true`, a matched contact\nkeeps every value it already has and its name: only empty fields are written.\nThe answer names what did not land as sent. `kept_fields`: `fields` keys whose stored value was kept.\n`ignored_keys`: top-level keys Iris does not know, not stored. `loose_fields`: `fields` keys that are\nnot custom fields of the organization, stored as extra data that `contacts_update` refuses.\n`phone_issue`: why `phone` did not become the contact's main phone. Each is present only when it has a key.\nChanging the stage on an existing contact fires `stage_changed` automations and the\n`crm.contact.stage_changed` event. A new contact fires only lead-created automations.\n\n`cancel_events` are processed first, then `events` are fired, so one request can replace\nthe journey a contact is on. Cancellations and other events are best effort.\n`assessment_abandoned` requires transactional acceptance: failures fail the request even if\nthe contact was already upserted. Only a matching `assessmentAbandonment` receipt with\n`status: accepted` confirms durable enrollment acceptance; delivery is not guaranteed.\nAn event whose name no active sequence subscribes to leaves its `key` unspent, so a later\nretry still enrolls.\n\n`skip_automations: true` makes the upsert itself start nothing: no \"New lead\" sequence, no\n`crm.lead.created`, `crm.contact.updated` or `crm.contact.stage_changed` event, or stage-change automation.\nNamed `events` and `cancel_events` still run.\n\nWith an API key, an upsert that creates the contact confirms its email: the AI agents may then email it model-written text. An upsert that matches an existing contact confirms nothing. Use `contacts_update` to confirm its email. A call with an OAuth token, or one made through `/api/v1/mcp`, confirms nothing.\nexternal_sync keeps token-loss outages as disconnected with their last sync time. Retired bindings are omitted.",
         "operationId": "contacts_upsert",
         "parameters": [],
         "requestBody": {
@@ -1105,7 +1105,7 @@
             }
           },
           "400": {
-            "description": "Invalid request body (a bad `email` carries `code` `invalid_email`), no email, valid phone or external_id, `external_id_not_found` (in `error` and `code`) when the external_id names no contact and no email or phone is sent, non-string stage, unknown pipeline stage in `fields` or a live stage field with no options, `location_id_required` for creation with several locations, `location_inactive` for an explicit inactive location on creation, `location_inactive` for a credential's sole location when it is inactive or deleted, or `location_inactive` for a raced create-time link",
+            "description": "Invalid request body (a bad `email` carries `code` `invalid_email`), no email, valid phone or external_id, `external_id_not_found` (in `error` and `code`) when the external_id names no contact and no email or phone is sent, non-string stage, unknown pipeline stage in `fields` or a live stage field with no options, `lifecycle_invalid` when `lifecycle` in `fields` is not the key of an active option, `location_id_required` for creation with several locations, `location_inactive` for an explicit inactive location on creation, `location_inactive` for a credential's sole location when it is inactive or deleted, or `location_inactive` for a raced create-time link",
             "content": {
               "application/json": {
                 "schema": {
@@ -2848,7 +2848,7 @@
     },
     "/api/v1/contacts/{contactId}/timeline": {
       "get": {
-        "description": "Returns contact activity with stable cursors, per-kind counts, upcoming bookings and pending approvals. Recurring bookings expand over the next 92 days. One-off future bookings have no date window. Cancellations are omitted. History lists each stored event once, including cancelled events. Notes require the contact notes view grant and contacts.details. Calls require calls:read and calls.view. Texts and email require conversations:read and conversations.view. Bookings require appointments:read and appointment.list. Stage changes require changes:read and the stage field view grant. Owner changes require changes:read and contacts.details. A booking lists its notes in `notes`. Kind routed says which Workflow and Branch path gave the contact its owner, and requires changes:read. A reader of owner changes gets the same change as kind owner_change too, with the same `source`. It names the Workflow and sets `workflow` only when the caller can read the runs of that Workflow (sequences:read, sequences.manage and its location), else it reads \"Routed by an automation\". Payments require payments:read. When the caller cannot view `payment.details`, the payment item returns null for its amount in `detail`. Manually logged calls, meetings and emails use kind logged. Approvals require approvals:read. Kinds outside the credential’s access are omitted throughout the response.",
+        "description": "Returns contact activity with stable cursors, per-kind counts, upcoming bookings and pending approvals. Recurring bookings expand over the next 92 days. One-off future bookings have no date window. Cancellations are omitted. History lists each stored event once, including cancelled events. Notes require the contact notes view grant and contacts.details. Calls require calls:read and calls.view. Texts and email require conversations:read and conversations.view. Bookings require appointments:read and appointment.list. Stage changes require changes:read and the stage field view grant. Owner changes require changes:read and contacts.details. Kind field_change is a change of the built-in contact field lifecycle: `detail` has the old and the new label, and `actor_name` the person who made it. It requires changes:read and the view grant of that field. A booking lists its notes in `notes`. When a step of a Workflow made a stage change or a field_change, `workflow` has its id, name, kind and start, or null when the caller cannot read the runs of that Workflow. Kind routed says which Workflow and Branch path gave the contact its owner, and requires changes:read. A reader of owner changes gets the same change as kind owner_change too, with the same `source`. It names the Workflow and sets `workflow` only when the caller can read the runs of that Workflow (sequences:read, sequences.manage and its location), else it reads \"Routed by an automation\". Payments require payments:read. When the caller cannot view `payment.details`, the payment item returns null for its amount in `detail`. Manually logged calls, meetings and emails use kind logged. Approvals require approvals:read. Kinds outside the credential’s access are omitted throughout the response.",
         "operationId": "contacts_list_timeline",
         "parameters": [
           {
@@ -2876,6 +2876,7 @@
                 "money",
                 "approval",
                 "logged",
+                "field_change",
                 "owner_change",
                 "routed"
               ]
@@ -3074,7 +3075,7 @@
         "x-member-access": "action"
       },
       "patch": {
-        "description": "Changes only the fields sent. `stage_id` must be a stage of the organization’s pipeline,\nand every `custom_fields` key must be a custom field the organization defines: an unknown\none is a 400 that names it. `relationships` replaces targets per catalog key. An empty array clears it.\nTargets must match the field kind, organization and cardinality. Returns the contact as `contacts_get` does.\nexternal_sync keeps token-loss outages as disconnected with their last sync time. Retired bindings are omitted.\nWith an API key, a call that leaves a new primary email on the contact confirms that email: the AI agents may then email it model-written text. A call with an OAuth token, or one made through `/api/v1/mcp`, confirms nothing.\nIf Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.",
+        "description": "Changes only the fields sent. `stage_id` must be a stage of the organization’s pipeline,\nand every `custom_fields` key must be a custom field the organization defines: an unknown\none is a 400 that names it. `custom_fields.lifecycle` takes the key of an active option of that built-in field,\nwhich `crm_fields_list` lists. Any other value answers 400 `lifecycle_invalid`. null or an empty string clears it.\n`relationships` replaces targets per catalog key. An empty array clears it.\nTargets must match the field kind, organization and cardinality. Returns the contact as `contacts_get` does.\nexternal_sync keeps token-loss outages as disconnected with their last sync time. Retired bindings are omitted.\nWith an API key, a call that leaves a new primary email on the contact confirms that email: the AI agents may then email it model-written text. A call with an OAuth token, or one made through `/api/v1/mcp`, confirms nothing.\nIf Iris permanently deleted the contact, it returns `contact_forgotten`. Do not retry.",
         "operationId": "contacts_update",
         "parameters": [
           {
@@ -3119,7 +3120,7 @@
             }
           },
           "400": {
-            "description": "Invalid body, unknown custom field or unknown stage. A bad email carries `code` `invalid_email`, an unknown custom field `unknown_custom_field`.",
+            "description": "Invalid body, unknown custom field or unknown stage. A bad email carries `code` `invalid_email`, an unknown custom field `unknown_custom_field`. `lifecycle_invalid`: `custom_fields.lifecycle` is not the key of an active option, and nothing is saved.",
             "content": {
               "application/json": {
                 "schema": {
@@ -35733,7 +35734,7 @@
         "x-member-access": "open"
       },
       "put": {
-        "description": "Replaces the whole list: send every field that stays on, in order. A field left out is turned\noff, and contacts keep its stored values. Every phone agent’s prompt is refreshed with the new\nlist. On an enum field the option `value`s are ids: on the stage field they are the stage ids\n`contacts_list_stages` lists and `contacts_update` takes as `stage_id`. Answers the new list. A label or `field_name` that matches a built-in contact column (Name, Phone, Email) is invalid.",
+        "description": "Replaces the whole list: send every field that stays on, in order. A field left out is turned\noff, and contacts keep its stored values. The built-in field `lifecycle` never turns off: left out,\nit stays as it is. Every phone agent’s prompt is refreshed with the new\nlist. On an enum field the option `value`s are ids: on the stage field they are the stage ids\n`contacts_list_stages` lists and `contacts_update` takes as `stage_id`. Answers the new list. A label or `field_name` that matches a built-in contact column (Name, Phone, Email) is invalid.",
         "operationId": "crm_fields_set",
         "parameters": [
           {
@@ -35810,6 +35811,16 @@
           },
           "409": {
             "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`lifecycle_field_locked`: the list changes the label of `lifecycle`, or renames or leaves out one of its five built-in options. `message` says what cannot change. Nothing is saved.",
             "content": {
               "application/json": {
                 "schema": {
@@ -35927,7 +35938,7 @@
         "x-member-access": "open"
       },
       "put": {
-        "description": "Names the enum field that holds the pipeline stage, and the stages a call moves its contact to\nwhen it books and when it does not. A stage id left out or null is cleared. `stage_field: null`\nturns the pipeline off. A new stage field refreshes every phone agent’s prompt.",
+        "description": "Names the enum field that holds the pipeline stage, and the stages a call moves its contact to\nwhen it books and when it does not. A stage id left out or null is cleared. `stage_field: null`\nturns the pipeline off. A new stage field refreshes every phone agent’s prompt. The built-in field\n`lifecycle` cannot be the stage field, because a call would then change it: it answers 400 `stage_field_built_in`.",
         "operationId": "crm_fields_set_stage_config",
         "parameters": [
           {
@@ -35963,7 +35974,7 @@
             }
           },
           "400": {
-            "description": "The stage field is not an enum field that is on, or a stage id is not one of its options",
+            "description": "The stage field is not an enum field that is on, or a stage id is not one of its options. `stage_field_built_in`: the stage field is the built-in field `lifecycle`",
             "content": {
               "application/json": {
                 "schema": {
@@ -62033,7 +62044,7 @@
         "x-member-access": "action"
       },
       "patch": {
-        "description": "OWNER and ADMIN only, including access_class changes. Send expected_revision and changed properties. Set on_record_page to show the field on its record page. Type, format, subject and key stay fixed. Keep option keys and archive removed options. A restricted class requires calendar sync off in the same update. Class increases and sync-off edits remove synced calendar rows atomically. Contact edits refresh agents. Errors: 422 field_type_immutable or field_archived; 409 revision_conflict. Widening a designated custom owner field to many values answers 409 field_designated until you clear the designation with fields_update_object. The built-in account owner stays single-valued (422 builtin_group_field_cardinality_immutable) even if cleared, so keep its designation. Contact keys or labels matching built-in Name, Phone or Email spellings answer 422 field_builtin_contact_name. The message identifies the key or label clash. Change a clashing label. For an active legacy contact field with a clashing key, resubmitting label, key or subject without changing key or subject can trigger the name check before the revision check. Changing key or subject skips that first check. A stale revision returns 409. At the current revision, widening a built-in account field can return 422 builtin_group_field_cardinality_immutable first. For a naming change on the resulting active contact field, a built-in name clash returns 422 field_builtin_contact_name before immutability checks. If the update reaches those checks, a changed subject returns 422 field_subject_immutable. With the subject unchanged, a changed key returns 422 field_key_immutable. Other valid properties remain editable. The built-in field sale_type of work records keeps its four built-in types and one value for each record: a change or an archive of them answers 422 sale_type_field_locked. Add a type of your own as a new option.",
+        "description": "OWNER and ADMIN only, including access_class changes. Send expected_revision and changed properties. Set on_record_page to show the field on its record page. Type, format, subject and key stay fixed. Keep option keys and archive removed options. A restricted class requires calendar sync off in the same update. Class increases and sync-off edits remove synced calendar rows atomically. Contact edits refresh agents. Errors: 422 field_type_immutable or field_archived; 409 revision_conflict. Widening a designated custom owner field to many values answers 409 field_designated until you clear the designation with fields_update_object. The built-in account owner stays single-valued (422 builtin_group_field_cardinality_immutable) even if cleared, so keep its designation. Contact keys or labels matching built-in Name, Phone or Email spellings answer 422 field_builtin_contact_name. The message identifies the key or label clash. Change a clashing label. For an active legacy contact field with a clashing key, resubmitting label, key or subject without changing key or subject can trigger the name check before the revision check. Changing key or subject skips that first check. A stale revision returns 409. At the current revision, widening a built-in account field can return 422 builtin_group_field_cardinality_immutable first. For a naming change on the resulting active contact field, a built-in name clash returns 422 field_builtin_contact_name before immutability checks. If the update reaches those checks, a changed subject returns 422 field_subject_immutable. With the subject unchanged, a changed key returns 422 field_key_immutable. Other valid properties remain editable. The built-in field sale_type of work records keeps its four built-in types and one value for each record: a change or an archive of them answers 422 sale_type_field_locked. Add a type of your own as a new option. The built-in contact field lifecycle keeps its name, its options Lead, MQL, SAL, SQL and Customer, and one value for each contact: a change or an archive of them answers 422 lifecycle_field_locked. Add your own option beside them.",
         "operationId": "fields_update",
         "parameters": [
           {
@@ -62128,7 +62139,7 @@
             }
           },
           "422": {
-            "description": "field_builtin_contact_name (message identifies the key or label clash), field_type_immutable, field_archived, builtin_group_field_cardinality_immutable, sale_type_field_locked (a built-in type, or the cardinality, of the sale_type field), or invalid field configuration",
+            "description": "field_builtin_contact_name (message identifies the key or label clash), field_type_immutable, field_archived, builtin_group_field_cardinality_immutable, sale_type_field_locked (a built-in type, or the cardinality, of the sale_type field), lifecycle_field_locked (the name, a built-in option, or the cardinality, of the contact field lifecycle), or invalid field configuration",
             "content": {
               "application/json": {
                 "schema": {
@@ -62264,7 +62275,7 @@
     },
     "/api/v1/fields/{fieldId}/archive": {
       "post": {
-        "description": "OWNER and ADMIN only. Reversible with fields_restore. An owner or assignment field answers 409 field_designated. An optional expected_revision refuses stale writes with 409 revision_conflict. Contact edits refresh agents. The built-in field sale_type of work records cannot be archived and answers 422 sale_type_field_locked.",
+        "description": "OWNER and ADMIN only. Reversible with fields_restore. An owner or assignment field answers 409 field_designated. An optional expected_revision refuses stale writes with 409 revision_conflict. Contact edits refresh agents. The built-in field sale_type of work records cannot be archived and answers 422 sale_type_field_locked. The built-in contact field lifecycle answers 422 lifecycle_field_locked.",
         "operationId": "fields_archive",
         "parameters": [
           {
@@ -62359,7 +62370,7 @@
             }
           },
           "422": {
-            "description": "sale_type_field_locked: the field sale_type is built in",
+            "description": "sale_type_field_locked: the field sale_type is built in. lifecycle_field_locked: the contact field lifecycle is built in",
             "content": {
               "application/json": {
                 "schema": {
@@ -80399,7 +80410,7 @@
           },
           "fields": {
             "type": "object",
-            "description": "Arbitrary key/value data merged into the contact's CRM field values. An empty or whitespace-only string keeps the stored value, the live stage included, and the key comes back in `kept_fields`. `null` clears a value. A key that is not a custom field of the organization is stored as extra data and comes back in `loose_fields`. At most 200 keys, each at most 255 characters long. With assessment_abandoned, user_message_count must be a numeric nonnegative safe integer when present. Cohort routing uses this request's count: started requires a positive count, never_started requires zero, and missing counts match only unfiltered triggers.",
+            "description": "Arbitrary key/value data merged into the contact's CRM field values. An empty or whitespace-only string keeps the stored value, the live stage included, and the key comes back in `kept_fields`. `null` clears a value. A key that is not a custom field of the organization is stored as extra data and comes back in `loose_fields`. A contact this call creates has no `lifecycle` unless you send one here. At most 200 keys, each at most 255 characters long. With assessment_abandoned, user_message_count must be a numeric nonnegative safe integer when present. Cohort routing uses this request's count: started requires a positive count, never_started requires zero, and missing counts match only unfiltered triggers.",
             "additionalProperties": true,
             "maxProperties": 200,
             "propertyNames": {
@@ -80697,7 +80708,7 @@
           "custom_fields": {
             "type": "object",
             "additionalProperties": true,
-            "description": "Custom field values keyed by field name. Absent when the credential reads identity only: a MEMBER, or a MANAGER without the contacts power."
+            "description": "Custom field values keyed by field name. A new contact from a call, text, chat, form, booking or import of new leads starts with `lifecycle` = `lead`. One made through this API or Zapier has only the value its caller sent. Absent when the credential reads identity only: a MEMBER, or a MANAGER without the contacts power."
           },
           "created_at": {
             "type": "string",
@@ -81446,7 +81457,26 @@
           "id": {
             "type": "string",
             "format": "uuid",
-            "description": "The Workflow that routed the contact"
+            "description": "The Workflow that routed or changed the contact"
+          },
+          "name": {
+            "type": "string",
+            "x-iris-untrusted-text": false,
+            "description": "The name of the Workflow. Absent on kind routed, where `title` has it."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "sequence",
+              "workflow"
+            ],
+            "description": "Absent on kind routed."
+          },
+          "start": {
+            "type": "string",
+            "nullable": true,
+            "x-iris-untrusted-text": false,
+            "description": "The key of the start that put the contact in the Workflow, such as `invoice_paid`. Null when it is not known. Absent on kind routed."
           }
         },
         "required": [
@@ -81504,6 +81534,7 @@
               "money",
               "approval",
               "logged",
+              "field_change",
               "owner_change",
               "routed"
             ]
@@ -81543,7 +81574,7 @@
           },
           "workflow": {
             "nullable": true,
-            "description": "Kind routed only: the Workflow that routed the contact, or null when the caller cannot read it",
+            "description": "The Workflow that routed the contact (kind routed) or whose step made the change (kinds stage_change and field_change), or null when the caller cannot read it. Absent when no Workflow did it.",
             "type": "object",
             "allOf": [
               {
@@ -81554,7 +81585,7 @@
           "actor_name": {
             "type": "string",
             "x-iris-untrusted-text": false,
-            "description": "Who made an owner change. Absent on other kinds, and when the change names no person."
+            "description": "Who made an owner or field change. Absent on other kinds, and when the change names no person."
           },
           "notes": {
             "description": "The notes about a booking that the caller may read, oldest first. Absent when there are none.",
@@ -81949,7 +81980,7 @@
           "custom_fields": {
             "type": "object",
             "additionalProperties": true,
-            "description": "Custom field values keyed by field name. Absent when the credential reads identity only: a MEMBER, or a MANAGER without the contacts power."
+            "description": "Custom field values keyed by field name. A new contact from a call, text, chat, form, booking or import of new leads starts with `lifecycle` = `lead`. One made through this API or Zapier has only the value its caller sent. Absent when the credential reads identity only: a MEMBER, or a MANAGER without the contacts power."
           },
           "created_at": {
             "type": "string",
@@ -91696,7 +91727,7 @@
           },
           "workflow": {
             "nullable": true,
-            "description": "Kind routed only: the Workflow that routed the contact, or null when the caller cannot read it",
+            "description": "The Workflow that routed the contact (kind routed) or whose step made the change (kinds stage_change and field_change), or null when the caller cannot read it. Absent when no Workflow did it.",
             "type": "object",
             "allOf": [
               {
@@ -99406,7 +99437,7 @@
         "type": "object",
         "properties": {
           "fields": {
-            "description": "Every field that stays on, in order. Each `field_name` once.",
+            "description": "Every field that stays on, in order. Each `field_name` once. The built-in field `lifecycle` stays on when it is left out.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CrmFieldInputV1Dto"
@@ -99454,7 +99485,7 @@
           "stage_field": {
             "type": "string",
             "nullable": true,
-            "description": "The `field_name` of an enum field that is on. null turns the pipeline off and clears both stage ids."
+            "description": "The `field_name` of an enum field that is on, but not the built-in `lifecycle`. null turns the pipeline off and clears both stage ids."
           },
           "booking_stage_id": {
             "type": "string",

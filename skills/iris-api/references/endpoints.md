@@ -1610,7 +1610,7 @@ List suppressed email addresses and phone numbers, and optionally people marked 
 List a contact's activity in time order
 
 - `contactId` (path, string uuid, required)
-- `kind` (query, string, one of `call`, `text`, `email`, `booking`, `note`, `stage_change`, `money`, `approval`, `logged`, `owner_change`, `routed`)
+- `kind` (query, string, one of `call`, `text`, `email`, `booking`, `note`, `stage_change`, `money`, `approval`, `logged`, `field_change`, `owner_change`, `routed`)
 - `before` (query, string): Opaque cursor returned as next_cursor
 - `limit` (query, integer)
 
@@ -1846,7 +1846,7 @@ Upsert a contact by email or phone, checking pipeline stages
 - `external_id` (body, string): The ID another system gave this contact, such as its record ID in your old CRM. It is matched first, before the email and the phone, with case kept and outer spaces cut. With an external_id that names a contact, email and phone may both be left out. A contact may hold several IDs. Read them back in `external_ids`.
 - `external_source` (body, string): The system that gave `external_id`, such as `hubspot` or `ghl`: lower-case letters, digits, `_` and `-`. One ID names one contact per source. Default `default`.
 - `source` (body, string, required): Attribution source
-- `fields` (body, object): Arbitrary key/value data merged into the contact's CRM field values. An empty or whitespace-only string keeps the stored value, the live stage included, and the key comes back in `kept_fields`. `null` clears a value. A key that is not a custom field of the organization is stored as extra data and comes back in `loose_fields`. At most 200 keys, each at most 255 characters long. With assessment_abandoned, user_message_count must be a numeric nonnegative safe integer when present. Cohort routing uses this request's count: started requires a positive count, never_started requires zero, and missing counts match only unfiltered triggers.
+- `fields` (body, object): Arbitrary key/value data merged into the contact's CRM field values. An empty or whitespace-only string keeps the stored value, the live stage included, and the key comes back in `kept_fields`. `null` clears a value. A key that is not a custom field of the organization is stored as extra data and comes back in `loose_fields`. A contact this call creates has no `lifecycle` unless you send one here. At most 200 keys, each at most 255 characters long. With assessment_abandoned, user_message_count must be a numeric nonnegative safe integer when present. Cohort routing uses this request's count: started requires a positive count, never_started requires zero, and missing counts match only unfiltered triggers.
 - `cancel_events` (body, array of ContactCancelEventDto): Sequence events to CANCEL for this contact, unconditionally. Processed before `events`, and idempotent because a second call cancels nothing. Use it for a goal exit, such as ending a win-back nurture once the contact converts.
   - `name` (body, string, required): Event name whose enrollments should be cancelled for this contact.
   - `reason` (body, string, one of `replied`, `booked`, `opted_out`, `manual`, `sequence_deactivated`, `converted`, `stage_reached`, `goal_met`, `paid`, `schedule_cancelled`, `assessment_retake`): Why the journey ended. Defaults to `goal_met`.
@@ -2316,7 +2316,7 @@ List the organization’s custom contact fields
 Replace the organization’s custom contact fields
 
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
-- `fields` (body, array of CrmFieldInputV1Dto, required): Every field that stays on, in order. Each `field_name` once.
+- `fields` (body, array of CrmFieldInputV1Dto, required): Every field that stays on, in order. Each `field_name` once. The built-in field `lifecycle` stays on when it is left out.
   - `field_name` (body, string, required): The key a contact’s `custom_fields` holds this field’s value under
   - `field_type` (body, string, required, one of `text`, `number`, `enum`, `boolean`, `date`, `datetime`, `email`, `phone`, `currency`, `url`, `multi_select_enum`, `long_text`)
   - `field_label` (body, string, required): The name people see
@@ -2334,7 +2334,7 @@ Replace the organization’s custom contact fields
 Set the pipeline stage field and the stages a call outcome moves a contact to
 
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
-- `stage_field` (body, string, required): The `field_name` of an enum field that is on. null turns the pipeline off and clears both stage ids.
+- `stage_field` (body, string, required): The `field_name` of an enum field that is on, but not the built-in `lifecycle`. null turns the pipeline off and clears both stage ids.
 - `booking_stage_id` (body, string): One of the stage field’s option values, or null. Left out, it is cleared.
 - `no_booking_stage_id` (body, string): One of the stage field’s option values, or null. Left out, it is cleared.
 
