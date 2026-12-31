@@ -3806,7 +3806,7 @@ Rename a group type label
 
 ### groups_add_address
 
-`POST /api/v1/groups/{groupId}/addresses`. Scope: `groups:write`. Member: `deny`. Manager power: `groups`. Changes: `groups`. Idempotent: send `idempotency_key`.
+`POST /api/v1/groups/{groupId}/addresses`. Scope: `groups:write`. Member: `action`. Action (`x-iris-action`): `group.edit`. Changes: `groups`. Idempotent: send `idempotency_key`.
 
 Add a labeled address to an account
 
@@ -3836,7 +3836,7 @@ Mark an asset unavailable for a time window
 
 ### groups_add_member
 
-`POST /api/v1/groups/{groupId}/members`. Scope: `groups:write`. Member: `deny`. Manager power: `groups`. Changes: `groups`.
+`POST /api/v1/groups/{groupId}/members`. Scope: `groups:write`. Member: `action`. Action (`x-iris-action`): `group.edit`. Changes: `groups`.
 
 Add a staff or contact membership
 
@@ -3911,7 +3911,7 @@ End an asset downtime window
 
 ### groups_end_member
 
-`POST /api/v1/groups/{groupId}/members/end`. Scope: `groups:write`. Member: `deny`. Manager power: `groups`. Confirm: required. Changes: `groups`.
+`POST /api/v1/groups/{groupId}/members/end`. Scope: `groups:write`. Member: `action`. Action (`x-iris-action`): `group.edit`. Confirm: required. Changes: `groups`.
 
 End the earliest current staff or contact membership
 
@@ -4046,7 +4046,7 @@ List an account's activity in time order
 
 ### groups_move
 
-`POST /api/v1/groups/{groupId}/move`. Scope: `groups:write`. Member: `deny`. Manager power: `groups`. Changes: `groups`.
+`POST /api/v1/groups/{groupId}/move`. Scope: `groups:write`. Member: `action`. Action (`x-iris-action`): `group.edit`. Changes: `groups`.
 
 Move a group under a parent or to the top level
 
@@ -4056,7 +4056,7 @@ Move a group under a parent or to the top level
 
 ### groups_remove_address
 
-`DELETE /api/v1/groups/{groupId}/addresses/{addressId}`. Scope: `groups:write`. Member: `deny`. Manager power: `groups`. Confirm: required. Changes: `groups`.
+`DELETE /api/v1/groups/{groupId}/addresses/{addressId}`. Scope: `groups:write`. Member: `action`. Action (`x-iris-action`): `group.edit`. Confirm: required. Changes: `groups`.
 
 Remove a labeled address from an account
 
@@ -4094,7 +4094,7 @@ Restore a group
 
 ### groups_set_links
 
-`PUT /api/v1/groups/{groupId}/links`. Scope: `groups:write`. Member: `deny`. Manager power: `groups`. Changes: `groups`.
+`PUT /api/v1/groups/{groupId}/links`. Scope: `groups:write`. Member: `action`. Action (`x-iris-action`): `group.edit`. Changes: `groups`.
 
 Replace all links of a group
 
@@ -4115,7 +4115,7 @@ Set the owner of one or more groups
 
 ### groups_set_owners
 
-`PUT /api/v1/groups/{groupId}/owners`. Scope: `groups:write`. Member: `deny`. Manager power: `groups`. Changes: `groups`.
+`PUT /api/v1/groups/{groupId}/owners`. Scope: `groups:write`. Member: `action`. Action (`x-iris-action`): `group.edit`. Changes: `groups`.
 
 Replace all owners of a group
 
@@ -4165,7 +4165,7 @@ Unfollow an account for one staff membership
 
 ### groups_update
 
-`PATCH /api/v1/groups/{groupId}`. Scope: `groups:write`. Member: `deny`. Manager power: `groups`. Changes: `groups`.
+`PATCH /api/v1/groups/{groupId}`. Scope: `groups:write`. Member: `action`. Action (`x-iris-action`): `group.edit`. Changes: `groups`.
 
 Change a group’s name, location, type label, booking flag, account fields or lifecycle stage
 
@@ -4181,7 +4181,7 @@ Change a group’s name, location, type label, booking flag, account fields or l
 
 ### groups_update_member
 
-`PATCH /api/v1/groups/{groupId}/members`. Scope: `groups:write`. Member: `deny`. Manager power: `groups`. Changes: `groups`.
+`PATCH /api/v1/groups/{groupId}/members`. Scope: `groups:write`. Member: `action`. Action (`x-iris-action`): `group.edit`. Changes: `groups`.
 
 Change a member's role or make the group their primary
 
@@ -5420,6 +5420,25 @@ Activate or deactivate a member
 - `membershipId` (path, string uuid, required)
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
 - `status` (body, string, required, one of `ACTIVE`, `DEACTIVATED`)
+
+### role_access_get
+
+`GET /api/v1/role-access`. Scope: `members:read`. Member: `open`.
+
+Read what managers and members may reach
+
+### role_access_update
+
+`PATCH /api/v1/role-access`. Scope: `members:write`. Member: `deny`. Confirm: required. Changes: `members`.
+
+Change what managers and members may reach
+
+- `levels` (body, array of RoleAccessLevelDto, required): The levels to save, or an empty list with `reset`. Every other level stays.
+  - `role` (body, string, required, one of `MANAGER`, `MEMBER`)
+  - `row` (body, string, required): The row of the Role access card, such as `contacts`.
+  - `action` (body, string, required): `view`, `edit`, `create` or `delete`, and `on` for a switch.
+  - `level` (body, object, required): How far the role reaches on a record, or whether a box or a switch is on.
+- `reset` (body, string, one of `MANAGER`, `MEMBER`): Takes every level of this role back to its default before `levels` is saved.
 
 ## Offerings
 

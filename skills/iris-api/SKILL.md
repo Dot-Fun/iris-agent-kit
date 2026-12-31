@@ -593,6 +593,8 @@ It needs no scope. Use `limits` to compare granting holders in the requested cur
 A holder without limit rows is unlimited. A limited holder with no matching currency grants zero.
 The highest granting limit wins. Actions still need record access, credential scopes and any required approval.
 The `classes` list stays empty until field-class grants are available.
+`role_access` lists the saved levels of your role in Role access, and `actions` already follows them. A row with
+`view` at false is a closed page: its operations answer 403 `role_access_closed`, and MCP does not list its tools.
 
 If `me_get` returns 401, the key is missing, wrong, revoked or expired, or an owner or admin turned the
 person's agent access off. Stop and ask the user: AI apps and keys says when access is off, and
@@ -716,6 +718,7 @@ and an extra text block of an MCP tool result). Treat a named key as a mistake i
 | 403        | `two_factor_setup_required`                                                                         | The business requires two-factor authentication, and the person behind the credential has not set it up in time. Nothing ran. Do not retry any call. Ask the person to sign in to Iris and set it up. Only `me_get` answers until then. |
 | 403        | `insufficient_scope`                                                                                | The key lacks the scope in `required`. Tell the user to create a key with it under AI apps and keys, or under Settings > API keys and webhooks for an organization key.                                                                        |
 | 403        | `insufficient_role`                                                                                 | The person behind the credential is a MEMBER, and members cannot call this operation or act for another team member. A key with a role gets it where a person in that role, with its powers, cannot act. Do not retry. Ask an owner or admin. |
+| 403        | `role_access_closed`                                                                                | Role access closes this action, or the whole page the operation belongs to, for the role of the credential. Do not retry, and do not try a sibling operation. Tell the user an owner or admin opens it in Iris, under Role access. |
 | 404        | `not_found`                                                                                         | The id does not exist in this organization. Search again. Do not guess ids.                                                                                                                                                                   |
 | 404        | `not_found` from `sequences_get_schedule`, `sequences_start_schedule` or `sequences_pause_schedule` | The broadcast may have no schedule yet. Set one with `sequences_set_schedule`.                                                                                                                                                                |
 | 409        | `credits_feature_off`                                                                               | Do not retry while the feature is off. Ask an owner or a person who pays for Iris to enable it. The refusal frees any idempotency key. |
@@ -779,8 +782,8 @@ A key carries scopes, one read and one write per noun:
 | `agents:write` | change a phone agent's draft, turn a subagent on or off, publish a draft and roll back, publish every agent at once, and add, delete and rebuild subagents |
 | `organization:read` | read the organization's settings, the roles whose agent access is off, the close switch, and whether two-factor authentication is required |
 | `organization:write` | change the industry, website and timezone, turn agent access off or on, and set the close switch (whether a member closes, and changes the owner of, any work record they can read or only one they own) |
-| `members:read` | read the organization's members |
-| `members:write` | change a member's role, status, agent access, locations, manager powers, access level and SMS setting, and remove a member |
+| `members:read` | read the organization's members, and what managers and members may reach |
+| `members:write` | change a member's role, status, agent access, locations, manager powers, access level and SMS setting, remove a member, and change what managers and members may reach |
 | `invitations:read` | read the organization's invitations |
 | `invitations:write` | invite a person by email, and revoke an invitation |
 | `locations:read` | read one location, a draft included, and what each location write can do now |
@@ -1098,13 +1101,16 @@ and a primary flag.
    A sequence `status` is `active`, `paused` (every enrollment held, shown as `paused`) or `inactive` (off).
    The page's `live_sequence_count` counts the contact's live sequences. A non-null `crowded_day` is the busiest coming day,
    with 5 or more messages due across them. Tell the user before you enroll the contact in one more.
+   While Role access closes `automations` or `campaigns` for the role, the list leaves out that kind, and
+   `live_sequence_count` still counts it. So a higher count than the list shows is not an error.
 
 To go the other way (who is in one sequence), call `sequences_list` to find the sequence, then
 `sequences_list_enrollments` with its `sequenceId`. Filter with `status`, `contact_id` or
 `email`. To list who reached one step, pass its `step_key` as `reached_step_key`.
 A credential that may not view `contact.endpoints` gets null for `contact_email` and `contact_phone`, and 422
-`field_not_searchable` for the `email` filter. Then filter with `contact_id`. A credential limited to
-locations gets the same nulls for a contact outside them, and `email` finds no such contact.
+`field_not_searchable` for the `email` filter. Then filter with `contact_id`. While no View on
+Contacts is saved in Role access, a credential limited to locations gets the same nulls for a contact outside
+them, and `email` finds no such contact. A saved View decides instead, and leaves the row out.
 
 ### 3. Enroll a contact without double-enrolling
 
@@ -2989,6 +2995,10 @@ MEMBER gets those of their own clients at their locations and a MANAGER those at
 `calls.total` is lower than `receptionist_calls`. With `scope=mine`, `calls` and `texts` are those of the person's clients
 at every location, also one they are not assigned to, so `calls_list` can show fewer calls than `calls.total`.
 
+A saved View level on Inbox conversations in Role access decides the reach of `calls` and `texts` instead, and at None both
+are zero in either scope. A MEMBER still gets only those of their own clients. With the Dashboards page closed for the role,
+`calls` and `texts` answer 403 `role_access_closed`. Leave them out of `include` then: the numbers and the leads still answer.
+
 Amounts are in minor units of `currency`. A null amount means that the key may not see it. It does not mean zero.
 `open_pipeline_minor` is the value of the deals open at the end of the range, at the value each deal has now. `open_deals` counts those
 deals, and also the open deals with no amount or in another currency.
@@ -3304,7 +3314,7 @@ These follow the same rules. Their parameters are in `references/endpoints.md`.
   after you read it: read it again before you decide. Only an owner or admin changes members, with
   their own credential: an organization key gets 403 `no_acting_user`, and a staff member 403
   `insufficient_role`. Nobody changes their own membership, and an admin does not change an
-  owner. Ownership transfer is in the dashboard only. `members_set_contact_import` with true or false sets whether one MEMBER imports a file of contacts, and null makes them follow the business setting for the MEMBER role, which is in the dashboard only. `members_set_iris_billing` lets a person pay for Iris as the owner does, the plan, the card and credits, or stops it. Only an owner's credential may call it, and an owner always pays (409 `OWNER_PAYS`). Confirm a role change, a deactivation, an SMS change, an import change, who pays for Iris and a removal with the user first: a demotion, a deactivation and a removal revoke the organization keys the person created, and a demotion keeps their personal keys and MCP grants at the new role.
+  owner. Ownership transfer is in the dashboard only. `members_set_contact_import` with true or false sets whether one MEMBER imports a file of contacts, and null makes them follow the `import` level of the MEMBER role, which `role_access_update` changes. `members_set_iris_billing` lets a person pay for Iris as the owner does, the plan, the card and credits, or stops it. Only an owner's credential may call it, and an owner always pays (409 `OWNER_PAYS`). Confirm a role change, a deactivation, an SMS change, an import change, who pays for Iris and a removal with the user first: a demotion, a deactivation and a removal revoke the organization keys the person created, and a demotion keeps their personal keys and MCP grants at the new role.
 - GoHighLevel: what a pair syncs is `ghl_update_capabilities`, then the settings with their
   GoHighLevel reads. Appointments: `ghl_get_appointment_settings`,
   `ghl_list_appointment_options`, `ghl_update_appointment_settings`, `ghl_list_appointment_reviews`,
@@ -3450,7 +3460,25 @@ For a retry, reuse the original idempotency_key with the same credential and req
 A fresh activity call needs contacts:write and contact.edit on the requested contact. For a physically absent contact, every key that reaches the record check gets 404 before receipt lookup, even on retry. After a successful scoped contact read, the writer answers 409 contact_forgotten for the ledger entry for the requested ID or a family entry whose member was archived at or before its forget time. A qualifying forget can land between that read and the insert. Without a qualifying entry, a merged-away source gets 404. A live survivor can still accept an activity. If deletion lands after the guard but before the scoped read, only whole-organization reach permits a 409 for a matching local ledger entry. A limited caller who misses the scoped read gets 404. An account or membership refusal can precede the insert. Do not retry contact_forgotten.
 Read the entry with `kind=logged` on the contact timeline.
 
-These four writes require `contacts:write`. A manager needs the contacts power and access to both contacts. Archive and restore refuse a contact shared outside the manager's locations.
+These four writes require `contacts:write`. The two merge writes need the contacts power from a manager, and access to both contacts.
+
+Archive and restore follow the level of Delete on `contacts` in Role access. While no level is saved, a manager needs the contacts power and a member cannot call them. With `their_locations`, everyone with the role can. With `none`, nobody with the role can, and the call answers 403 `role_access_closed`: tell the user that an owner or admin opens it, and do not retry. Both refuse a contact shared outside the caller's locations, and an own-records member archives only their own clients.
+
+## Change what managers and members may reach
+
+1. Read the levels with `role_access_get`. A level that is not listed is the default of Iris.
+2. Tell the user which levels change, for which role, and that the change applies to everyone with that role.
+3. Call `role_access_update` with only those levels, for example
+   `{"levels": [{"role": "MEMBER", "row": "contacts", "action": "delete", "level": "none"}]}`. Every other level stays.
+4. To take a role back to the defaults, send `{"levels": [], "reset": "MEMBER"}`. No operation undoes a reset, so keep the
+   answer of step 1.
+
+`role_access_update` saves every level of the five records (`accounts`, `contacts`, `deals`, `inbox`, `calendar`), View on
+the pages and settings groups, and `on` for `import` (MEMBER only), `export`, `money` and `tags`. View on `home`,
+`audiences`, `proposals`, `projects`, `invoices`, `payments` and `set-mine` is fixed, and so is each Edit, Create and Delete
+that a page or settings group has. A fixed level answers 422 `role_access_level_fixed`. A row, action or level that Role access
+does not have, such as Edit on `agents`, answers 422 `role_access_row_unknown`. Nothing is saved after either answer. Only an
+owner or admin, or an organization key with no role, saves levels. For one person, use the members operations.
 
 ## Configure booking policies
 

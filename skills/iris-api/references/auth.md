@@ -238,8 +238,8 @@ holds, at their locations. With the `sequences` power that means the sequences b
 locations only, never an organization-wide one. An operation whose member access is `sms_setting`
 (`conversations_send_sms`, `conversations_check_sms`, `conversations_reply`, `conversations_hold`, `conversations_resume`)
 admits a MEMBER only while their SMS setting is on, and only for their own clients, and a MANAGER
-only with the `contacts` power. While a person may not text, the consent
-page leaves `conversations:write` out and the grant drops it, and a personal key cannot take it.
+only with the `contacts` power. A saved Edit level on `inbox` decides in place of that power. While a person may not text,
+the consent page leaves `conversations:write` out and the grant drops it, and a personal key cannot take it.
 
 ## Action access
 
