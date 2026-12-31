@@ -48573,7 +48573,7 @@
     },
     "/api/v1/integrations/hubspot/issues": {
       "get": {
-        "description": "One page of the conflicts, exclusions and failures the sync found. Resolve one with `hubspot_resolve_issue`, sending its `version`.\nWhen the credential cannot see the contact field of an issue, `details` names the field and leaves out its values.",
+        "description": "One page of the conflicts, exclusions and failures the sync found. Resolve one with `hubspot_resolve_issue`, sending its `version`.\nWhen the credential cannot see the contact field of an issue, `details` names the field and leaves out its values.\nWhen the contact of an issue is outside the approved locations, or no longer in Iris, `details` leaves out all its values, such as its name, email and phone, for every caller. The field, the reason and the record IDs stay.",
         "operationId": "hubspot_list_issues",
         "parameters": [
           {
@@ -105512,7 +105512,7 @@
           "contactName": {
             "type": "string",
             "nullable": true,
-            "description": "The name of the contact the issue is about, or its email or phone when it has no name. When the contact in Iris was merged: the contact that stays. For an issue that names only a HubSpot contact, the contact in Iris it is linked to, or the HubSpot contact when it has no link or someone detached it. Null when Iris has none of them, when it has no name and its email and phone are hidden from the caller, when the contact is no longer in Iris, when the contact has no approved location or also has another one, or, for an issue that names only a HubSpot contact, when that contact is or was linked to such a contact, or when it has no link or a detached one and has the email or phone of such a contact.",
+            "description": "The name of the contact the issue is about, or its email or phone when it has no name. When the contact in Iris was merged: the contact that stays. For an issue that names only a HubSpot contact, the contact in Iris it is linked to, or the HubSpot contact when it has no link or someone detached it. Null when Iris has none of them, when it has no name and its email and phone are hidden from the caller, when the contact is no longer in Iris, when the contact has no approved location or also has another one, or, for an issue that names only a HubSpot contact, when that contact is or was linked to such a contact, or when it has no link or a detached one and has, or had when the issue was stored, the email or phone of such a contact.",
             "x-iris-untrusted-text": "activity_text"
           },
           "details": {
