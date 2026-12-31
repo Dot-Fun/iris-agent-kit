@@ -4887,7 +4887,7 @@ Pause the HubSpot contact sync
 Resolve a HubSpot contact sync issue
 
 - `issueId` (path, string uuid, required): An issue `id` from `hubspot_list_issues`
-- `choice` (body, string, required, one of `iris`, `hubspot`, `detach`, `retry`, `link`, `route`): `iris` or `hubspot` keeps that side’s value of a conflict, `detach` unlinks the pair, `retry` tries again, `link` links two records, `route` sends the contact to `location_id`
+- `choice` (body, string, required, one of `iris`, `hubspot`, `detach`, `retry`, `link`, `route`, `acknowledge`): `iris` or `hubspot` keeps that side’s value of a conflict, `detach` unlinks the pair, `retry` tries again, `link` links two records, `route` sends the contact to `location_id`, `acknowledge` clears a `binding_disconnected` or `binding_conflict` issue, which takes no other choice
 - `version` (body, string, required): The issue’s `version` from `hubspot_list_issues`. A changed issue answers 409.
 - `contact_id` (body, string uuid): With `link`: the Iris contact
 - `external_id` (body, string): With `link`: the HubSpot contact id

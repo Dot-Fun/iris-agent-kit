@@ -1999,7 +1999,9 @@ Both act as the person behind the credential: an organization key gets 403 `no_a
    value win: such a clash stays in review for a person.
 5. Call `hubspot_pause_sync` to stop the writes, and ask the user before `hubspot_resume_sync`.
 6. Read problems with `hubspot_list_issues`, and settle one with `hubspot_resolve_issue` and its
-   `version`. A 409 means the issue changed: read it again.
+   `version`. A 409 means the issue changed: read it again. An issue of the kind
+   `binding_disconnected` or `binding_conflict` tells that a link ended or was not added. Tell the
+   user what its `details.reason` says, then clear it with the `choice` `acknowledge`.
 7. Ask the user before `hubspot_disconnect`. Only they can connect HubSpot again.
 
 `hubspot_get_mapping_catalog`, `hubspot_update_mappings` and `hubspot_resolve_issue` answer 429

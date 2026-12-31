@@ -48613,7 +48613,7 @@
     },
     "/api/v1/integrations/hubspot/issues/{issueId}/resolve": {
       "post": {
-        "description": "Applies one choice to an issue from `hubspot_list_issues`: keep one side’s value, link, unlink, route or retry.\nSend the issue’s `version`. A changed issue answers 409: read it again. Answers the sync status after the change.",
+        "description": "Applies one choice to an issue from `hubspot_list_issues`: keep one side’s value, link, unlink, route or retry.\nAn issue of the kind `binding_disconnected` or `binding_conflict` only tells that a link ended or was not added. `acknowledge` clears it and changes no contact and no link. It takes no other choice, and no other issue takes `acknowledge`: that answers 400 `invalid_resolution`.\nSend the issue’s `version`. A changed issue answers 409: read it again. Answers the sync status after the change.",
         "operationId": "hubspot_resolve_issue",
         "parameters": [
           {
@@ -105430,7 +105430,7 @@
           "contactName": {
             "type": "string",
             "nullable": true,
-            "description": "The name of the contact the issue is about, or its email or phone when it has no name. For a failed sync, or an issue that names only a HubSpot contact, when the contact in Iris was merged: the contact that stays. For an issue that names only a HubSpot contact, the contact in Iris it is linked to, or the HubSpot contact when it has no link or someone detached it. Null when Iris has none of them, when it has no name and its email and phone are hidden from the caller, when the contact is no longer in Iris, when the contact has no approved location or also has another one, or, for an issue that names only a HubSpot contact, when that contact is or was linked to such a contact, or when it has no link or a detached one and has the email or phone of such a contact.",
+            "description": "The name of the contact the issue is about, or its email or phone when it has no name. When the contact in Iris was merged: the contact that stays. For an issue that names only a HubSpot contact, the contact in Iris it is linked to, or the HubSpot contact when it has no link or someone detached it. Null when Iris has none of them, when it has no name and its email and phone are hidden from the caller, when the contact is no longer in Iris, when the contact has no approved location or also has another one, or, for an issue that names only a HubSpot contact, when that contact is or was linked to such a contact, or when it has no link or a detached one and has the email or phone of such a contact.",
             "x-iris-untrusted-text": "activity_text"
           },
           "details": {
@@ -105480,9 +105480,10 @@
               "detach",
               "retry",
               "link",
-              "route"
+              "route",
+              "acknowledge"
             ],
-            "description": "`iris` or `hubspot` keeps that side’s value of a conflict, `detach` unlinks the pair, `retry` tries again, `link` links two records, `route` sends the contact to `location_id`"
+            "description": "`iris` or `hubspot` keeps that side’s value of a conflict, `detach` unlinks the pair, `retry` tries again, `link` links two records, `route` sends the contact to `location_id`, `acknowledge` clears a `binding_disconnected` or `binding_conflict` issue, which takes no other choice"
           },
           "version": {
             "type": "string",
