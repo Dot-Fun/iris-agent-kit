@@ -1986,6 +1986,12 @@ Get one fact of a record
 - `entityId` (path, string uuid, required)
 - `slotId` (path, string, required)
 
+### context_engine_get_learning
+
+`GET /api/v1/context-engine/learning`. Scope: `context_engine:read`. Member: `deny`.
+
+Read whether Iris suggests facts and fields from calls and web chats
+
 ### context_engine_get_relationship
 
 `GET /api/v1/context-engine/relationships/{relationshipId}`. Scope: `context_engine:read`. Member: `deny`.
@@ -2084,6 +2090,15 @@ Set who Iris may share a fact with
 - `slot_id` (body, string, required): The field
 - `entity_id` (body, string uuid, required): The record the value belongs to
 - `sensitivity` (body, string, required, one of `public`, `customer`, `internal`)
+
+### context_engine_set_learning
+
+`PUT /api/v1/context-engine/learning`. Scope: `context_engine:write`. Member: `deny`. Changes: `context_engine`.
+
+Turn suggestions from calls and web chats on or off
+
+- `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
+- `learn_from_conversations` (body, boolean, required): Whether Iris suggests facts and fields from calls and web chats.
 
 ### context_engine_update_relationship
 

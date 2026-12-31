@@ -1810,7 +1810,7 @@ own location. Only an owner or admin changes the chat widget. Any other caller g
    checks it in the dashboard.
 3. Call `business_notes_mine`. It reads new notes that Teach Iris does not already read and answers
    the new suggestions.
-   A mined note can no longer be edited. For 409 `credits_feature_off` ("Learn from calls and chats"), see [Errors](#errors).
+   A mined note can no longer be edited. For 409 `credits_feature_off` ("Read calls, notes and files"), see [Errors](#errors).
 4. Show the user `business_notes_list_suggestions` and `business_notes_list_fact_suggestions`. On
    the user's choice, review each field suggestion with `business_notes_accept_suggestion`,
    `business_notes_reject_suggestion` or `business_notes_dismiss_suggestion`, and each fact
@@ -2034,6 +2034,12 @@ gets 403 `insufficient_role`. An organization key gets 403 `no_acting_user` on
 9. To let the AI suggest links, call `context_engine_run_relationship_inference`. When its run is
    `succeeded`, show the user `context_engine_list_relationship_suggestions`, and on the user's
    choice call `context_engine_review_relationship_suggestions` with `accept` or `reject`.
+
+Read `context_engine_get_learning` before changing suggestions from calls and web chats. Send its
+`updated_at` as `expected_updated_at` with `learn_from_conversations` in `context_engine_set_learning`.
+Off stops new fact and field suggestions from these conversations. Iris still spends credits to count
+topics and record unanswered call questions. For 409 `credits_feature_off`, tell the user that
+"Read calls, notes and files" must be on in Usage and credits. Do not retry.
 
 To see what Iris still needs to know, call `context_engine_get_coverage`. `overall` is the profile
 strength, and `missing` names the fields of each topic that count toward its `score` and have no

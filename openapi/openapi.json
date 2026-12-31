@@ -32439,7 +32439,7 @@
         "x-member-access": "open"
       },
       "patch": {
-        "description": "Changes only the fields sent. The name cannot change here: the Context Engine owns it. An\ninvalid industry, website or timezone answers 400 and changes nothing. An empty industry sets the\nbusiness back to no industry, as `organization_get` shows it.\nA default owner that is not an active member of this business answers 422 `default_owner_invalid` and changes nothing.\nAfter onboarding, an industry that differs from the stored generation starts an automatic setup rebuild. Save again to retry if it could not start.\nSaving the same industry again retries a failed setup rebuild.",
+        "description": "Changes only the fields sent. The name cannot change here: the Context Engine owns it. An\ninvalid industry, website or timezone answers 400 and changes nothing. An empty industry sets the\nbusiness back to no industry, as `organization_get` shows it.\nA default owner that is not an active member of this business answers 422 `default_owner_invalid` and changes nothing.\nAfter onboarding, an industry that differs from the stored generation starts an automatic setup rebuild. Send the industry again to retry if it could not start.\nSaving the same industry again retries a failed setup rebuild.",
         "operationId": "organization_update",
         "parameters": [
           {
@@ -36840,7 +36840,7 @@
     },
     "/api/v1/business-notes/mine": {
       "post": {
-        "description": "The AI reads the new notes that Teach Iris does not already read, and proposes new custom fields and values for existing fields.\nA note that waits for a privacy check is left out.\nReview them with `business_notes_list_suggestions` and `business_notes_list_fact_suggestions`.\nEach note read is marked mined and can no longer be edited. `reason` says why nothing was mined.\nA 409 `credits_feature_off` means the business switched \"Learn from calls and chats\" off: tell the user and do not retry.",
+        "description": "The AI reads the new notes that Teach Iris does not already read, and proposes new custom fields and values for existing fields.\nA note that waits for a privacy check is left out.\nReview them with `business_notes_list_suggestions` and `business_notes_list_fact_suggestions`.\nEach note read is marked mined and can no longer be edited. `reason` says why nothing was mined.\nA 409 `credits_feature_off` means the business switched \"Read calls, notes and files\" off: tell the user and do not retry.",
         "operationId": "business_notes_mine",
         "parameters": [],
         "responses": {
@@ -36885,7 +36885,7 @@
             }
           },
           "409": {
-            "description": "`credits_feature_off`: the business switched \"Learn from calls and chats\" off. No note was mined.",
+            "description": "`credits_feature_off`: the business switched \"Read calls, notes and files\" off. No note was mined.",
             "content": {
               "application/json": {
                 "schema": {
@@ -41024,6 +41024,196 @@
         "x-iris-confirm": true,
         "x-iris-reverse": {
           "irreversible": "Publishing archives the topic’s earlier published snapshot. To go back, capture and publish a new snapshot."
+        },
+        "x-iris-scope": "context_engine:write",
+        "x-member-access": "deny"
+      }
+    },
+    "/api/v1/context-engine/learning": {
+      "get": {
+        "description": "Returns false when the business has switched off \"Read calls, notes and files\" in Usage and credits.",
+        "operationId": "context_engine_get_learning",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContextEngineLearningStateDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not carry the `context_engine:read` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Read whether Iris suggests facts and fields from calls and web chats",
+        "tags": [
+          "Context engine",
+          "Public API"
+        ],
+        "x-iris-scope": "context_engine:read",
+        "x-member-access": "deny"
+      },
+      "put": {
+        "description": "Off stops new fact and field suggestions from calls and web chats. Iris still uses credits to count topics\nand record unanswered call questions. Existing suggestions and learning from other sources stay unchanged.",
+        "operationId": "context_engine_set_learning",
+        "parameters": [
+          {
+            "name": "expected_updated_at",
+            "required": false,
+            "in": "query",
+            "description": "The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContextEngineLearningDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContextEngineLearningDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "learn_from_conversations is missing or not a boolean",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not carry the `context_engine:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.\n\n`credits_feature_off`: to enable suggestions, the business must turn on \"Read calls, notes and files\" in Usage and credits first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Turn suggestions from calls and web chats on or off",
+        "tags": [
+          "Context engine",
+          "Public API"
+        ],
+        "x-iris-changes": [
+          "context_engine"
+        ],
+        "x-iris-reverse": {
+          "restore": {
+            "operation": "context_engine_get_learning",
+            "args": {}
+          }
         },
         "x-iris-scope": "context_engine:write",
         "x-member-access": "deny"
@@ -101885,6 +102075,35 @@
         },
         "required": [
           "domain_id"
+        ]
+      },
+      "ContextEngineLearningStateDto": {
+        "type": "object",
+        "properties": {
+          "learn_from_conversations": {
+            "type": "boolean",
+            "description": "Whether Iris suggests facts and fields from calls and web chats."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "learn_from_conversations",
+          "updated_at"
+        ]
+      },
+      "ContextEngineLearningDto": {
+        "type": "object",
+        "properties": {
+          "learn_from_conversations": {
+            "type": "boolean",
+            "description": "Whether Iris suggests facts and fields from calls and web chats."
+          }
+        },
+        "required": [
+          "learn_from_conversations"
         ]
       },
       "ContextAccessItemDto": {
