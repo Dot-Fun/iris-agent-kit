@@ -86854,17 +86854,20 @@
             "type": "number",
             "nullable": true,
             "minimum": 1,
-            "description": "Customer-visible length in minutes. Leave it out to keep it. Null clears it, which also deactivates the service."
+            "maximum": 10080,
+            "description": "Customer-visible length in minutes, 10080 at most. Leave it out to keep it. Null clears it, which also deactivates the service."
           },
           "buffer_before_minutes": {
             "type": "number",
+            "maximum": 10080,
             "minimum": 0,
-            "description": "Minutes blocked before the appointment. Customers do not see it."
+            "description": "Minutes blocked before the appointment, 10080 at most. Customers do not see it."
           },
           "buffer_after_minutes": {
             "type": "number",
+            "maximum": 10080,
             "minimum": 0,
-            "description": "Minutes blocked after the appointment. Customers do not see it."
+            "description": "Minutes blocked after the appointment, 10080 at most. Customers do not see it."
           },
           "meeting_place": {
             "type": "string",
@@ -87013,7 +87016,9 @@
           },
           "extra_minutes": {
             "type": "number",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 10080,
+            "description": "Minutes that the add-on adds to the appointment, 10080 at most."
           },
           "display_order": {
             "type": "number"

@@ -3077,6 +3077,7 @@ A new service is inactive and has no duration, so customers cannot book it until
    link from the video account of the person who takes it, and the appointment returns it as
    `video_url`. Every value other than `phone`, null too, clears `call_phone`. A number with a place
    that is not `phone` answers 400 and changes nothing.
+   Lengths, buffers and add-on extra minutes can be at most 10080 minutes. A stored value above the limit may be sent unchanged.
 3. Call `offerings_update_pricing` with `price_kind`, `price_minor` and `price_currency`.
    `price_minor_exponent` applies to `price_currency`, or to the organization default when `price_currency` is null.
    A price write must send `price_currency`.

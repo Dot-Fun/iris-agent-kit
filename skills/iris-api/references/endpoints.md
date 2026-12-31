@@ -5472,7 +5472,7 @@ Replace an offering add-on list
   - `price_minor` (body, number, required)
   - `price_currency` (body, string, required)
   - `price_unit_label` (body, string)
-  - `extra_minutes` (body, number)
+  - `extra_minutes` (body, number): Minutes that the add-on adds to the appointment, 10080 at most.
   - `display_order` (body, number)
 
 ### offerings_set_bookable_groups
@@ -5537,9 +5537,9 @@ Change a service name, description, duration, buffers or where it happens
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
 - `name` (body, string)
 - `description` (body, string): Null clears it
-- `duration_minutes` (body, number): Customer-visible length in minutes. Leave it out to keep it. Null clears it, which also deactivates the service.
-- `buffer_before_minutes` (body, number): Minutes blocked before the appointment. Customers do not see it.
-- `buffer_after_minutes` (body, number): Minutes blocked after the appointment. Customers do not see it.
+- `duration_minutes` (body, number): Customer-visible length in minutes, 10080 at most. Leave it out to keep it. Null clears it, which also deactivates the service.
+- `buffer_before_minutes` (body, number): Minutes blocked before the appointment, 10080 at most. Customers do not see it.
+- `buffer_after_minutes` (body, number): Minutes blocked after the appointment, 10080 at most. Customers do not see it.
 - `meeting_place` (body, string, one of `phone`, `in_person`, `video`): Where a booking of this service happens. With phone, each booking gives the guest a link to call. With video, each booking gets its own link from the video account of the person who takes it. Leave it out to keep it. Null clears it. Any value other than phone also clears call_phone.
 - `call_phone` (body, string): The E.164 number a guest calls to join a phone booking. Leave it out to keep it. Null clears it, and guests then call the main number of the booked location. A number answers 400 unless meeting_place is phone, sent or stored.
 
