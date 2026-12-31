@@ -28241,7 +28241,7 @@
     },
     "/api/v1/sequences/{sequenceId}/activate": {
       "post": {
-        "description": "Checks that the organization can send what the sequence sends, then turns it on. The\nsequence starts enrolling and sending at once. When it cannot send, answers 400\n`sequence_activation_blocked` with `blockers`, and nothing changes. `activation_warnings`\non success name email setup that may keep mail from landing. A paused sequence stays paused:\ncall `sequences_resume` for it. For a broadcast, call `sequences_start_schedule`: a broadcast\nsends nothing until its schedule starts. A Workflow with a `deal_create` step also needs the scope\n`work_records:write`, else 403 `insufficient_scope`. A pipeline or stage that is archived or gone answers 422\n`deal_stage_unavailable`, and a closed stage 422 `deal_stage_closed`.",
+        "description": "Checks that the organization can send what the sequence sends, then turns it on. The\nsequence starts enrolling and sending at once. When it cannot send, answers 400\n`sequence_activation_blocked` with `blockers`, and nothing changes. `activation_warnings`\non success name email setup that may keep mail from landing. A paused sequence stays paused:\ncall `sequences_resume` for it. For a broadcast, call `sequences_start_schedule`: a broadcast\nsends nothing until its schedule starts. A Workflow with a `deal_create` step also needs the scope\n`work_records:write`, else 403 `insufficient_scope`. A pipeline or stage that is archived or gone answers 422\n`deal_stage_unavailable`, and a closed stage 422 `deal_stage_closed`.\nAn `audience_joined` trigger with\n`addCurrentMembers: true` in its `config` also adds the people who are in the audience now,\nonce: `audience_members_queued` counts them, and each is checked for opt-out and consent in the\nbackground. People who were ever in the sequence are skipped. Tell the user the number first. A\nlarge or newly imported audience answers 409 `opt_in_confirmation_required` until the call sends\n`confirm_opt_in: true`. Set it only after the user confirms that everyone in it agreed to hear from\nthem.",
         "operationId": "sequences_activate",
         "parameters": [
           {
@@ -28254,6 +28254,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SequenceActivateRequestDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -28266,7 +28276,7 @@
             }
           },
           "400": {
-            "description": "`sequence_activation_blocked`: `blockers` says what to fix",
+            "description": "`sequence_activation_blocked`: `blockers` says what to fix. Or the audience to add is archived.",
             "content": {
               "application/json": {
                 "schema": {
@@ -28315,8 +28325,28 @@
               }
             }
           },
+          "409": {
+            "description": "`opt_in_confirmation_required`: the audience to add is large or newly imported, `opt_in` says why, and nothing changes until the call sends `confirm_opt_in: true`. `stale_revision`: the sequence changed during the call.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SequenceErrorDto"
+                }
+              }
+            }
+          },
           "429": {
             "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Iris could not add the people of the audience in time. Nothing changed. Try again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -94652,6 +94682,10 @@
               "$ref": "#/components/schemas/SequenceActivationWarningDto"
             }
           },
+          "audience_members_queued": {
+            "type": "number",
+            "description": "Only on the `sequences_activate` that used `addCurrentMembers`: how many people are in those audiences now. Each is checked and added in the background."
+          },
           "created_at": {
             "type": "string"
           },
@@ -96262,6 +96296,10 @@
               "$ref": "#/components/schemas/SequenceActivationWarningDto"
             }
           },
+          "audience_members_queued": {
+            "type": "number",
+            "description": "Only on the `sequences_activate` that used `addCurrentMembers`: how many people are in those audiences now. Each is checked and added in the background."
+          },
           "created_at": {
             "type": "string"
           },
@@ -96554,6 +96592,10 @@
               "$ref": "#/components/schemas/SequenceActivationWarningDto"
             }
           },
+          "audience_members_queued": {
+            "type": "number",
+            "description": "Only on the `sequences_activate` that used `addCurrentMembers`: how many people are in those audiences now. Each is checked and added in the background."
+          },
           "created_at": {
             "type": "string"
           },
@@ -96692,6 +96734,15 @@
           "timestamp",
           "path"
         ]
+      },
+      "SequenceActivateRequestDto": {
+        "type": "object",
+        "properties": {
+          "confirm_opt_in": {
+            "type": "boolean",
+            "description": "Only for a trigger with `addCurrentMembers`. Set true only after the user confirms that everyone in that audience agreed to hear from them. It stores no consent: a person without SMS consent is still skipped."
+          }
+        }
       },
       "SequenceDeletedDto": {
         "type": "object",

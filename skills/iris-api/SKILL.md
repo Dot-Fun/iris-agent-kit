@@ -1289,9 +1289,14 @@ these on its own, with at most `expected_revision`.
    Show the user each `affected` step that has `waiting` contacts, where its `destination`
    sends them, where `advanced` sends the contacts moved on by hand when it is set, and each
    edge in `removed_edges_with_traffic`. Ask before you send the update.
-6. Show the user the draft and ask before you activate it.
+6. Show the user the draft and ask before you activate it. To also add the people who are in the
+   audience now, set `addCurrentMembers: true` in the `config` of its `audience_joined` trigger while
+   the sequence is off. Read their number with `audiences_get`, and name it when you ask.
 7. Call `sequences_activate`. On 400 `sequence_activation_blocked`, show the `blockers` (for
-   example a missing sending domain) and stop.
+   example a missing sending domain) and stop. On 409 `opt_in_confirmation_required`, the audience to
+   add is large or newly imported. Show the user the numbers in `opt_in`, and ask if everyone in it
+   agreed to hear from them. Only after a yes, call it again with `confirm_opt_in: true`. A person
+   without SMS consent is still skipped. `audience_members_queued` is how many people it took.
    A follow-up without a purpose answers 400 with a message asking the user to choose one.
 8. To throw away a draft the user no longer wants, ask first, then call `sequences_delete`. It
    deletes the sequence with its enrollments and send log, and it cannot be restored. To stop a

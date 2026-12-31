@@ -6059,6 +6059,7 @@ List one contact’s enrollments across every sequence
 Turn a sequence on
 
 - `sequenceId` (path, string uuid, required)
+- `confirm_opt_in` (body, boolean): Only for a trigger with `addCurrentMembers`. Set true only after the user confirms that everyone in that audience agreed to hear from them. It stores no consent: a person without SMS consent is still skipped.
 
 ### sequences_advance_enrollment
 
