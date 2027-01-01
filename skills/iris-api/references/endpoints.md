@@ -6170,7 +6170,7 @@ Create a draft sequence
     - `description` (body, string)
     - `assign` (body, SequenceTaskAssignmentInputDto, required)
       - `source` (body, string, required, one of `none`, `fixed`, `appointment_staff`, `enrolled_staff`, `contact_field`)
-      - `staff_ids` (body, array of string, required): Fixed staff ids; empty unless source is fixed.
+      - `staff_ids` (body, array of string, required): Fixed staff ids; empty unless source is fixed. A task type with no assignment field takes none: the save answers 400.
       - `field_key` (body, string): Contact relationship field key when source is contact_field.
     - `due` (body, SequenceTaskDueInputDto, required)
       - `basis` (body, string, required, one of `none`, `run`, `anchor`)
@@ -6483,7 +6483,7 @@ Preview what an update would do to enrolled contacts
     - `description` (body, string)
     - `assign` (body, SequenceTaskAssignmentInputDto, required)
       - `source` (body, string, required, one of `none`, `fixed`, `appointment_staff`, `enrolled_staff`, `contact_field`)
-      - `staff_ids` (body, array of string, required): Fixed staff ids; empty unless source is fixed.
+      - `staff_ids` (body, array of string, required): Fixed staff ids; empty unless source is fixed. A task type with no assignment field takes none: the save answers 400.
       - `field_key` (body, string): Contact relationship field key when source is contact_field.
     - `due` (body, SequenceTaskDueInputDto, required)
       - `basis` (body, string, required, one of `none`, `run`, `anchor`)
@@ -6712,7 +6712,7 @@ Change a sequence
     - `description` (body, string)
     - `assign` (body, SequenceTaskAssignmentInputDto, required)
       - `source` (body, string, required, one of `none`, `fixed`, `appointment_staff`, `enrolled_staff`, `contact_field`)
-      - `staff_ids` (body, array of string, required): Fixed staff ids; empty unless source is fixed.
+      - `staff_ids` (body, array of string, required): Fixed staff ids; empty unless source is fixed. A task type with no assignment field takes none: the save answers 400.
       - `field_key` (body, string): Contact relationship field key when source is contact_field.
     - `due` (body, SequenceTaskDueInputDto, required)
       - `basis` (body, string, required, one of `none`, `run`, `anchor`)

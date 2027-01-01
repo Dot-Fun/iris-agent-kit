@@ -1317,7 +1317,7 @@ these on its own, with at most `expected_revision`.
 
 1. Read the available task types with `task_types_list` and choose an active `id`. Read its
    `assignment_field_id` with `fields_get` when you need to understand whether it accepts one or
-   several staff members.
+   several staff members. When it is null, nobody can get a task of the type.
 2. Read the sequence with `sequences_get` before editing it. Keep every existing `step_key`, and
    send the complete `steps` array to `sequences_update`.
 3. Add a step with `channel: "create_task"` and a `task_config` object. Set `task_type_id`, a
@@ -1328,8 +1328,10 @@ these on its own, with at most `expected_revision`.
    due dates require an anchor-timed step. `links.contact` and `links.appointment` control record
    links, and `notify_assignees` controls the assignment notification.
 4. Call `sequences_update` and read the returned step. A fixed assignment with more staff than
-   the task type allows, an invalid contact field, or an anchor due date on a relative sequence
-   answers 400 and leaves the sequence unchanged.
+   the task type allows, a fixed assignment on a task type with no assignment field, an invalid
+   contact field, or an anchor due date on a relative sequence answers 400 and leaves the sequence
+   unchanged. `appointment_staff`, `enrolled_staff` and `contact_field` save on such a type, and the
+   step then creates the task for nobody.
 5. Show the saved draft and ask before calling `sequences_activate`. A create-task step is held
    by the server's rollout flag; while that flag is off, save answers 400 with a clear refusal.
 

@@ -94723,7 +94723,7 @@
             ]
           },
           "staff_ids": {
-            "description": "Fixed staff ids; empty unless source is fixed.",
+            "description": "Fixed staff ids; empty unless source is fixed. A task type with no assignment field takes none: the save answers 400.",
             "type": "array",
             "items": {
               "type": "string"
