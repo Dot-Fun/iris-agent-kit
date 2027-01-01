@@ -1157,13 +1157,13 @@ of a live sequence.
 2. Call `sequences_pause`. The answer shows `status: paused`, and `paused_by_name` names the
    person behind your key, when it has one.
 3. Make the fix (recipe 8, step 4).
-4. Call `sequences_resume`. The answer shows `status: active`. A sequence that is not paused
+4. Call `sequences_resume`. The answer shows `status: active`. On 400
+   `sequence_activation_blocked`, the business cannot send what the sequence sends, for example
+   because no mailbox is connected. It stays paused, and nobody in it moves. Show the `blockers`
+   and stop. When the user fixed them, call it again. A sequence that is not paused
    answers 409 `sequence_not_paused`, and nothing changes. A sequence with a step that would
    send nothing answers 409 `sequence_health_red` and stays paused. When the answer holds
    `activation_warnings`, show each `message`: the sequence is on, but its email may not land.
-   No warning does not prove that email can send: a resume does not report a missing or
-   switched-off business mailbox. For a sequence with an email step, call `email_settings_get`. A
-   404, `enabled: false` or `has_credentials: false` means the business mailbox cannot send.
 
 Iris pauses a running automation by itself when a step would send nothing. `sequences_get` then
 shows `paused_by: iris`, the `pause_reason`, and `health_signals`, each with its `fix`. To find the
@@ -1358,7 +1358,7 @@ these on its own, with at most `expected_revision`.
 5. Send the full `steps` array to `sequences_update` with `expected_revision`. The save works
    while Slack is not connected.
 6. Show the saved draft and ask before you call `sequences_activate`. While Slack is not connected,
-   the activation answers 400 `sequence_activation_blocked` with the blocker `slack_not_connected`.
+   it and `sequences_resume` answer 400 `sequence_activation_blocked` with the blocker `slack_not_connected`.
    When a post cannot go out, for example because the channel was archived, the step is skipped
    and the contact moves on.
 7. Call `slack_disconnect` only when the user asks. It revokes the Iris bot token, and

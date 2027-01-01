@@ -28594,7 +28594,7 @@
     },
     "/api/v1/sequences/{sequenceId}/resume": {
       "post": {
-        "description": "Each enrollment continues from its current step. Due times move later by the time spent paused, so the spacing stays the same. A sequence that is not paused answers 409 `sequence_not_paused` and nothing changes. A sequence with an email that follows a deleted template answers 400 `sequence_activation_blocked` with blocker `email_template_deleted`: pick another template for that email first. A sequence with a step that would send nothing answers 409 `sequence_health_red` with the reason and its fix, and stays paused until the step is written or turned off. `activation_warnings` on success name email setup that may keep mail from landing, as on `sequences_activate`. A Workflow with a `deal_create` step also needs the scope `work_records:write`, and a pipeline and an open stage that are not archived.",
+        "description": "Each enrollment continues from its current step. Due times move later by the time spent paused, so the spacing stays the same. A sequence that is not paused answers 409 `sequence_not_paused` and nothing changes. Checks first that the organization can send what the sequence sends, as `sequences_activate` does. When it cannot, answers 400 `sequence_activation_blocked` with `blockers`: the sequence stays paused, and no enrollment or due time changes. Fix each blocker, then resume. A sequence with a step that would send nothing answers 409 `sequence_health_red` with the reason and its fix, and stays paused until the step is written or turned off. `activation_warnings` on success name email setup that may keep mail from landing, as on `sequences_activate`. A Workflow with a `deal_create` step also needs the scope `work_records:write`, and a pipeline and an open stage that are not archived.",
         "operationId": "sequences_resume",
         "parameters": [
           {
@@ -28619,7 +28619,7 @@
             }
           },
           "400": {
-            "description": "`sequence_activation_blocked`: an email follows a deleted template",
+            "description": "`sequence_activation_blocked`: `blockers` says what to fix. The sequence stays paused.",
             "content": {
               "application/json": {
                 "schema": {
