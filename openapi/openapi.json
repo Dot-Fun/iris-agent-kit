@@ -39295,7 +39295,7 @@
     },
     "/api/v1/context-engine/facts": {
       "get": {
-        "description": "Every topic with its fields, and the value of each field that has one. A field with no value has a null `entity_id`.\nA credential reads what its role reads in the dashboard. A manager or a member does not see team-only finance facts.\nFor `offering.base_price`, service settings supply a number, \"By quote\", or null when the reader has no price. Read `offerings_get` for the currency, starting price and unit.\nA member’s credential does not see `restricted` facts, except finance figures when the member holds the finance_manager role.",
+        "description": "Every topic with its fields, and the value of each field that has one. A field with no value has a null `entity_id`.\nA credential reads what its role reads in the dashboard. A manager or a member does not see team-only finance facts.\nFor `offering.base_price`, service settings supply a number, \"By quote\", or null when the reader has no price. Read `offerings_get` for the currency, starting price and unit.\nThe name, amount and billing basis of a `price_tier` with a price option come from the service settings. An option by quote has no amount, and its billing basis is `custom quote`. The billing basis can be outside `enum_values`, such as `per visit`: an option takes any unit.\nA member’s credential does not see `restricted` facts, except finance figures when the member holds the finance_manager role.",
         "operationId": "context_engine_list_facts",
         "parameters": [],
         "responses": {
@@ -39743,7 +39743,7 @@
     },
     "/api/v1/context-engine/facts/{entityId}/{slotId}": {
       "get": {
-        "description": "The value of one field on one record, with its `updated_at`.\n`source_detail` says where the value came from, such as `Added by Claude`.\nFor `offering.base_price`, service settings supply a number, \"By quote\", or null when the reader has no price. Read `offerings_get` for the currency, starting price and unit.\nFor a service price, `updated_at` tracks changes to the stored fact.\n`context_engine_remove_fact` and `context_engine_restore_fact` take `updated_at` as `expected_updated_at`.",
+        "description": "The value of one field on one record, with its `updated_at`.\n`source_detail` says where the value came from, such as `Added by Claude`.\nFor `offering.base_price`, service settings supply a number, \"By quote\", or null when the reader has no price. Read `offerings_get` for the currency, starting price and unit.\nFor a service price, `updated_at` tracks changes to the stored fact.\nThe name, amount and billing basis of a `price_tier` with a price option come from the service settings. An option by quote has no amount, and its billing basis is `custom quote`. The billing basis can be outside `enum_values`, such as `per visit`: an option takes any unit.\n`context_engine_remove_fact` and `context_engine_restore_fact` take `updated_at` as `expected_updated_at`.",
         "operationId": "context_engine_get_fact",
         "parameters": [
           {
@@ -88086,7 +88086,8 @@
             "enum": [
               "unconfirmed",
               "confirmed"
-            ]
+            ],
+            "description": "Without it, an option by quote is saved as confirmed and any other option as unconfirmed."
           },
           "source_ce_entity_id": {
             "type": "string",

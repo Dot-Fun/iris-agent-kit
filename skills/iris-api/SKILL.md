@@ -2094,6 +2094,9 @@ or a duration in the service settings, hours in the location settings, and weekl
 the team settings. For `offering.base_price`, `context_engine_list_facts` and `context_engine_get_fact`
 return the number in service settings, `"By quote"`, or null when the reader has no price.
 Read `offerings_get` for the currency, starting price and unit. Coverage uses the same prices.
+Both also read the name, amount and billing basis of a `price_tier` with a price option from the
+service settings, and the list gives these rows a `derived_from`. That billing basis can be outside
+`enum_values`, such as `per visit`. By quote, the tier has no amount and its billing basis is `custom quote`.
 Coverage reads hours from location settings. The fact reads use stored hours.
 The `weighted_score` of `discovery_get_progress` uses stored facts for both. `fact_count` counts each
 field with a value on a record as 1. A built-in `.name` field or `faq.question` counts only when its
@@ -3143,7 +3146,8 @@ A new service is inactive and has no duration, so customers cannot book it until
    This is refused if a percentage deposit would remain.
    Sending `confirmed` through `offerings_update_pricing` does not confirm the offering price.
    Call `offerings_confirm_price` after the user confirms the loaded fixed price.
-   `offerings_set_options` keeps the status sent for each option.
+   `offerings_set_options` keeps the status sent for each option. Without one, an option by quote is
+   `confirmed` and any other option is `unconfirmed`.
    A signed-in OWNER or ADMIN in the dashboard keeps the status sent, or the stored status when omitted.
    Read the returned status. The published terms version carries that status.
    For all callers, any edit that would leave a percentage deposit on an unconfirmed price answers `percent_deposit_needs_confirmed_price`.

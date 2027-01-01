@@ -5549,7 +5549,7 @@ Replace an offering price options list
   - `price_currency` (body, string)
   - `price_unit_label` (body, string)
   - `recurring_basis` (body, string, one of `weekly`, `monthly`, `annually`)
-  - `status` (body, string, one of `unconfirmed`, `confirmed`)
+  - `status` (body, string, one of `unconfirmed`, `confirmed`): Without it, an option by quote is saved as confirmed and any other option as unconfirmed.
   - `source_ce_entity_id` (body, string uuid)
 
 ### offerings_set_requirements
