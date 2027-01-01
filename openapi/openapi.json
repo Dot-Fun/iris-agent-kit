@@ -15214,7 +15214,7 @@
     },
     "/api/v1/locations/{locationId}/activate": {
       "post": {
-        "description": "The location starts taking calls and bookings. Locations are part of the plan price, so the bill\ndoes not change. Ask the user first. Retry with the same `idempotency_key` to read the outcome of\nthe first call rather than start a second one.\n403 `plan_location_limit` means the plan allows no more active locations: `limit` is the plan\nlimit, and `required_plan` is `pro` when the business is on Core.",
+        "description": "The location starts taking calls and bookings. Locations are part of the plan price, so the bill\ndoes not change. Ask the user first. Retry with the same `idempotency_key` to read the outcome of\nthe first call rather than start a second one.\n403 `plan_location_limit` means the plan allows no more active locations: `limit` is the plan\nlimit, and `required_plan` is `pro`, the iris growth plan, when the business is on the iris roots plan.",
         "operationId": "locations_activate",
         "parameters": [
           {
@@ -31622,7 +31622,7 @@
             }
           },
           "403": {
-            "description": "`plan_feature_locked`: renaming the receptionist is on the Pro plan, and this business is not on it. `feature` is `agent_name` and `required_plan` is `pro`. Nothing changed.\n\nThe key does not carry the `agents:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "description": "`plan_feature_locked`: renaming the receptionist is on the iris growth plan, and this business is not on it. `feature` is `agent_name` and `required_plan` is `pro`, the iris growth plan. Nothing changed.\n\nThe key does not carry the `agents:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
             "content": {
               "application/json": {
                 "schema": {
@@ -53448,7 +53448,7 @@
             }
           },
           "403": {
-            "description": "`no_acting_user`: an organization key has no person\n\n`plan_feature_locked`: team hours are on the Pro plan, and this business is not on it. `feature` names it and `required_plan` is `pro`. Nothing changed.\n\nThe key does not carry the `staff:write` scope; `required` names it. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "description": "`no_acting_user`: an organization key has no person\n\n`plan_feature_locked`: team hours are on the iris growth plan, and this business is not on it. `feature` names it and `required_plan` is `pro`, the iris growth plan. Nothing changed.\n\nThe key does not carry the `staff:write` scope; `required` names it. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
             "content": {
               "application/json": {
                 "schema": {
@@ -54192,7 +54192,7 @@
             }
           },
           "403": {
-            "description": "`plan_feature_locked`: team hours are on the Pro plan, and this business is not on it. `feature` names it and `required_plan` is `pro`. Nothing changed.\n\nThe key does not carry the `staff:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `staff` power, at their locations. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "description": "`plan_feature_locked`: team hours are on the iris growth plan, and this business is not on it. `feature` names it and `required_plan` is `pro`, the iris growth plan. Nothing changed.\n\nThe key does not carry the `staff:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `staff` power, at their locations. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
             "content": {
               "application/json": {
                 "schema": {
@@ -54964,7 +54964,7 @@
             }
           },
           "403": {
-            "description": "`plan_feature_locked`: team hours are on the Pro plan, and this business is not on it. `feature` names it and `required_plan` is `pro`. Nothing changed.\n\nThe key does not carry the `staff:write` scope; `required` names it. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "description": "`plan_feature_locked`: team hours are on the iris growth plan, and this business is not on it. `feature` names it and `required_plan` is `pro`, the iris growth plan. Nothing changed.\n\nThe key does not carry the `staff:write` scope; `required` names it. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
             "content": {
               "application/json": {
                 "schema": {
@@ -55112,7 +55112,7 @@
             }
           },
           "403": {
-            "description": "`plan_feature_locked`: team hours are on the Pro plan, and this business is not on it. `feature` names it and `required_plan` is `pro`. Nothing changed.\n\nThe key does not carry the `staff:write` scope; `required` names it. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "description": "`plan_feature_locked`: team hours are on the iris growth plan, and this business is not on it. `feature` names it and `required_plan` is `pro`, the iris growth plan. Nothing changed.\n\nThe key does not carry the `staff:write` scope; `required` names it. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
             "content": {
               "application/json": {
                 "schema": {
@@ -68888,7 +68888,7 @@
         "x-member-access": "action"
       },
       "patch": {
-        "description": "Updates the given keys. assignment_field_id null clears the owner field and sets new_record_assignment back to adder. new_record_assignment sets who gets a new record that names no owner: with mode adder the caller sets the owner, and with round_robin the people of staff_ids take turns (ids from work_records_list_owners). adder keeps the stored list. round_robin without staff_ids uses the stored list. It needs an owner field and at least one active person (else 400 work_type_input_invalid) and the Pro plan (else 403 plan_feature_locked). When the list changes, the person who was next stays next if the list still has them.",
+        "description": "Updates the given keys. assignment_field_id null clears the owner field and sets new_record_assignment back to adder. new_record_assignment sets who gets a new record that names no owner: with mode adder the caller sets the owner, and with round_robin the people of staff_ids take turns (ids from work_records_list_owners). adder keeps the stored list. round_robin without staff_ids uses the stored list. It needs an owner field and at least one active person (else 400 work_type_input_invalid) and the iris growth plan (else 403 plan_feature_locked). When the list changes, the person who was next stays next if the list still has them.",
         "operationId": "work_types_update",
         "parameters": [
           {
@@ -79074,7 +79074,7 @@
             }
           },
           "403": {
-            "description": "`insufficient_scope`: the credential lacks `changes:read`, or a read scope of `record_kind`; `required` names it. `insufficient_role`: only an owner, an admin or a key that acts for the whole organization may call it. `plan_feature_locked`: the audit log is on the Pro plan. `feature` is `audit_log` and `required_plan` is `pro`. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "description": "`insufficient_scope`: the credential lacks `changes:read`, or a read scope of `record_kind`; `required` names it. `insufficient_role`: only an owner, an admin or a key that acts for the whole organization may call it. `plan_feature_locked`: the audit log is on the iris growth plan. `feature` is `audit_log` and `required_plan` is `pro`, the value for that plan. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
             "content": {
               "application/json": {
                 "schema": {
@@ -80000,7 +80000,7 @@
           },
           "required_plan": {
             "type": "string",
-            "description": "On a 403 `plan_location_limit` from a Core business, and on every 403 `plan_feature_locked`: the plan that has it.",
+            "description": "On a 403 `plan_location_limit` on the iris roots plan, and on every 403 `plan_feature_locked`: the plan that has it. `pro` is the iris growth plan.",
             "example": "pro"
           },
           "feature": {
@@ -83964,7 +83964,7 @@
           },
           "required_plan": {
             "type": "string",
-            "description": "On a 403 `plan_location_limit` from a Core business, and on every 403 `plan_feature_locked`: the plan that has it.",
+            "description": "On a 403 `plan_location_limit` on the iris roots plan, and on every 403 `plan_feature_locked`: the plan that has it. `pro` is the iris growth plan.",
             "example": "pro"
           },
           "feature": {
@@ -96411,7 +96411,7 @@
           },
           "required_plan": {
             "type": "string",
-            "description": "On a 403 `plan_location_limit` from a Core business, and on every 403 `plan_feature_locked`: the plan that has it.",
+            "description": "On a 403 `plan_location_limit` on the iris roots plan, and on every 403 `plan_feature_locked`: the plan that has it. `pro` is the iris growth plan.",
             "example": "pro"
           },
           "feature": {
@@ -97454,7 +97454,7 @@
           },
           "required_plan": {
             "type": "string",
-            "description": "On a 403 `plan_location_limit` from a Core business, and on every 403 `plan_feature_locked`: the plan that has it.",
+            "description": "On a 403 `plan_location_limit` on the iris roots plan, and on every 403 `plan_feature_locked`: the plan that has it. `pro` is the iris growth plan.",
             "example": "pro"
           },
           "feature": {
@@ -107407,7 +107407,7 @@
           },
           "required_plan": {
             "type": "string",
-            "description": "On a 403 `plan_location_limit` from a Core business, and on every 403 `plan_feature_locked`: the plan that has it.",
+            "description": "On a 403 `plan_location_limit` on the iris roots plan, and on every 403 `plan_feature_locked`: the plan that has it. `pro` is the iris growth plan.",
             "example": "pro"
           },
           "feature": {
@@ -115835,7 +115835,7 @@
           },
           "required_plan": {
             "type": "string",
-            "description": "On a 403 `plan_location_limit` from a Core business, and on every 403 `plan_feature_locked`: the plan that has it.",
+            "description": "On a 403 `plan_location_limit` on the iris roots plan, and on every 403 `plan_feature_locked`: the plan that has it. `pro` is the iris growth plan.",
             "example": "pro"
           },
           "feature": {
@@ -116952,7 +116952,7 @@
             "nullable": true
           },
           "new_record_assignment": {
-            "description": "Who gets a new record that names no owner. round_robin needs an owner field, an active person and the Pro plan.",
+            "description": "Who gets a new record that names no owner. round_robin needs an owner field, an active person and the iris growth plan.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/NewRecordAssignmentInputDto"
@@ -119609,7 +119609,7 @@
           },
           "required_plan": {
             "type": "string",
-            "description": "On a 403 `plan_location_limit` from a Core business, and on every 403 `plan_feature_locked`: the plan that has it.",
+            "description": "On a 403 `plan_location_limit` on the iris roots plan, and on every 403 `plan_feature_locked`: the plan that has it. `pro` is the iris growth plan.",
             "example": "pro"
           },
           "feature": {

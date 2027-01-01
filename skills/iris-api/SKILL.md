@@ -837,7 +837,7 @@ A key carries scopes, one read and one write per noun:
 | `tax_rates:write` | create, change and archive tax rates, and set a subject's default (an owner, an admin or an organization key with no role only) |
 | `tasks:read` | read tasks with their type, status, assignees, due date, subtasks and links |
 | `tasks:write` | create, update, transition, assign, reclassify, link, unlink, archive and restore tasks (a member's or manager's credential at its own locations or with no location) |
-| `changes:read` | read who changed a record, when and why, together with the record's own read scope (`contacts:read` for a contact), and list the changes of the whole organization (owner, admin or organization key, Pro plan) |
+| `changes:read` | read who changed a record, when and why, together with the record's own read scope (`contacts:read` for a contact), and list the changes of the whole organization (owner, admin or organization key, iris growth plan) |
 | `dashboards:read` | read the dashboard numbers of the business or of yourself for a date range, and on request the leads by source and the call and text numbers (the amounts also need `proposals:read`) |
 | `staff:read` | read the staff members, with or without a login, archived ones included, and where each works |
 | `staff:write`         | add staff, read and change their notification settings and login, activate, deactivate, and set services, hours, time off                                                                                   |
@@ -1674,8 +1674,8 @@ change `definition_revision`.
    changed it. A 404 from `agents_get` means the build failed and Iris removed the agent: tell the
    user to start again from Connect phone line. If it still reads `provisioning` after 15
    minutes, stop and tell the user. The same 409 can answer `agents_rollback` and `agents_create_subagent` under it. A 403
-   `plan_feature_locked` with `feature` `agent_name` means the business is on Core or has no plan, where the receptionist keeps its name:
-   tell the user renaming it is on Pro. Nothing changed. The
+   `plan_feature_locked` with `feature` `agent_name` means the business is on the iris roots plan or has no plan, where the receptionist keeps its name:
+   tell the user renaming it is on the iris growth plan. Nothing changed. The
    change edits the draft, and `status` reads `updating` until the voice agent catches up. Callers
    still hear the live version.
 4. Call `agents_get_staging_diff` and show the user `changed_fields`.
@@ -1726,8 +1726,8 @@ user, and do not retry.
 3. Ask the user first. Locations are part of the plan price, so activation does not change the
    bill. Then call `locations_activate` with an `idempotency_key`. Read `status`: `applied`
    means done. A 403 `plan_location_limit` means the plan allows
-   no more active locations: tell the user the `limit`, and that Pro allows more when
-   `required_plan` is `pro`. Do not retry.
+   no more active locations: tell the user the `limit`, and that the iris growth plan allows more when
+   `required_plan` is `pro`. The value `pro` is the iris growth plan. Do not retry.
 4. To make it the default, call `locations_set_default` with the `updated_at` from
    `locations_get` as `expected_updated_at`. The answer names the old default as
    `previous_default_location_id`.
@@ -3085,9 +3085,9 @@ the login is in use: they were active, set where their notices go, or another re
 `membership_id: null` on an unused person that Iris made changes nothing while the login is active. Pass `expected_updated_at` from
 `staff_get` to refuse a write when the staff member changed since: 409 `stale_revision`. The hours
 and time off writes answer 409 while team scheduling is not available for the organization.
-Team hours are on the Pro plan, and an Iris trial counts as Pro. On another plan the hours and time
+Team hours are on the iris growth plan, and an Iris trial counts as iris growth. On another plan the hours and time
 off writes and `staff_update_my_notifications` answer 403 `plan_feature_locked` with `feature` and
-`required_plan: "pro"`: nothing changed, so tell the user which plan has it and do not retry. The
+`required_plan: "pro"`, which is the iris growth plan: nothing changed, so tell the user which plan has it and do not retry. The
 other staff and offering writes work on every plan. On a plan without team hours a booking uses the
 hours of the location and names no staff member.
 

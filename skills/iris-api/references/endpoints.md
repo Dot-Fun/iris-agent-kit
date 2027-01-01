@@ -7832,6 +7832,6 @@ Update work type details, its owner field or who gets new records
 - `label` (body, string)
 - `description` (body, string)
 - `assignment_field_id` (body, string uuid)
-- `new_record_assignment` (body, NewRecordAssignmentInputDto): Who gets a new record that names no owner. round_robin needs an owner field, an active person and the Pro plan.
+- `new_record_assignment` (body, NewRecordAssignmentInputDto): Who gets a new record that names no owner. round_robin needs an owner field, an active person and the iris growth plan.
   - `mode` (body, string, required, one of `adder`, `round_robin`)
   - `staff_ids` (body, array of string uuid): Staff ids from work_records_list_owners in turn order, each at most once. Left out, round_robin uses the stored list. adder ignores it and keeps the stored list.

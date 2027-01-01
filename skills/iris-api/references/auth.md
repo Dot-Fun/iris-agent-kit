@@ -164,7 +164,7 @@ Call `me_get` to see the organization, the key's scopes and the full scope catal
 | `tax_rates:write` | Create, change and archive tax rates, and set subject defaults. Owners, admins and organization keys with no role only |
 | `tasks:read` | List and read tasks with their type, status, assignees, due date, subtasks and linked records |
 | `tasks:write` | Create, update, transition, assign, reclassify, link, unlink, archive and restore tasks. A member's or manager's key creates them at its own locations or with no location |
-| `changes:read` | Read who changed a record, when and why. Also needs the record's own read scope, such as `contacts:read`. Lists the changes of the whole organization for owners, admins and organization keys with no role, on the Pro plan |
+| `changes:read` | Read who changed a record, when and why. Also needs the record's own read scope, such as `contacts:read`. Lists the changes of the whole organization for owners, admins and organization keys with no role, on the iris growth plan |
 | `dashboards:read` | Read the dashboard numbers of the business or of yourself for a date range. On request also the leads by source, and the call and text numbers. The amounts also need `proposals:read` |
 | `staff:read` | Read the staff members, with or without a login, archived ones included, and where each works |
 | `staff:write` | Add staff, read and change their notification settings and login, activate and deactivate them, and set their services, order, weekly hours and time off |
