@@ -3531,7 +3531,7 @@ owner or admin, or an organization key with no role, saves levels. For one perso
 2. Call `groups_create` with `type`, `label` and the home location where needed. Use `groups_update` to change its label, type label, home location or booking flag.
 3. Use `groups_move` with `parent_group_id`, or null for the top level. A cycle returns a client error.
 4. Use `groups_add_member` with `member_kind` and `member_id`. Use `groups_end_member` to end the earliest current row. A later renewal row remains. A contact's first membership with no `until` in an account that is not archived becomes the primary account when the contact has none. Ending the primary account makes the next such membership primary at once. With none, the contact has no primary account until a later one qualifies. Read `contacts_list_groups` for the flag.
-5. Replace complete lists with `groups_set_postal_codes`, `groups_set_serves`, `groups_set_links` and `groups_set_owners`. An empty list clears that relationship. Each replacement accepts at most 999 rows. Managers cannot replace team links while territory links exist.
+5. Replace complete lists with `groups_set_postal_codes`, `groups_set_serves`, `groups_set_links` and `groups_set_owners`. An empty list clears that relationship. Each replacement accepts at most 999 rows. Links, served locations and owners that the credential does not reach stay, so leave them out of the list. Managers cannot replace team links while territory links exist.
 6. Use `groups_set_priority_order` with every id of the target group's type and home location, in order.
 7. Use `groups_archive` and `groups_restore` to retain or recover the group. An archive keeps its history.
 8. Read `groups_get` and `groups_list_members` to verify the result.

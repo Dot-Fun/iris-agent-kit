@@ -21272,7 +21272,7 @@
     },
     "/api/v1/groups/{groupId}/serves": {
       "put": {
-        "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.",
+        "description": "The list replaces the served locations that the credential reaches. Any other stays, and the answer does not say so. Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs.",
         "operationId": "groups_set_serves",
         "parameters": [
           {
@@ -21382,7 +21382,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Replace all serves of a group",
+        "summary": "Replace the reachable served locations of a group",
         "tags": [
           "Groups",
           "Public API"
@@ -21411,7 +21411,7 @@
     },
     "/api/v1/groups/{groupId}/links": {
       "put": {
-        "description": "A team can serve a territory or use an asset. An account can link to one territory with in_territory and to one team with served_by_team. Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs. For an account it follows Edit on Accounts in Role access. While no level is saved, and for every other type of group, a manager needs the `groups` power and a member cannot call it.",
+        "description": "A team can serve a territory or use an asset. An account can link to one territory with in_territory and to one team with served_by_team. The list replaces the links to groups that the credential reaches. Any other stays, and the answer does not say so. If a link that stays is the account’s territory or team, a new one answers 403 `group_out_of_reach`. Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs. For an account it follows Edit on Accounts in Role access. While no level is saved, and for every other type of group, a manager needs the `groups` power and a member cannot call it.",
         "operationId": "groups_set_links",
         "parameters": [
           {
@@ -21521,7 +21521,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Replace all links of a group",
+        "summary": "Replace the reachable links of a group",
         "tags": [
           "Groups",
           "Public API"
@@ -21550,7 +21550,7 @@
     },
     "/api/v1/groups/{groupId}/owners": {
       "put": {
-        "description": "Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs. For an account it follows Edit on Accounts in Role access. While no level is saved, and for every other type of group, a manager needs the `groups` power and a member cannot call it.",
+        "description": "The list replaces the owner contacts that the credential reaches. Any other stays, and the answer does not say so. Iris returns 403 `group_out_of_reach` if a group in the request moves out of the credential’s reach before the write runs. For an account it follows Edit on Accounts in Role access. While no level is saved, and for every other type of group, a manager needs the `groups` power and a member cannot call it.",
         "operationId": "groups_set_owners",
         "parameters": [
           {
@@ -21660,7 +21660,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Replace all owners of a group",
+        "summary": "Replace the reachable owners of a group",
         "tags": [
           "Groups",
           "Public API"

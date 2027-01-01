@@ -4100,7 +4100,7 @@ Restore a group
 
 `PUT /api/v1/groups/{groupId}/links`. Scope: `groups:write`. Member: `action`. Action (`x-iris-action`): `group.edit`. Changes: `groups`.
 
-Replace all links of a group
+Replace the reachable links of a group
 
 - `groupId` (path, string uuid, required)
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
@@ -4121,7 +4121,7 @@ Set the owner of one or more groups
 
 `PUT /api/v1/groups/{groupId}/owners`. Scope: `groups:write`. Member: `action`. Action (`x-iris-action`): `group.edit`. Changes: `groups`.
 
-Replace all owners of a group
+Replace the reachable owners of a group
 
 - `groupId` (path, string uuid, required)
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
@@ -4152,7 +4152,7 @@ Set the complete group priority order at a home location
 
 `PUT /api/v1/groups/{groupId}/serves`. Scope: `groups:write`. Member: `deny`. Manager power: `groups`. Changes: `groups`.
 
-Replace all serves of a group
+Replace the reachable served locations of a group
 
 - `groupId` (path, string uuid, required)
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
