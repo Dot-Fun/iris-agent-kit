@@ -2527,6 +2527,15 @@ footers with `email_design_list_frame_parts` and `email_design_get_frame_part`, 
 delete one with `email_design_update_frame_part`, `email_design_duplicate_frame_part` and
 `email_design_delete_frame_part`.
 
+To style one email, use `document.styles` with `email_design_create_template`,
+`email_design_update_template` or `email_design_send_test`. For example, `{"background":"lilac",
+"buttons":"outline","color":"#6528f7"}` changes the card, buttons and links, not the brand.
+Choose `gray` or `lilac` for `background`, `small`, `medium` or `large` for `padding`, `square` for
+`corners`, `outline` for `buttons`, `serif` or `sans` for `font`, `#rrggbb` for `color` and `line`
+for `borders` on sections. Omit defaults. Iris drops unknown values. A block's own choice wins.
+Read the result with `email_design_get_template`. For `sequences_create` and `sequences_update`,
+use the same object at `body_document.styles`. A step keeps its own styles when the template changes.
+
 To use a template in a sequence email step, copy its `document` into the step's `body_document`
 and set `meta.templateId` to the template id and `meta.templateName` to its name. While the
 step's blocks match the template, saving the template updates the step. `used_by` on a template
