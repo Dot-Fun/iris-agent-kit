@@ -55782,7 +55782,7 @@
     },
     "/api/v1/crm-imports/jobs/{jobId}/contacts": {
       "get": {
-        "description": "The contact ids one import wrote, by contact id, with `created` true when the import made the contact and\nfalse when it changed a contact Iris held. An import from HubSpot or GoHighLevel lands its contacts after it\nread them, so the list can grow for a while after `completed`. A scheduled sync, and an app import from\nbefore Iris kept this list, answer 404. Contacts merged away are not listed, nor contacts outside the\ncredential’s reach. To clean up after an import, use the normal contact operations on these ids. Send\n`next_cursor` as `cursor` for the next page. A person needs the import right, a member reads only imports\nthey started, and only an owner or admin reads an app import.",
+        "description": "The contact ids one import wrote, by contact id, with `created` true when the import made the contact and\nfalse when it changed a contact Iris held. An import from HubSpot or GoHighLevel lands its contacts after it\nread them, so the list can grow for a while after `completed`. A scheduled sync, and an app import from\nbefore Iris kept this list, answer 404. Contacts merged away are not listed, nor contacts outside the\ncredential’s reach. To clean up after an import, use the normal contact operations on these ids. Send\n`next_cursor` as `cursor` for the next page. A person needs the import right, a member reads only imports\nthey started, and only an owner or admin reads an app import. A file import that another person started\nanswers 404 when the caller’s View level on Contacts, or on Accounts for an accounts file, is narrower than\ntheir locations.",
         "operationId": "crm_imports_list_contacts",
         "parameters": [
           {
@@ -56856,7 +56856,7 @@
     },
     "/api/v1/crm-imports/lists": {
       "post": {
-        "description": "Sends the whole list once, one object per contact keyed by Iris field keys, and starts a dry run that\nwrites no contact. A custom field must exist first (`crm_fields_list`). Poll `crm_imports_get_list` until\nthe status is `completed`, then read `crm_imports_list_rows`. Send the same list again and its matched\nrows come back `unchanged`. Over MCP the whole call must fit in 2 MB: send a larger list over REST,\n`POST /api/v1/crm-imports/lists`, which takes up to 50 MB.",
+        "description": "Sends the whole list once, one object per contact keyed by Iris field keys, and starts a dry run that\nwrites no contact. A custom field must exist first (`crm_fields_list`). Poll `crm_imports_get_list` until\nthe status is `completed`, then read `crm_imports_list_rows`. Send the same list again and its matched\nrows come back `unchanged`. A row matches only a person that the caller’s View level on Contacts reaches.\nOver MCP the whole call must fit in 2 MB: send a larger list over REST, `POST /api/v1/crm-imports/lists`,\nwhich takes up to 50 MB.",
         "operationId": "crm_imports_send_list",
         "parameters": [],
         "requestBody": {
@@ -56984,7 +56984,7 @@
     },
     "/api/v1/crm-imports/lists/{jobId}": {
       "get": {
-        "description": "The list job: `status`, `mode` (`dry_run` before the load, `full` after), the dry run counts and, after\nthe load, the counts of created, updated, unchanged, skipped and failed rows.",
+        "description": "The list job: `status`, `mode` (`dry_run` before the load, `full` after), the dry run counts and, after\nthe load, the counts of created, updated, unchanged, skipped and failed rows. A list that another person\nsent answers 404 on every list operation when the caller’s View level on Contacts is narrower than their\nlocations: Their team, Only their own or None.",
         "operationId": "crm_imports_get_list",
         "parameters": [
           {
@@ -57076,7 +57076,7 @@
     },
     "/api/v1/crm-imports/lists/{jobId}/rows": {
       "get": {
-        "description": "Each row’s dry run `outcome` (`new`, `match`, `need_a_look`, `will_skip`) with its `reason`, the person it\nmatched and the columns that differ, and its `result` after the load (`created`, `updated`, `unchanged`,\n`skipped`, `failed`, or `pending` before). Page with `limit` and `offset`.\nIt also takes the job of a CRM dry run (`crm_imports_start` with `dry_run`) and lists its contacts, for an owner\nor admin, until `crm_imports_load`. After that `crm_imports_list_contacts` says what landed. In a CRM dry run, a\nphone or an email in `differs` that nobody answers stays in review, and neither side changes.\nAn `offset` past the last row answers 200 with no items and the real `total`.",
+        "description": "Each row’s dry run `outcome` (`new`, `match`, `need_a_look`, `will_skip`) with its `reason`, the person it\nmatched and the columns that differ, and its `result` after the load (`created`, `updated`, `unchanged`,\n`skipped`, `failed`, or `pending` before). Page with `limit` and `offset`.\nIt also takes the job of a CRM dry run (`crm_imports_start` with `dry_run`) and lists its contacts, for an owner\nor admin, until `crm_imports_load`. After that `crm_imports_list_contacts` says what landed. In a CRM dry run, a\nphone or an email in `differs` that nobody answers stays in review, and neither side changes.\n`contact_id` is null when the caller’s View level on Contacts does not reach the person, unless the load made them.\nAn `offset` past the last row answers 200 with no items and the real `total`.",
         "operationId": "crm_imports_list_rows",
         "parameters": [
           {
@@ -57354,7 +57354,7 @@
     },
     "/api/v1/crm-imports/lists/{jobId}/load": {
       "post": {
-        "description": "Loads a finished dry run: new rows make contacts and merged rows update the people they matched. Ask the\nowner first, and ask whether new contacts count as new leads (`treat_as_new_leads`, required). Give the\ncontacts of a name in `open_owners` to a person with `owner_answers`. Poll\n`crm_imports_get_list` until the status is `completed`, then read each row’s `result` with\n`crm_imports_list_rows`.",
+        "description": "Loads a finished dry run: new rows make contacts and merged rows update the people they matched. Ask the\nowner first, and ask whether new contacts count as new leads (`treat_as_new_leads`, required). Give the\ncontacts of a name in `open_owners` to a person with `owner_answers`. Poll\n`crm_imports_get_list` until the status is `completed`, then read each row’s `result` with\n`crm_imports_list_rows`. The load reads the caller’s View level on Contacts again. A row fails and changes\nnobody when its email belongs to a person outside that level.",
         "operationId": "crm_imports_load_list",
         "parameters": [
           {
@@ -57439,7 +57439,7 @@
             }
           },
           "409": {
-            "description": "The list is not a finished dry run: it is still running, failed, or already loading or loaded.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
+            "description": "The list is not a finished dry run: it is still running, failed, or already loading or loaded. Or the caller now sees more people than the dry run checked: send the list again.\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -57854,7 +57854,7 @@
     },
     "/api/v1/crm-imports/files": {
       "post": {
-        "description": "Sends the owner’s file, base64, and starts the dry run the dashboard runs on an upload, which writes no\ncontact. Iris reads the first visible sheet, at most 300 columns, and guesses where each\ncolumn goes. `columns` in the answer shows each guess; send the file again with `columns` to change one.\nThe API takes smaller files than the dashboard: a CSV of at most 5 MB (about 5,000 rows of 50 short\ncolumns), an .xlsx or .xlsm that unzips to at most 8 MB (about 5,000 rows of 24 short columns), or an old\n.xls of at most 1.5 MB (about 1,000 rows of 30 columns). Split a larger file, or send its rows with\n`crm_imports_send_list`.\nThen use the list operations: poll `crm_imports_get_list`, read `crm_imports_list_rows`, answer with\n`crm_imports_answer_matches`, and load with `crm_imports_load_list`. The import shows in Import history\nunder the file’s name and the person who sent it. Over MCP the whole call must fit in 2 MB: send a larger\nfile over REST, `POST /api/v1/crm-imports/files`, which takes a request of up to 10 MB.",
+        "description": "Sends the owner’s file, base64, and starts the dry run the dashboard runs on an upload, which writes no\ncontact. Iris reads the first visible sheet, at most 300 columns, and guesses where each\ncolumn goes. `columns` in the answer shows each guess; send the file again with `columns` to change one.\nThe API takes smaller files than the dashboard: a CSV of at most 5 MB (about 5,000 rows of 50 short\ncolumns), an .xlsx or .xlsm that unzips to at most 8 MB (about 5,000 rows of 24 short columns), or an old\n.xls of at most 1.5 MB (about 1,000 rows of 30 columns). Split a larger file, or send its rows with\n`crm_imports_send_list`. A row matches only a person that the caller’s View level on Contacts reaches.\nThen use the list operations: poll `crm_imports_get_list`, read `crm_imports_list_rows`, answer with\n`crm_imports_answer_matches`, and load with `crm_imports_load_list`. The import shows in Import history\nunder the file’s name and the person who sent it. Over MCP the whole call must fit in 2 MB: send a larger\nfile over REST, `POST /api/v1/crm-imports/files`, which takes a request of up to 10 MB.",
         "operationId": "crm_imports_send_file",
         "parameters": [],
         "requestBody": {
@@ -110191,7 +110191,7 @@
             "type": "string",
             "format": "uuid",
             "nullable": true,
-            "description": "The contact the row landed in, or the person it matched"
+            "description": "The contact the row landed in, or the person it matched. Null when the caller’s View level on Contacts does not reach them, unless the load made them"
           },
           "merge": {
             "type": "boolean",

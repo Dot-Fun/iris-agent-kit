@@ -163,7 +163,8 @@ Do this after the load, only for skipped rows the owner says are different peopl
 
 ## Add the shops and extra emails
 
-Do this after the load. Each landed row has its `contact_id` in `crm_imports_list_rows`.
+Do this after the load. Each landed row has its `contact_id` in `crm_imports_list_rows`. It is
+null for a contact that the load only changed and that is outside the caller's View level on Contacts.
 
 For a second email or a third phone, call `contacts_add_endpoint` once for each value, with `kind`
 and `value`. Leave `is_primary` out, so the main email or phone stays.

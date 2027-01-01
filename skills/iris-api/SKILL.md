@@ -2293,6 +2293,12 @@ can read it as the dashboard does, and you skip the mapping of recipe 34a.
 An owner, an admin, or a manager with the contacts power at their own locations calls these. An
 organization key gets 403 `no_acting_user` on every write of a list.
 
+The saved View level on Contacts applies to a manager. At Their team, Only their own or None, a list
+that another person sent answers 404. A row whose person that level does not reach has `contact_id`
+null, unless the load made that person. At the load a row fails when its email, or its phone with
+no email, is of a person outside the level: tell the user to ask an owner or admin to import that
+row. A row with the phone of such a person and a new email makes a new contact.
+
 ### 35. Run the discovery interview
 
 An app with an OAuth token or an MCP client can read `discovery_get_progress`. Give the person
