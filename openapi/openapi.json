@@ -10619,7 +10619,7 @@
         "x-member-access": "action"
       },
       "put": {
-        "description": "Replaces the live recurrence rule and reservation template. Detached dates stay detached. A saved Edit level on Bookings in Role access decides whose appointments a role changes. Closed answers 403 `role_access_closed`.",
+        "description": "Replaces the live recurrence rule and reservation template. Detached dates stay detached. A saved Edit level on Bookings in Role access decides whose appointments a role changes. Closed answers 403 `role_access_closed`. A request that ends the repeat, changes its rule, time zone or first day, brings its end forward, or moves its start so that the last date falls after its end also needs Delete, as a cancel does; a higher COUNT, a later end or no end needs Edit only. An ended repeat that stays ended needs Delete, unless `ends_at` is sent unchanged. An UNTIL that changes its form (date, local time or UTC) needs Delete.",
         "operationId": "appointment_series_replace",
         "parameters": [
           {
@@ -10684,7 +10684,7 @@
             }
           },
           "403": {
-            "description": "`role_access_closed`: Edit on Bookings is closed for the role of the credential, or does not reach this appointment. `insufficient_role` or `action_not_held`: no level is saved and the role may not do this. `insufficient_scope`: the key does not carry the `appointments:write` scope `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "description": "`role_access_closed`: Edit or Delete on Bookings is closed for the role of the credential, or does not reach this appointment. `insufficient_role` or `action_not_held`: no level is saved and the role may not do this. `insufficient_scope`: the key does not carry the `appointments:write` scope `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10748,7 +10748,7 @@
     },
     "/api/v1/appointment-series/{seriesId}/end": {
       "post": {
-        "description": "A saved Edit level on Bookings in Role access decides whose appointments a role changes. Closed answers 403 `role_access_closed`.",
+        "description": "A saved Edit level on Bookings in Role access decides whose appointments a role changes. Closed answers 403 `role_access_closed`. An end also needs Delete, as a cancel does.",
         "operationId": "appointment_series_end",
         "parameters": [
           {
@@ -10803,7 +10803,7 @@
             }
           },
           "403": {
-            "description": "`role_access_closed`: Edit on Bookings is closed for the role of the credential, or does not reach this appointment. `insufficient_role` or `action_not_held`: no level is saved and the role may not do this. `insufficient_scope`: the key does not carry the `appointments:write` scope `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "description": "`role_access_closed`: Edit or Delete on Bookings is closed for the role of the credential, or does not reach this appointment. `insufficient_role` or `action_not_held`: no level is saved and the role may not do this. `insufficient_scope`: the key does not carry the `appointments:write` scope `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
             "content": {
               "application/json": {
                 "schema": {
