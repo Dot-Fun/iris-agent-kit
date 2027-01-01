@@ -98523,7 +98523,7 @@
           "first_message": {
             "type": "string",
             "nullable": true,
-            "description": "The greeting the agent opens a call with"
+            "description": "The greeting. On every call Iris first plays a fixed notice that the call is recorded and the agent is an AI, then this greeting. A read returns the greeting without the notice. Do not add your own recording notice."
           },
           "prompt_template": {
             "type": "string",
@@ -98730,7 +98730,7 @@
           "first_message": {
             "type": "string",
             "nullable": true,
-            "description": "The greeting. Null clears it."
+            "description": "The greeting. Null clears it. On every call Iris first plays a fixed notice that the call is recorded and the agent is an AI, then this greeting. A read returns the greeting without the notice. Do not add your own recording notice."
           },
           "prompt_template": {
             "type": "string",

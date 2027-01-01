@@ -123,7 +123,7 @@ Change a phone agent’s name, greeting or prompt fields
 - `agentId` (path, string uuid, required)
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
 - `name` (body, string)
-- `first_message` (body, string): The greeting. Null clears it.
+- `first_message` (body, string): The greeting. Null clears it. On every call Iris first plays a fixed notice that the call is recorded and the agent is an AI, then this greeting. A read returns the greeting without the notice. Do not add your own recording notice.
 - `prompt_template` (body, string): The prompt, with its placeholders. For a write that changes the template, Iris adds the line `<!-- iris-prompt-template: v2 -->` first when a non-empty template does not start with it.
 - `custom_notes` (body, string)
 - `agent_instructions` (body, string)
