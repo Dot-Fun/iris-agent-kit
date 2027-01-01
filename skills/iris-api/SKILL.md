@@ -1226,7 +1226,8 @@ these on its own, with at most `expected_revision`.
    `since` to count only the runs from that instant on in `paths`, `step_counts_by_key`,
    `range_rollup` and `range_rates`. Use `range_rollup` for a period, for example sends this
    month. The per-step counts and the rollup ignore `since`.
-6. To report every sequence and broadcast at once, call `sequences_report` instead. Each item in
+6. To report sequences and broadcasts that message customers at once, call `sequences_report` instead.
+   The report leaves out team notice sequences. Each item in
    `sequences` has its `counts` and `rates`, and `totals` is the sum of the items' counts, with
    its own `rates`. Pass `since` to count only the runs from that instant on. A manager or member
    gets only the sequences at their locations, so the totals cover those sequences only. Each item

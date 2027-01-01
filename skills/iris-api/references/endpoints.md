@@ -6553,7 +6553,7 @@ Preview what an update would do to enrolled contacts
 
 `GET /api/v1/sequences/report`. Scope: `sequences:read`. Member: `action`. Action (`x-iris-action`): `sequences.manage`.
 
-Get the send totals and health of every sequence and broadcast
+Get the send totals and health of the sequences and broadcasts that message customers
 
 - `since` (query, string date-time): Count only the runs created at or after this instant. Without it, every run counts.
 

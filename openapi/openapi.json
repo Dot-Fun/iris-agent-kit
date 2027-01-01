@@ -26960,7 +26960,7 @@
     },
     "/api/v1/sequences/report": {
       "get": {
-        "description": "Event counts and delivery, unsubscribe and spam rates for each sequence and broadcast, newest\nfirst, and `totals`, the sum of their counts. Each item carries the health and `health_reasons`\nthat `sequences_list` serves, and `paused_by`. A manager or member gets only the sequences at\ntheir locations. While Role access closes `automations` or `campaigns` for the role, the report leaves out the\nsequences or the broadcasts. Read `email_delivery_reporting` before you report email numbers: `unsupported`\nmeans delivered, bounced and complained are unknown, not zero, so `spam_rate` is null.\n`since` counts only the runs created from that instant on.",
+        "description": "Event counts and delivery, unsubscribe and spam rates for each sequence and broadcast that messages customers, newest\nfirst, and `totals`, the sum of their counts. Each item carries the health and `health_reasons`\nthat `sequences_list` serves, and `paused_by`. A manager or member gets only the sequences at\ntheir locations. The report leaves out team notice sequences. While Role access closes `automations`\nor `campaigns` for the role, it also leaves out the sequences or the broadcasts. Read\n`email_delivery_reporting` before you report email numbers: `unsupported` means delivered, bounced\nand complained are unknown, not zero, so `spam_rate` is null.\n`since` counts only the runs created from that instant on.",
         "operationId": "sequences_report",
         "parameters": [
           {
@@ -27031,7 +27031,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Get the send totals and health of every sequence and broadcast",
+        "summary": "Get the send totals and health of the sequences and broadcasts that message customers",
         "tags": [
           "Sequences",
           "Public API"
