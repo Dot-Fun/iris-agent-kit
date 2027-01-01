@@ -38963,9 +38963,19 @@
     },
     "/api/v1/business-data/rescrape-website": {
       "post": {
-        "description": "A background job reads the website again and replaces the stored business data. Ask the user first.\nFollow it with `business_data_get_website`. Change the website with `organization_update` first if it moved.",
+        "description": "A background job reads the website again and replaces the stored business data. Ask the user first.\nFollow it with `business_data_get_website`. Change the website with `organization_update` first if it moved.\nThen send `replace_previous_site: true`. When Iris reads the new website, the facts that came only from the old one go, and services and questions that nothing else uses are archived.\nFacts that a person typed, changed or checked stay, and so do services in use, the name of a location and opening hours that a person set. Other hours change only when the new website lists hours.\nIris compares the websites: facts of the website that it reads never go. When the read fails or finds nothing, nothing goes, and the next good read of that website does it, also without the field.",
         "operationId": "business_data_rescrape_website",
         "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BusinessDataRescrapeDto"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "description": "",
@@ -39036,7 +39046,7 @@
         ],
         "x-iris-confirm": true,
         "x-iris-reverse": {
-          "irreversible": "The re-scrape replaces the stored business data with what the website says now. The earlier data is not kept."
+          "irreversible": "The re-scrape replaces the stored business data with what the website says now. The earlier data is not kept. With `replace_previous_site`, facts that came only from the old website also go."
         },
         "x-iris-scope": "business_data:write",
         "x-member-access": "deny"
@@ -39194,7 +39204,7 @@
     },
     "/api/v1/business-data/jobs/{jobId}": {
       "get": {
-        "description": "Read it again until `status` is `completed` or `failed`. `completed_at` is set then.\n`counts.written` is how many facts a completed re-scrape added or changed. Null `counts` means there is no number.",
+        "description": "Read it again until `status` is `completed` or `failed`. `completed_at` is set then.\n`counts.written` is how many facts a completed re-scrape added or changed. `counts.removed` is how many facts of the old website went. Null `counts` means there is no number.",
         "operationId": "business_data_get_job",
         "parameters": [
           {
@@ -101256,6 +101266,15 @@
           "deleted"
         ]
       },
+      "BusinessDataRescrapeDto": {
+        "type": "object",
+        "properties": {
+          "replace_previous_site": {
+            "type": "boolean",
+            "description": "True when the business moved to another website. After a good read, facts that came only from the old website go."
+          }
+        }
+      },
       "BusinessDataJobStartedDto": {
         "type": "object",
         "properties": {
@@ -101274,10 +101293,15 @@
           "written": {
             "type": "number",
             "description": "How many facts this run added or changed. Zero means nothing new."
+          },
+          "removed": {
+            "type": "number",
+            "description": "How many facts of the old website this run removed. Zero when no change of website waited for this run."
           }
         },
         "required": [
-          "written"
+          "written",
+          "removed"
         ]
       },
       "BusinessDataLastReadDto": {

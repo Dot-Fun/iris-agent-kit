@@ -1884,6 +1884,12 @@ means no current, finished or successful read in the newest 50 jobs. Null `last_
 means no address was recorded. `last_read.counts.written` is the number of facts added or changed.
 Zero means none. Null `counts` means no number is available.
 
+When the business moved to another website, set the address with `organization_update` first. Then send
+`replace_previous_site: true` with `business_data_rescrape_website`. Tell the user that facts from only the old
+website go after a good read, and that facts they typed, changed or checked stay. `counts.removed` is how
+many went. Agents on a published version stop giving the old facts too, and give the new ones after the
+next publish. When the read fails or finds nothing, nothing goes, and the next good read of that website does it.
+
 After a successful read, ask before `business_data_resync` updates every agent. Follow its `job_id`
 with `business_data_get_job`.
 

@@ -828,6 +828,8 @@ Get the running, last and last successful website reads
 
 Re-scrape the organization’s website
 
+- `replace_previous_site` (body, boolean): True when the business moved to another website. After a good read, facts that came only from the old website go.
+
 ### business_data_resync
 
 `POST /api/v1/business-data/resync`. Scope: `business_data:write`. Member: `deny`. Confirm: required. Changes: `business_data`, `agents`.
