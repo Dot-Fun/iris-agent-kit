@@ -42121,7 +42121,7 @@
     },
     "/api/v1/integrations/ghl/status": {
       "get": {
-        "description": "Every location mapping (a pair of one Iris location and one GoHighLevel location) with its status, its capabilities and its last sync.\n`recoveryActions` names each mapping that needs `ghl_reconnect`. A MEMBER sees the mappings of their own locations only.\nStart here: a mapping `id` names the pair in every other GoHighLevel operation.",
+        "description": "Every location mapping (a pair of one Iris location and one GoHighLevel location) with its status, its capabilities and its last sync.\n`recoveryActions` names each mapping that needs `ghl_reconnect`. A MEMBER sees the mappings of their own locations only.\nStart here: a mapping `id` names the pair in every other GoHighLevel operation.\n`openConflictCount` counts what `ghl_list_conflicts` lists for the credential.",
         "operationId": "ghl_get_status",
         "parameters": [],
         "responses": {
@@ -44176,7 +44176,7 @@
     },
     "/api/v1/integrations/ghl/conflicts": {
       "get": {
-        "description": "Fields that changed on both sides, with the Iris value, the GoHighLevel value and the value before. Settle one with `ghl_resolve_conflict`.",
+        "description": "Fields that changed on both sides, with the Iris value, the GoHighLevel value and the value before. Settle one with `ghl_resolve_conflict`.\nOnce an Admin saves View on Contacts in Role access, that level decides which contacts the credential reaches. At None the list is empty. At Their team and Only their own it leaves out the conflicts of other contacts and those with no linked contact.",
         "operationId": "ghl_list_conflicts",
         "parameters": [],
         "responses": {
