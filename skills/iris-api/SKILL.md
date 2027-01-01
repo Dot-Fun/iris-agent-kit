@@ -964,6 +964,8 @@ The answer includes only the sources the credential can read. Calls use `calls:r
 and bookings use `appointments:read`. Stage and owner changes use `changes:read`, and approvals use `approvals:read`.
 Payment items require `payments:read`. Read the amount from `detail`. It is null without the `payment.details` view grant.
 Notes use `contacts:read` and require the notes view grant.
+A call has its length in `duration_secs` and what was said in `summary`. The summary is absent without the
+`contact.endpoints` view grant. `direction` says who started a call, text or email. `staff_name` is the team member of a booking.
 Each source also applies its action and field grants where required.
 
 Never create a contact to "find" one. `contacts_upsert` creates or updates by email, or by phone
@@ -1374,7 +1376,7 @@ A Workflow is a sequence of `kind: "workflow"`. It changes records and never sen
    - Call `organization_get` to read the default owner, who gets a lead nobody on the team can take. Change it with `organization_update` only when the user asks.
    - A lead that matches no rule goes to the default owner too, when the else edge of the Branch has a null `to_step_key` and a path of the Branch reaches an `assign` step. The save marks that edge with `condition.toDefaultOwner: true`. Do not send the mark. A Workflow saved before 2026-12-30 gets it on its next save, so ask the user before you save one only for this.
    - A `member_left` Workflow with `{"type": "assign", "to": "person", "staff_id": "<id>", "mode": "move"}` moves a leaver's records. Only an owner or admin may save it, and it covers every location.
-   - To make a deal for the contact, add `{"type": "deal_create", "work_type_id": "<pipeline id>", "status_id": "<stage id>"}`. Call `work_types_list` and `work_types_get`, and choose a `pipeline` type and one of its stages with `category` `not_started` or `in_progress` and a null `archived_at`. The deal gets the contact's name, no amount, and the contact's owner when that person can own it. The key also needs `work_records:write`, to save, turn on, resume or run the Workflow, to make its webhook secret, or to save a Sequence that starts it. On 403 `deal_step_not_allowed`, tell the user that an owner or admin must save it. On 422 `deal_stage_unavailable` or `deal_stage_closed`, ask the user for another pipeline or stage.
+   - To make a deal for the contact, add `{"type": "deal_create", "work_type_id": "<pipeline id>", "status_id": "<stage id>"}`. Call `work_types_list` and `work_types_get`, and choose a `pipeline` type and one of its stages with `category` `not_started` or `in_progress` and a null `archived_at`. The deal gets the contact's name, no amount, and the contact's owner when that person can own it, else the default owner, else the next person of the pipeline's round robin. The key also needs `work_records:write`, to save, turn on, resume or run the Workflow, to make its webhook secret, or to save a Sequence that starts it. On 403 `deal_step_not_allowed`, tell the user that an owner or admin must save it. On 422 `deal_stage_unavailable` or `deal_stage_closed`, ask the user for another pipeline or stage.
 3. For a `webhook` start, call `sequences_rotate_webhook_secret` with `confirm: true` and give the secret to the user once. Iris shows only its last 4 characters after. A webhook Workflow turns on only after this.
 4. Show the saved draft and ask before you call `sequences_activate`. A live Workflow changes real records.
 5. On a by-hand Workflow, call `sequences_run` with `contact_ids` and `confirm: true`. On a scheduled one, call it with no contacts to fire it once now. `sequences_enroll` on a Workflow answers 409 `use_sequences_run`.
@@ -3638,7 +3640,7 @@ These reads use `work_records:read`. Creation uses `work_records:write`. Work ty
 1. Call `work_records_list` with `customer_contact_id` to see one customer's work.
    Use `category=open` for work not started or in progress. Read `totals.open_count` for the count across all matching pages.
    Read `totals.open_minor` and `totals.currency` for the value of that work, the sum of each record's pipeline amount.
-   Money fields need `proposals:read` and a financial role, and are null when no record has line items.
+   Money fields need `proposals:read`, and are null when no record has line items.
    Other filters include `work_type_id`, `status_id` and `ready_to_close`.
 2. Call `work_records_get` with `workRecordId` before any write. Keep its `revision`.
 3. Call `work_records_create` with `title` and optional type, status, customer, location and `links`.
@@ -3647,6 +3649,7 @@ These reads use `work_records:read`. Creation uses `work_records:write`. Work ty
 5. Call `work_records_transition` with `to_status_id`, `expected_revision` and an optional `reason`.
    A move into a cancelled status (Lost, Cancelled) needs a `reason`. Without one the call answers
    400 `cancel_reason_required`: ask the user why, then send it again with the reason.
+   A 422 `stage_requirements_unmet` names the fields that the status requires in `missing` (recipe 60b, step 8).
    A member closes any record they can read, unless `organization_get` shows
    `member_close_own_only: true`; then only a record they own, else 403 `action_not_allowed`.
    A machine close needs an enabled `agent_action_rules` row for `work_record.close`. Without that
@@ -3663,7 +3666,9 @@ These reads use `work_records:read`. Creation uses `work_records:write`. Work ty
    An unreachable work record returns 404 before the class check.
 10. Call `work_records_add_attachment` with file metadata to create an upload URL.
     Comment and attachment writes require `work_record.edit` and `work_records:write`. A missing action returns 403. An inaccessible record returns 404.
-11. On 409 `revision_conflict`, call `work_records_get` again and review the new revision before retrying.
+11. Confirm with the user, then call `work_records_delete_attachment` with `workRecordId` and `attachmentId` to remove a file.
+    It deletes the stored file, and no call restores it. A file that is not on this record returns 404.
+12. On 409 `revision_conflict`, call `work_records_get` again and review the new revision before retrying.
 
 ### 60a. Close a job
 
@@ -3696,6 +3701,9 @@ If the request is rejected or expires, nothing closes. The agent may ask again.
    For what closed lately, pass `closed_since` (a date and time with `Z` or an offset, such as 30 days ago): each
    completed or cancelled status (Won, Lost) then counts and sums only the deals that closed at or after it. Open
    statuses count as without it.
+   `won_count` on a status is the number of deals won from that stage in the same window, or in the last 30 days without
+   `closed_since`. To show those deals in their column, list `category=completed` with the same `closed_since` and group
+   them by `won_stage_id`.
 3. Call `work_records_list` with `work_type_id` and `status_id` to page one column.
    Pass `owner=me` for the caller's own deals, or a staff id. A caller with no staff record gets an empty page.
    The page carries empty totals for an account read (`customer_group_id`) and for a contact read
@@ -3710,7 +3718,9 @@ If the request is rejected or expires, nothing closes. The agent may ask again.
    from another sort returns 400.
 4. Read `expected_close_date`, `owner`, `sale_type`, `status_entered_at` and `can_close` on each record. A won or lost deal also
    carries `close_reason` (the lost reason) and `closed_from_status_id` (the stage it left); both are null otherwise.
+   `won_stage_id` is the last open stage of a won deal, and null on every other deal.
    `work_records_list_history` shows each stage move as a row with `status_change` `{from, to, reason}`.
+   A move to another pipeline also has `work_type_change` `{from, to}`, each `{id, label}`.
    `can_close` is true for an owner, admin or manager. For a member it is true for any record they can read, unless
    `organization_get` shows `member_close_own_only: true`; then only for a record they own. It describes the person
    behind the credential. It is null for an organization key, which has no person, and write answers for such a key
@@ -3720,7 +3730,9 @@ If the request is rejected or expires, nothing closes. The agent may ask again.
    It is false on a record a member reads but cannot write. Show edit controls only when it is true.
 5. Call `work_records_create` or `work_records_update` with `expected_close_date` and `owner_id` (a staff id).
    Use `YYYY-MM-DD` for the close date. A year outside 2000 to 2100 inclusive returns 400.
-   Send null to clear either field. Omit a key to keep its value. `work_records_list_owners` lists every staff id that
+   Send null to clear either field. Omit a key to keep its value. In a create, omit `owner_id` to let a pipeline in
+   round robin pick the next person, and read `owner` in the answer for who got the deal.
+   `work_records_list_owners` lists every staff id that
    `owner_id` accepts, with its name, for every role: each active member, bookable or not, and each active staff person
    with no login; use it for the owner picker and the `owner` filter.
    A 400 `work_type_has_no_owner_field` means the type has no assignment field. A 400 `owner_not_staff` means
@@ -3739,8 +3751,31 @@ If the request is rejected or expires, nothing closes. The agent may ask again.
    option, and choose its `key` yourself; the key stays the same for good. A change of the built-in types returns 422
    `sale_type_field_locked`, and `message` says what cannot change.
 6. A record may name both `customer_group_id` and `customer_contact_id`. When the contact is not a current member of that account, the write returns 400 `contact_not_in_account`.
-7. To set win chances, call `work_types_set_workflow` with `win_chance` on each status: a whole number from 0 to 100,
+7. `work_records_get` answers `field_values`, the custom fields of the business by field key. A list row does not.
+   A field with no value is left out, and one the caller may not see is in `restricted_fields`.
+   To change them, call `fields_list` with `subject=work_record` for the keys, types and options. Then call
+   `work_records_update` with `field_values` `{key: value}` and `expected_revision`. Send 1 to 50 keys, and null to
+   clear one. One refused value stops the whole update.
+   A 400 `work_record_field_invalid` or `field_value_invalid` names the key in `details.field` and says why in
+   `message`. The owner field of the work type is refused here: send `owner_id`. A 403 `field_not_editable` means the
+   caller may not edit one of the fields.
+   A history row of such a change carries `custom_field_changes` `[{field_id, label, from, to}]`.
+8. To move a deal to another stage, call `work_records_transition`. A 422 `stage_requirements_unmet` means the stage
+   requires fields that the deal lacks, and nothing changed. `missing` lists them: `expected_close_date`,
+   `customer_contact_id`, `customer_group_id`, `sale_type` or `field:<uuid>`. Ask the user for the values, call
+   `work_records_update` with them, then move again with the new `revision`. For `field:<uuid>`, find
+   the field with that id in `fields_list` with `subject=work_record` and send its `key` in `field_values`.
+9. To move an open deal to another pipeline, call `work_records_update` with `work_type_id`. The deal lands in the first
+   open stage of that pipeline. Custom field values and the sale type stay. The owner is cleared when the pipeline has
+   no assignment field. The first stage can answer 422 as in step 8: send the missing fields in the same call.
+   A 400 `work_type_not_found`, `work_type_archived`, `work_type_subject_mismatch` or `work_record_status_not_open`
+   means the deal cannot go there. A 400 `work_record_closed` means the deal is won or lost: reopen it first.
+   To undo such a move, send the old `work_type_id` with `status_id`, the stage the deal left. Both are in the history
+   row of the move. A 400 `work_record_stage_not_held` means the deal cannot go back to that stage: leave out `status_id`.
+10. To set win chances, call `work_types_set_workflow` with `win_chance` on each status: a whole number from 0 to 100,
    or null to clear it. A status that omits it keeps its stored value. Task types take no `win_chance`.
+   `required_fields` on a status sets the keys of step 8 that a deal needs there. Omit it to keep the stored list, and
+   send `[]` to clear it.
 
 ### 60c. Price a deal with line items
 
@@ -3751,9 +3786,8 @@ lines plus one month of the monthly lines. Each record carries `amount_minor`, `
 
 Every member reads every work record of the organization with `work_records:read`. On reads, money needs
 `proposals:read` alone, whatever the role. Without it, the `*_minor` fields and each line's prices are null, and
-`currency` stays. `work_records_set_lines` needs more: `proposals:read` and a credential that may view financial
-figures. The person behind it, or the role an organization key is bound to, must be an owner, an admin, or a manager
-with the billing power. Otherwise the write answers 403 `amounts_not_visible`. The write also needs the record in the
+`currency` stays. `work_records_set_lines` needs `proposals:read` too, whatever the role, else 403
+`amounts_not_visible`. The write also needs `work_records:write`, the action `work_record.edit` and the record in the
 caller's location and own-records reach, else 404.
 
 History keeps no line contents. Before you replace lines you may want back, save the `work_records_list_lines` answer.
@@ -3773,7 +3807,7 @@ offering name of today, or the write fails with `offering_not_found` when the or
    the deal names an offering the organization does not have: the nth line you send of an offering keeps the name of
    the nth stored line of that offering on the deal, and only the other offering lines are new and take today's name.
    A 400 `line_currency_not_business_currency` or `business_currency_not_set` names a currency
-   problem. A 403 `amounts_not_visible` means the credential may not see money, and nothing changed.
+   problem. A 403 `amounts_not_visible` means the credential lacks `proposals:read`, and nothing changed.
 6. Call `work_records_list_history` to see the change. A row whose amount changed carries `amount_change`
    `{from_minor, to_minor, currency}` for a reader with money.
 
@@ -3786,9 +3820,15 @@ offering name of today, or the write fails with `offering_not_found` when the or
    sent. Any other key beside a workflow answers 400.
 3. Call `work_types_update` with changed labels or assignment field and `expected_revision`.
    Send `assignment_field_id: null` to clear the assignment field. Omit it to keep the current field.
+   Send `new_record_assignment` to choose who gets new records that name no owner: `{"mode":"round_robin",
+   "staff_ids":[...]}` gives them to those people in turn (ids from `work_records_list_owners`), and
+   `{"mode":"adder"}` turns that off and keeps the list. The type needs an assignment field and one active person, else
+   400 `work_type_input_invalid`. A 403 `plan_feature_locked` means the plan has no round robin. Clearing the assignment
+   field turns it off. Read the list and `next_index` on `work_types_get`.
 4. Call `work_types_set_workflow` with the full status and transition arrays and `expected_revision`.
    Send `transition_rule` in the same call to change "Records can move": `any` lets a record move to
    any other active status and stores no transitions, `listed` stores exactly the transitions you
    send. Omit it to keep the stored rule.
+   Each status can carry `win_chance` and `required_fields` (recipe 60b, step 10).
 5. Call `work_types_archive` or `work_types_restore` to change the work type lifecycle.
 6. These configuration writes require the `work_types:write` scope and an owner or admin role.

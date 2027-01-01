@@ -2851,7 +2851,7 @@
     },
     "/api/v1/contacts/{contactId}/timeline": {
       "get": {
-        "description": "Returns contact activity with stable cursors, per-kind counts, upcoming bookings and pending approvals. Recurring bookings expand over the next 92 days. One-off future bookings have no date window. Cancellations are omitted. History lists each stored event once, including cancelled events. Notes require the contact notes view grant and contacts.details. Calls require calls:read and calls.view. Texts and email require conversations:read and conversations.view. Bookings require appointments:read and appointment.list. Stage changes require changes:read and the stage field view grant. Owner changes require changes:read and contacts.details. Kind field_change is a change of the built-in contact field lifecycle: `detail` has the old and the new label, and `actor_name` the person who made it. It requires changes:read and the view grant of that field. A booking lists its notes in `notes`. When a step of a Workflow made a stage change or a field_change, `workflow` has its id, name, kind and start, or null when the caller cannot read the runs of that Workflow. Kind routed says which Workflow and Branch path gave the contact its owner, and requires changes:read. A reader of owner changes gets the same change as kind owner_change too, with the same `source`. It names the Workflow and sets `workflow` only when the caller can read the runs of that Workflow (sequences:read, sequences.manage and its location), else it reads \"Routed by an automation\". Payments require payments:read. When the caller cannot view `payment.details`, the payment item returns null for its amount in `detail`. Manually logged calls, meetings and emails use kind logged. Approvals require approvals:read. Kinds outside the credential’s access are omitted throughout the response.\nOnce an Admin saves View on Contacts, Inbox conversations or Bookings in Role access, each level decides which of its records the credential reads here.",
+        "description": "Returns contact activity with stable cursors, per-kind counts, upcoming bookings and pending approvals. Recurring bookings expand over the next 92 days. One-off future bookings have no date window. Cancellations are omitted. History lists each stored event once, including cancelled events. Notes require the contact notes view grant and contacts.details. Calls require calls:read and calls.view. A call gives its length in `duration_secs`, and its `summary` only when the caller can view `contact.endpoints`. Texts and email require conversations:read and conversations.view. Bookings require appointments:read and appointment.list. Stage changes require changes:read and the stage field view grant. Owner changes require changes:read and contacts.details. Kind field_change is a change of the built-in contact field lifecycle: `detail` has the old and the new label, and `actor_name` the person who made it. It requires changes:read and the view grant of that field. A booking lists its notes in `notes`. When a step of a Workflow made a stage change or a field_change, `workflow` has its id, name, kind and start, or null when the caller cannot read the runs of that Workflow. Kind routed says which Workflow and Branch path gave the contact its owner, and requires changes:read. A reader of owner changes gets the same change as kind owner_change too, with the same `source`. It names the Workflow and sets `workflow` only when the caller can read the runs of that Workflow (sequences:read, sequences.manage and its location), else it reads \"Routed by an automation\". Payments require payments:read. When the caller cannot view `payment.details`, the payment item returns null for its amount in `detail`. Manually logged calls, meetings and emails use kind logged. Approvals require approvals:read. Kinds outside the credential’s access are omitted throughout the response.\nOnce an Admin saves View on Contacts, Inbox conversations or Bookings in Role access, each level decides which of its records the credential reads here.",
         "operationId": "contacts_list_timeline",
         "parameters": [
           {
@@ -63892,7 +63892,7 @@
     },
     "/api/v1/tasks": {
       "get": {
-        "description": "A task has a type, a status in one of four categories (`not_started`, `in_progress`, `completed`, `cancelled`), its assignees from the type’s assignee field, an optional due date, location and parent task, and links to records such as contacts. When the caller may not view the assignment field of the task type, `assignees` is empty, `restricted_fields` names the field and `fields` holds null for it, whether or not somebody is assigned. `fields` then leaves out the assignment fields of the other task types. To know that key, read `assignment_field_id` with `task_types_get` and its `key` with `fields_get`. Archived tasks are excluded unless `include_archived` is true. Filter by `work_record_id` for tasks linked to a readable work record. Do not combine it with `record_kind` or `record_id`. `record_kind=work_record` is refused with 400. Use `work_record_id` instead. Pages by cursor: pass `next_cursor` back as `cursor` until it is null. `assignee=me` lists the tasks of the staff member linked to the person the credential acts for. A member’s or manager’s credential reads the tasks at its own locations, and a location-limited key those at the key’s locations. Where the organization has an `assigned` rule for the role, a member or manager also reads the tasks assigned to them, with no location or inside their locations unless the rule says otherwise. An own-records member reads only those. Any other task answers 404 `not_found`. A link to a record such a credential cannot reach comes back as `restricted`, with no `record_id`.",
+        "description": "A task has a type, a status in one of four categories (`not_started`, `in_progress`, `completed`, `cancelled`), its assignees from the type’s assignee field, an optional due date, location and parent task, and links to records such as contacts. When the caller may not view the assignment field of the task type, `assignees` is empty, `restricted_fields` names the field and `fields` holds null for it, whether or not somebody is assigned. `fields` then leaves out the assignment fields of the other task types. To know that key, read `assignment_field_id` with `task_types_get` and its `key` with `fields_get`. Archived tasks are excluded unless `include_archived` is true. Filter by `work_record_id` for every task linked to that work record. Do not combine it with `record_kind` or `record_id`. This filter needs the `work_records:read` scope too, because it also lists tasks that `tasks_get` and the writes answer 404 for. Such a task has no conversation key, no credential id, no relationship field except staff, and no parent task outside the work record or the caller’s reach. `record_kind=work_record` is refused with 400. Use `work_record_id` instead. Pages by cursor: pass `next_cursor` back as `cursor` until it is null. `assignee=me` lists the tasks of the staff member linked to the person the credential acts for. A member’s or manager’s credential reads the tasks at its own locations, and a location-limited key those at the key’s locations. Where the organization has an `assigned` rule for the role, a member or manager also reads the tasks assigned to them, with no location or inside their locations unless the rule says otherwise. An own-records member reads only those. Any other task answers 404 `not_found`. A link to a record such a credential cannot reach comes back as `restricted`, with no `record_id`.",
         "operationId": "tasks_list",
         "parameters": [
           {
@@ -64012,7 +64012,7 @@
             "name": "work_record_id",
             "required": false,
             "in": "query",
-            "description": "Only tasks linked to this work record through work_links. Use alone, without record_kind or record_id. A scoped credential must be able to read the work record, otherwise the response is 404.",
+            "description": "Only tasks linked to this work record through work_links. Use alone, without record_kind or record_id. It needs the `work_records:read` scope (403 `insufficient_scope`). An id that names no work record of the organization answers 404.",
             "schema": {
               "format": "uuid",
               "type": "string"
@@ -64081,7 +64081,7 @@
             }
           },
           "403": {
-            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `tasks:read` scope; `required` names it. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "description": "`insufficient_scope`: the credential lacks `tasks:read`, or `work_records:read` for the `work_record_id` filter. `required` names it\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `tasks:read` scope; `required` names it. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
             "content": {
               "application/json": {
                 "schema": {
@@ -64091,7 +64091,7 @@
             }
           },
           "404": {
-            "description": "The `task_type_id` or `location_id` filter names no type or location of the organization, or a location outside the credential’s locations. For a member’s or manager’s credential, or a key with a role, the `record_id` or `work_record_id` filter names a record it cannot reach",
+            "description": "The `task_type_id` or `location_id` filter names no type or location of the organization, or a location outside the credential’s locations. The `work_record_id` filter names no work record of the organization. For a member’s or manager’s credential, or a key with a role, the `record_id` filter names a record it cannot reach",
             "content": {
               "application/json": {
                 "schema": {
@@ -64201,7 +64201,7 @@
             }
           },
           "404": {
-            "description": "The task type, location, parent task or a linked record is not one of the organization’s, or is outside a member’s or manager’s reach",
+            "description": "The task type, location, parent task, `work_record_id` or a linked record is not one of the organization’s, or is outside a member’s or manager’s reach",
             "content": {
               "application/json": {
                 "schema": {
@@ -66321,7 +66321,7 @@
     },
     "/api/v1/work-records": {
       "get": {
-        "description": "Lists work records newest by updated_at, or in the order of sort (updated_at, created_at, expected_close_date, amount, title, customer, work_type, status, owner, location or closed_at, - for descending; records with no value come last). An answer is one page of at most limit rows (25 by default), with next_cursor for the rest, so its rows are not a count. work_records_summary counts the records of a work type in each status. Filter by owner (me or a staff id), q (the title, the reached account name or the readable contact name contains it, without regard to case), customer_contact_id or customer_group_id. closed_since keeps only records in a completed or cancelled status that closed at or after it. Each row carries expected_close_date, owner {id, name}, sale_type {key, label}, status_entered_at, close_reason and closed_from_status_id (the reason and the stage left on the move into a closed status, else null), can_close (null for an organization key with no person), and the pipeline amount: amount_minor, one_time_minor, monthly_minor and currency. customer_group_id adds totals across the matching records. include_child_groups adds the accounts below it that the reader reaches. Set category=open for work not started or in progress. For a contact, this includes totals across all matching pages: open_count, and open_minor with its currency. The value of a record is its pipeline amount, the sum of its line items. Any member of the organization lists every record of it, at every location and whoever owns it; the location and own-records reach limit only writes. A saved View level on Deals in Role access limits which records a role lists. Money fields need proposals:read, whatever the role, and are null without it; sort=amount without it answers 403 amounts_not_visible. Use ready_to_close to find work with no open links.",
+        "description": "Lists work records newest by updated_at, or in the order of sort (updated_at, created_at, expected_close_date, amount, title, customer, work_type, status, owner, location or closed_at, - for descending; records with no value come last). An answer is one page of at most limit rows (25 by default), with next_cursor for the rest, so its rows are not a count. work_records_summary counts the records of a work type in each status. Filter by owner (me or a staff id), q (the title, the reached account name or the readable contact name contains it, without regard to case), customer_contact_id or customer_group_id. closed_since keeps only records in a completed or cancelled status that closed at or after it. Each row carries expected_close_date, owner {id, name}, sale_type {key, label}, status_entered_at, close_reason, close_note and closed_from_status_id (the reason, the note and the stage left on the move into a closed status, else null), won_stage_id (the stage a won record was won from, else null), can_close (null for an organization key with no person), and the pipeline amount: amount_minor, one_time_minor, monthly_minor and currency. customer_group_id adds totals across the matching records. include_child_groups adds the accounts below it that the reader reaches. Set category=open for work not started or in progress. For a contact, this includes totals across all matching pages: open_count, and open_minor with its currency. The value of a record is its pipeline amount, the sum of its line items. Any member of the organization lists every record of it, at every location and whoever owns it; the location and own-records reach limit only writes. A saved View level on Deals in Role access limits which records a role lists. Money fields need proposals:read, whatever the role, and are null without it; sort=amount without it answers 403 amounts_not_visible. Use ready_to_close to find work with no open links.",
         "operationId": "work_records_list",
         "parameters": [
           {
@@ -66586,7 +66586,7 @@
         "x-member-access": "action"
       },
       "post": {
-        "description": "Creates an open work record of a work type and its initial status. It may name a contact, an account, or an account and one contact who is a current member of it (else 400 contact_not_in_account). expected_close_date and owner_id set the deal close date and owner (400 work_type_has_no_owner_field, 400 owner_not_staff). sale_type sets the type of the sale, an option key from fields_list (400 sale_type_invalid, or 403 field_not_editable for a caller who may not edit the field). Without it, a record on a pipeline that sells gets new_logo, a project gets no type, and null means no type.",
+        "description": "Creates an open work record of a work type and its initial status. It may name a contact, an account, or an account and one contact who is a current member of it (else 400 contact_not_in_account). expected_close_date and owner_id set the deal close date and owner (400 work_type_has_no_owner_field, 400 owner_not_staff). sale_type sets the type of the sale, an option key from fields_list (400 sale_type_invalid, or 403 field_not_editable for a caller who may not edit the field). Without it, a record on a pipeline that sells gets new_logo, a project gets no type, and null means no type. Without owner_id, a work type in round robin gives the record to the next person of its list, and the answer names that owner. Send owner_id, null included, to set the owner yourself. Creation does not check the required fields of the stage.",
         "operationId": "work_records_create",
         "parameters": [],
         "requestBody": {
@@ -66684,7 +66684,7 @@
     },
     "/api/v1/work-records/summary": {
       "get": {
-        "description": "Answers every unarchived status of the work type in position order with its win_chance, the count of records (0 when empty; any member counts every record of the organization, or the records that a saved View level on Deals in Role access opens) and the sums of their amount_minor, one_time_minor and monthly_minor in the business currency (top-level currency). Records whose lines are in another currency are left out of the sums. The sums need proposals:read, whatever the role, and are null without it. location_id, owner (me or a staff id), q and include_archived filter the counts as they filter work_records_list. With closed_since a completed or cancelled status counts and sums only the records that closed at or after it (the last 30 days of Won and Lost, for example); open statuses count as without it. It works for any work type, such as jobs or the deals of a pipeline. Each status carries its category. A status is open when its category is not_started or in_progress. Use it for counts by status and for pipeline board column totals.",
+        "description": "Answers every unarchived status of the work type in position order with its win_chance, the count of records (0 when empty; any member counts every record of the organization, or the records that a saved View level on Deals in Role access opens) and the sums of their amount_minor, one_time_minor and monthly_minor in the business currency (top-level currency). Records whose lines are in another currency are left out of the sums. The sums need proposals:read, whatever the role, and are null without it. location_id, owner (me or a staff id), q and include_archived filter the counts as they filter work_records_list. With closed_since a completed or cancelled status counts and sums only the records that closed at or after it (the last 30 days of Won and Lost, for example); open statuses count as without it. A record on a removed stage counts under the stage it moves to until the sweep moves it. won_count is the number of won records that left the status for a completed one: closed at or after closed_since, else in the last 30 days. It works for any work type, such as jobs or the deals of a pipeline. Each status carries its category. A status is open when its category is not_started or in_progress. Use it for counts by status and for pipeline board column totals.",
         "operationId": "work_records_summary",
         "parameters": [
           {
@@ -66906,7 +66906,7 @@
     },
     "/api/v1/work-records/{workRecordId}": {
       "get": {
-        "description": "Answers the record with expected_close_date, owner {id, name}, sale_type {key, label} (null when none is set), status_entered_at, close_reason and closed_from_status_id (the reason and the stage left on the move into a completed or cancelled status, else null) and can_close (null for an organization key with no person, false on a record out of the person’s location or own-records reach). Any member reads every record of the organization, unless a saved View level on Deals in Role access opens less; a record outside it, a record of another organization or an unknown id answers 404. The amounts need proposals:read and are null without it.",
+        "description": "Answers the record with expected_close_date, owner {id, name}, sale_type {key, label} (null when none is set), status_entered_at, close_reason, close_note and closed_from_status_id (the reason, the note and the stage left on the move into a completed or cancelled status, else null), won_stage_id (the stage a won record was won from, else null), field_values (the values of the custom fields of the business by field key, which work_records_list leaves out) and can_close (null for an organization key with no person, false on a record out of the person’s location or own-records reach). Any member reads every record of the organization, unless a saved View level on Deals in Role access opens less; a record outside it, a record of another organization or an unknown id answers 404. The amounts need proposals:read and are null without it.",
         "operationId": "work_records_get",
         "parameters": [
           {
@@ -66996,7 +66996,7 @@
         "x-member-access": "action"
       },
       "patch": {
-        "description": "Updates the given keys. expected_close_date (YYYY-MM-DD) and owner_id (a staff id) set the deal close date and owner, and null clears each. A type with no owner field answers 400 work_type_has_no_owner_field, an id that is not one of the people who can own work (work_records_list_owners) answers 400 owner_not_staff, and an account with a contact who is not a current member of it 400 contact_not_in_account. sale_type sets the type of the sale, an option key from fields_list, and null clears it. A key that is not an active option answers 400 sale_type_invalid, and a caller who may not edit the field gets 403 field_not_editable. A change of expected_close_date adds a history row with expected_close_date_change.",
+        "description": "Updates the given keys. expected_close_date (YYYY-MM-DD) and owner_id (a staff id) set the deal close date and owner, and null clears each. A type with no owner field answers 400 work_type_has_no_owner_field, an id that is not one of the people who can own work (work_records_list_owners) answers 400 owner_not_staff, and an account with a contact who is not a current member of it 400 contact_not_in_account. sale_type sets the type of the sale, an option key from fields_list, and null clears it. A key that is not an active option answers 400 sale_type_invalid, and a caller who may not edit the field gets 403 field_not_editable. field_values sets custom fields of the business, {field key: value}, and null clears one. fields_list with subject=work_record gives the keys, types and options. The whole update is one revision: when one value is refused, nothing changes. A change of expected_close_date adds a history row with expected_close_date_change. work_type_id moves an open record to the first open stage of another work type in the same save, and needs the right to edit and to move the record (else 403 action_not_allowed). Custom field values and the sale type stay. The owner moves to the owner field of the new type and is cleared when it has none. To undo that change, send the old work_type_id with status_id, the stage the record left: it lands there again (any other stage answers 400 work_record_stage_not_held). To move a record inside its work type, use work_records_transition.",
         "operationId": "work_records_update",
         "parameters": [
           {
@@ -67031,11 +67031,11 @@
             }
           },
           "400": {
-            "description": "Invalid input, contact_not_in_account, work_type_has_no_owner_field, owner_not_staff, or `sale_type_invalid`: the type is not an active option of the field sale_type",
+            "description": "Invalid input, contact_not_in_account, work_type_has_no_owner_field, owner_not_staff, or `sale_type_invalid`: the type is not an active option of the field sale_type. For field_values, `work_record_field_invalid`: the key is not an active custom field of work records, or it is an owner field, which owner_id sets. `field_value_invalid`: the value does not fit the field. `details.field` then holds the key and `message` says why. With work_type_id also `work_type_not_found` (no work type of this business), `work_type_archived`, `work_type_subject_mismatch` (a task type), `work_record_closed` (a completed or cancelled record keeps its work type), `work_record_status_not_open` (the work type has no open stage) and `work_record_stage_not_held` (status_id is not the open stage that the record left at its last change of work type, or no work_type_id changes the work type)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                  "$ref": "#/components/schemas/WorkRecordUpdateRefusalDto"
                 }
               }
             }
@@ -67061,7 +67061,7 @@
             }
           },
           "403": {
-            "description": "`field_not_editable`: the caller sent sale_type or owner_id and may not edit the field that holds it\n\n`role_access_closed`: Edit on Deals in Role access is closed for the role of the credential\n\nThe key does not carry the `work_records:write` scope; `required` names it. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "description": "`field_not_editable`: the caller sent sale_type, owner_id or a key of field_values and may not edit the field that holds it\n\n`role_access_closed`: Edit on Deals in Role access is closed for the role of the credential\n\nThe key does not carry the `work_records:write` scope; `required` names it. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
             "content": {
               "application/json": {
                 "schema": {
@@ -67082,6 +67082,16 @@
           },
           "409": {
             "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`stage_requirements_unmet`: the stage of the new work type that the record lands in requires fields that are empty. missing lists the keys of the empty fields in order, and nothing was written",
             "content": {
               "application/json": {
                 "schema": {
@@ -67124,7 +67134,7 @@
     },
     "/api/v1/work-records/{workRecordId}/transition": {
       "post": {
-        "description": "Moves a work record through its workflow. A move into a cancelled status (Lost, Cancelled) needs a reason: none, an empty one or one of only blanks answers 400 cancel_reason_required and writes nothing. A MEMBER closes any record in their location and own-records reach unless the organization switch member_close_own_only is on, then only one they own (403 action_not_allowed). A record out of that reach answers 404, though the member reads it. A machine close with no enabled rule files an approval request and answers 202 approval_requested. Ask Iris, the in-app Assistant, closes with the rights of the signed-in person and files no request.",
+        "description": "Moves a work record through its workflow. A move into a cancelled status (Lost, Cancelled) needs a reason: none, an empty one or one of only blanks answers 400 cancel_reason_required and writes nothing. note is free text stored apart from the reason, and it never stands in for one. A MEMBER closes any record in their location and own-records reach unless the organization switch member_close_own_only is on, then only one they own (403 action_not_allowed). A record out of that reach answers 404, though the member reads it. A machine close with no enabled rule files an approval request and answers 202 approval_requested. Ask Iris, the in-app Assistant, closes with the rights of the signed-in person and files no request. A stage can require fields. A move into it with an empty one answers 422 stage_requirements_unmet with missing, the keys in order, and writes nothing. No approval is filed. Set the fields with work_records_update, then move again with the new revision. For a missing field:<uuid>, find the custom field with that id in fields_list with subject=work_record, and send its key in field_values of work_records_update.",
         "operationId": "work_records_transition",
         "parameters": [
           {
@@ -67220,6 +67230,16 @@
           },
           "409": {
             "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`stage_requirements_unmet`: the stage requires fields that are empty. missing lists the keys of the empty fields in order, and nothing was written",
             "content": {
               "application/json": {
                 "schema": {
@@ -67496,6 +67516,7 @@
     },
     "/api/v1/work-records/{workRecordId}/archive": {
       "post": {
+        "description": "This is the delete of the app, and work_records_restore takes it back. An archived record leaves the lists, the summary and the totals, and work_records_get still answers it with archived_at. Until it is restored, an update, a status move, a line write, a link change, a new comment and a new or deleted attachment answer 409 work_record_archived. It needs work_record.archive (an OWNER, ADMIN or MANAGER) and the location and own-records reach. Archiving an archived record changes nothing.",
         "operationId": "work_records_archive",
         "parameters": [
           {
@@ -67614,6 +67635,7 @@
     },
     "/api/v1/work-records/{workRecordId}/restore": {
       "post": {
+        "description": "Puts an archived record back in the lists with its status, links and history. It needs the same rights as work_records_archive. Restoring a record that is not archived changes nothing.",
         "operationId": "work_records_restore",
         "parameters": [
           {
@@ -67731,7 +67753,7 @@
     },
     "/api/v1/work-records/{workRecordId}/history": {
       "get": {
-        "description": "Pass next_cursor back unchanged as cursor. It is opaque. A cursor this route did not give returns 400. A row whose changed_keys include expected_close_date carries expected_close_date_change {from, to}, and a row whose changed_keys include amount_minor carries amount_change {from_minor, to_minor, currency}, unless forgetting the contact of the record removed the old and new values. amount_change needs proposals:read, whatever the role. A status move carries status_change {from: {id, label, category} or null for the first status, to: {id, label, category}, reason}.",
+        "description": "Pass next_cursor back unchanged as cursor. It is opaque. A cursor this route did not give returns 400. A row whose changed_keys include expected_close_date carries expected_close_date_change {from, to}, and a row whose changed_keys include amount_minor carries amount_change {from_minor, to_minor, currency}, and a row whose changed_keys include owner_id or owner carries owner_change {from, to}, each {id, name} or null for no owner, unless forgetting the contact of the record removed the old and new values. amount_change needs proposals:read, whatever the role. A status move carries status_change {from: {id, label, category} or null for the first status, to: {id, label, category}, reason, note}. A change of work type also carries work_type_change {from, to}, each {id, label}. An edit of the title, contact, account or location carries field_changes [{field, from, to}] with names, only those this reader may read; a contact name needs contacts:read. An edit of custom fields carries custom_field_changes [{field_id, label, from, to}] with the stored values. A field that is archived or that this reader may not see is left out there and in changed_keys.",
         "operationId": "work_records_list_history",
         "parameters": [
           {
@@ -67943,7 +67965,7 @@
         "x-member-access": "action"
       },
       "put": {
-        "description": "Replaces all line items of a work record with lines, in order; [] removes them all, at most 100. Each line has exactly one of offering_id (a catalog offering of the business) and name (1 to 200 characters), a whole quantity of 1 or more, a whole unit_price_minor of 0 or more and a cadence of once or month. currency is optional and must be the business currency. Send expected_revision from work_records_list_lines or work_records_get. Answers the lines as work_records_list_lines does, and the record revision goes up by one. Needs proposals:read and a role that can view document figures (else 403 amounts_not_visible). The nth line sent of an offering keeps the name of the nth stored line of that offering on the deal, and every other offering line is new: it takes the offering name of today, and offering_not_found means the organization has no such offering. Errors: 409 revision_conflict, 400 work_record_lines_invalid, offering_not_found, line_currency_not_business_currency, business_currency_not_set.",
+        "description": "Replaces all line items of a work record with lines, in order; [] removes them all, at most 100. Each line has exactly one of offering_id (a catalog offering of the business) and name (1 to 200 characters), a whole quantity of 1 or more, a whole unit_price_minor of 0 or more and a cadence of once or month. currency is optional and must be the business currency. Send expected_revision from work_records_list_lines or work_records_get. Answers the lines as work_records_list_lines does, and the record revision goes up by one. Needs work_record.edit on the record, the location and own-records reach (else 404), and proposals:read, whatever the role (else 403 amounts_not_visible). The nth line sent of an offering keeps the name of the nth stored line of that offering on the deal, and every other offering line is new: it takes the offering name of today, and offering_not_found means the organization has no such offering. Errors: 409 revision_conflict, 400 work_record_lines_invalid, offering_not_found, line_currency_not_business_currency, business_currency_not_set.",
         "operationId": "work_records_set_lines",
         "parameters": [
           {
@@ -68008,7 +68030,7 @@
             }
           },
           "403": {
-            "description": "`amounts_not_visible`: line writes need proposals:read and a role that can view document figures\n\n`role_access_closed`: Edit on Deals in Role access is closed for the role of the credential\n\nThe key does not carry the `work_records:write` scope; `required` names it. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "description": "`amounts_not_visible`: line writes need proposals:read\n\n`role_access_closed`: Edit on Deals in Role access is closed for the role of the credential\n\nThe key does not carry the `work_records:write` scope; `required` names it. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
             "content": {
               "application/json": {
                 "schema": {
@@ -68071,7 +68093,7 @@
     },
     "/api/v1/work-records/{workRecordId}/comments": {
       "get": {
-        "description": "Restricted comments are omitted without view access to the restricted class.",
+        "description": "Any active member of the organization reads the comments of every work record it can read, at every location and whoever owns it. Restricted comments are omitted without view access to the restricted class. Adding a comment still needs the location and own-records reach. A record of another organization or an unknown id answers 404.",
         "operationId": "work_records_list_comments",
         "parameters": [
           {
@@ -68222,6 +68244,16 @@
               }
             }
           },
+          "409": {
+            "description": "`work_record_archived`: restore the work record first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
           "429": {
             "description": "More than 600 requests in 60 seconds from this client address",
             "content": {
@@ -68256,6 +68288,7 @@
     },
     "/api/v1/work-records/{workRecordId}/attachments": {
       "get": {
+        "description": "Any active member of the organization reads the attachments of every work record it can read, at every location and whoever owns it. Adding or removing an attachment still needs the location and own-records reach. A record of another organization or an unknown id answers 404.",
         "operationId": "work_records_list_attachments",
         "parameters": [
           {
@@ -68416,6 +68449,16 @@
               }
             }
           },
+          "409": {
+            "description": "`work_record_archived`: restore the work record first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
           "429": {
             "description": "More than 600 requests in 60 seconds from this client address",
             "content": {
@@ -68442,7 +68485,148 @@
           "work_records"
         ],
         "x-iris-reverse": {
-          "irreversible": "Attachments are retained and cannot be removed through this API."
+          "operation": "work_records_delete_attachment",
+          "args": {
+            "workRecordId": "request.workRecordId",
+            "attachmentId": "response.id"
+          },
+          "record": {
+            "operation": "work_records_get",
+            "args": {
+              "workRecordId": "request.workRecordId"
+            }
+          }
+        },
+        "x-iris-scope": "work_records:write",
+        "x-member-access": "action"
+      }
+    },
+    "/api/v1/work-records/{workRecordId}/attachments/{attachmentId}": {
+      "delete": {
+        "description": "Deletes the stored file and takes it off the record. The id comes from work_records_list_attachments or work_records_add_attachment. A file that is not on this record answers 404, and so does a record out of the location and own-records reach.",
+        "operationId": "work_records_delete_attachment",
+        "parameters": [
+          {
+            "name": "workRecordId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "attachmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "expected_updated_at",
+            "required": false,
+            "in": "query",
+            "description": "The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Attachment deleted"
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Requires work_record.edit\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `work_records:write` scope; `required` names it. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such work record in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.\n\nThe check uses the work record’s updated_at. Adding or deleting a file leaves it unchanged.\n\n`work_record_archived`: restore the work record first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`file_storage_unavailable`: the attachment stays, so try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Delete an attachment of a work record with work_record.edit permission",
+        "tags": [
+          "Work records",
+          "Public API"
+        ],
+        "x-iris-action": "work_record.edit",
+        "x-iris-changes": [
+          "work_records"
+        ],
+        "x-iris-confirm": true,
+        "x-iris-reverse": {
+          "irreversible": "The deleted file cannot be restored."
         },
         "x-iris-scope": "work_records:write",
         "x-member-access": "action"
@@ -68704,6 +68888,7 @@
         "x-member-access": "action"
       },
       "patch": {
+        "description": "Updates the given keys. assignment_field_id null clears the owner field and sets new_record_assignment back to adder. new_record_assignment sets who gets a new record that names no owner: with mode adder the caller sets the owner, and with round_robin the people of staff_ids take turns (ids from work_records_list_owners). adder keeps the stored list. round_robin without staff_ids uses the stored list. It needs an owner field and at least one active person (else 400 work_type_input_invalid) and the Pro plan (else 403 plan_feature_locked). When the list changes, the person who was next stays next if the list still has them.",
         "operationId": "work_types_update",
         "parameters": [
           {
@@ -68737,6 +68922,16 @@
               }
             }
           },
+          "400": {
+            "description": "`work_type_input_invalid`: message says which value is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Missing, malformed, unknown, revoked or expired API key",
             "content": {
@@ -68758,7 +68953,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `work_types:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "description": "`plan_feature_locked`: round_robin needs the plan in required_plan\n\nThe key does not carry the `work_types:write` scope; `required` names it. A member’s credential gets `insufficient_role`: members cannot call this operation. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
             "content": {
               "application/json": {
                 "schema": {
@@ -68803,7 +68998,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Update work type details or clear its assignment field with null",
+        "summary": "Update work type details, its owner field or who gets new records",
         "tags": [
           "Work types",
           "Public API"
@@ -68821,7 +69016,7 @@
     },
     "/api/v1/work-types/{workTypeId}/workflow": {
       "put": {
-        "description": "Replaces the statuses and moves. Each status may carry win_chance (0 to 100, or null to clear it). A status that already exists (matched by key) and omits win_chance keeps its stored value. transition_rule sets Records can move in the same save: any lets a record move to any other active status and stores no moves, listed stores exactly the transitions sent. Omit it to keep the stored rule. A move that names an unknown status key answers 400 workflow_transitions_invalid.",
+        "description": "Replaces the statuses and moves. Each status may carry win_chance (0 to 100, or null to clear it). A status that already exists (matched by key) and omits win_chance keeps its stored value. A status that omits required_fields keeps its list, and [] clears it. transition_rule sets Records can move in the same save: any lets a record move to any other active status and stores no moves, listed stores exactly the transitions sent. Omit it to keep the stored rule. A move that names an unknown status key answers 400 workflow_transitions_invalid.",
         "operationId": "work_types_set_workflow",
         "parameters": [
           {
@@ -79162,7 +79357,7 @@
     },
     "/api/v1/approvals": {
       "get": {
-        "description": "Returns newest first, with a default limit of 25 and an opaque next_cursor. A malformed or impossible-date cursor answers 400. A pending review of a suggestion that came from a Discovery interview is left out. Responses list their fields and params keys by kind. Contact values require their contact or appointment field grants. Linked ids require record reach. Money requires maySeeFinancials, or a pending request the reader may review. Other requests omit amount_minor, currency, and params money. Organization keys without financial access receive the same redaction. The approvals:read scope alone grants no access to amounts.",
+        "description": "Returns newest first, with a default limit of 25 and an opaque next_cursor. A malformed or impossible-date cursor answers 400. `work_record_id` keeps the requests that name this work record. A work record this credential cannot see approvals of, or of another organization, answers an empty list. `status=open` keeps the requests that are pending and not expired. It is the only value. A pending review of a suggestion that came from a Discovery interview is left out. Responses list their fields and params keys by kind. Contact values require their contact or appointment field grants. Linked ids require record reach. Money requires maySeeFinancials, or a pending request the reader may review. Other requests omit amount_minor, currency, and params money. Organization keys without financial access receive the same redaction. The approvals:read scope alone grants no access to amounts.",
         "operationId": "approvals_list",
         "parameters": [
           {
@@ -79184,6 +79379,28 @@
               "default": 25,
               "type": "integer"
             }
+          },
+          {
+            "name": "work_record_id",
+            "required": false,
+            "in": "query",
+            "description": "Only requests that name this work record as their subject or in `records`.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "`open`: only requests that are pending and not expired.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open"
+              ]
+            }
           }
         ],
         "responses": {
@@ -79198,7 +79415,7 @@
             }
           },
           "400": {
-            "description": "Malformed cursor or limit",
+            "description": "Malformed cursor, limit, work_record_id or status",
             "content": {
               "application/json": {
                 "schema": {
@@ -79790,6 +80007,16 @@
             "type": "string",
             "description": "On a 403 `plan_feature_locked` only: the plan feature the business lacks.",
             "example": "team_scheduling"
+          },
+          "missing": {
+            "description": "The keys of the empty required fields, with 422 stage_requirements_unmet.",
+            "example": [
+              "expected_close_date"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "code": {
             "type": "string",
@@ -82036,6 +82263,28 @@
             "x-iris-untrusted-text": false,
             "description": "Who made an owner or field change. Absent on other kinds, and when the change names no person."
           },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "inbound",
+              "outbound"
+            ],
+            "description": "Kinds call, text and email: inbound when the contact started it, outbound when the business did. Absent when it is not known."
+          },
+          "duration_secs": {
+            "type": "integer",
+            "description": "Kind call only: the length in seconds. Absent when it is not known."
+          },
+          "summary": {
+            "type": "string",
+            "x-iris-untrusted-text": "activity_text",
+            "description": "Kind call only: a short summary of the call. Absent when there is none, and when the caller cannot view `contact.endpoints`."
+          },
+          "staff_name": {
+            "type": "string",
+            "x-iris-untrusted-text": false,
+            "description": "Kind booking only: the team member of the booking. Absent when it has none."
+          },
           "notes": {
             "description": "The notes about a booking that the caller may read, oldest first. Absent when there are none.",
             "type": "array",
@@ -83722,6 +83971,16 @@
             "type": "string",
             "description": "On a 403 `plan_feature_locked` only: the plan feature the business lacks.",
             "example": "team_scheduling"
+          },
+          "missing": {
+            "description": "The keys of the empty required fields, with 422 stage_requirements_unmet.",
+            "example": [
+              "expected_close_date"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "code": {
             "type": "string",
@@ -92238,6 +92497,28 @@
               }
             ]
           },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "inbound",
+              "outbound"
+            ],
+            "description": "Kinds call, text and email: inbound when the contact started it, outbound when the business did. Absent when it is not known."
+          },
+          "duration_secs": {
+            "type": "integer",
+            "description": "Kind call only: the length in seconds. Absent when it is not known."
+          },
+          "summary": {
+            "type": "string",
+            "x-iris-untrusted-text": "activity_text",
+            "description": "Kind call only: a short summary of the call. Absent when there is none, and when the caller cannot view `contact.endpoints`."
+          },
+          "staff_name": {
+            "type": "string",
+            "x-iris-untrusted-text": false,
+            "description": "Kind booking only: the team member of the booking. Absent when it has none."
+          },
           "notes": {
             "description": "The notes about a booking that the caller may read, oldest first. Absent when there are none.",
             "type": "array",
@@ -96137,6 +96418,16 @@
             "description": "On a 403 `plan_feature_locked` only: the plan feature the business lacks.",
             "example": "team_scheduling"
           },
+          "missing": {
+            "description": "The keys of the empty required fields, with 422 stage_requirements_unmet.",
+            "example": [
+              "expected_close_date"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "code": {
             "type": "string",
             "description": "A stable code beside `error`, on the contact write routes only. On a 409: `email_taken` or `phone_taken`, another contact holds the value. On a 400: `invalid_email` or `unknown_custom_field`.",
@@ -97169,6 +97460,16 @@
             "type": "string",
             "description": "On a 403 `plan_feature_locked` only: the plan feature the business lacks.",
             "example": "team_scheduling"
+          },
+          "missing": {
+            "description": "The keys of the empty required fields, with 422 stage_requirements_unmet.",
+            "example": [
+              "expected_close_date"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "code": {
             "type": "string",
@@ -107113,6 +107414,16 @@
             "description": "On a 403 `plan_feature_locked` only: the plan feature the business lacks.",
             "example": "team_scheduling"
           },
+          "missing": {
+            "description": "The keys of the empty required fields, with 422 stage_requirements_unmet.",
+            "example": [
+              "expected_close_date"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "code": {
             "type": "string",
             "description": "Why the sign-in failed: the service did not accept the address or app password, Iris could not reach the service, or the service refused the check",
@@ -113883,12 +114194,17 @@
             "description": "Makes the task a subtask of this task. A task tree holds at most 10 levels."
           },
           "assignee_ids": {
-            "description": "Staff ids for the type’s assignee field. A type with one assignee takes one (422 `assignee_limit`). An id that names no staff member, archived staff, or staff who cannot access the task location is refused with 422 `assignee_cannot_access`. A MEMBER may assign only their own staff record. A list that is not empty needs edit access to that field (403 `field_not_editable`). A member limited to their own records needs it for every create.",
+            "description": "Staff ids for the type’s assignee field. A type with one assignee takes one (422 `assignee_limit`). An id that names no staff member, archived staff, or staff who cannot access the task location is refused with 422 `assignee_cannot_access`. A MEMBER may assign only their own staff record. A list that is not empty needs edit access to that field (403 `field_not_editable`), except as `work_record_id` says. A member limited to their own records needs it for every other create.",
             "type": "array",
             "items": {
               "type": "string",
               "format": "uuid"
             }
+          },
+          "work_record_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The work record the task is added from. A caller who can edit it may name only themselves in `assignee_ids`, also without edit access to the assignee field. It does not link the task. One that is not in the organization is refused with 404."
           },
           "links": {
             "description": "Records the task names, such as the contact to call back.",
@@ -114608,7 +114924,7 @@
           },
           "can_edit": {
             "type": "boolean",
-            "description": "Whether the edit of this record (work_records_update) would accept the reader now: they reach the record for writes (location and own-records reach), hold the work_record.edit action, and on /api/v1 the credential holds work_records:write. false otherwise, for example on a record a member reads but cannot write. An archived record keeps it, because an edit of an archived record is accepted. The edit can still refuse a field the reader may not set, such as a location or contact out of their reach."
+            "description": "Whether the edit of this record (work_records_update) would accept the reader now: they reach the record for writes (location and own-records reach), hold the work_record.edit action, and on /api/v1 the credential holds work_records:write. false otherwise, for example on a record a member reads but cannot write. An archived record answers false until it is restored. The edit can still refuse a field the reader may not set, such as a location or contact out of their reach."
           },
           "amount_minor": {
             "type": "number",
@@ -114637,11 +114953,23 @@
             "description": "The reason given with the move into the current status when it is completed or cancelled (the lost reason of a lost deal), else null",
             "x-iris-untrusted-text": "business_fact"
           },
+          "close_note": {
+            "type": "string",
+            "nullable": true,
+            "description": "The note given beside close_reason with that move, else null",
+            "x-iris-untrusted-text": "business_fact"
+          },
           "closed_from_status_id": {
             "type": "string",
             "format": "uuid",
             "nullable": true,
             "description": "The status the record left on its move into the current status when it is completed or cancelled, else null"
+          },
+          "won_stage_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The stage a won record (completed status) was won from: the last open stage it left. When that stage was removed, the stage its records moved to. null for a record that is not won"
           },
           "customer_group_label": {
             "type": "string",
@@ -114677,7 +115005,9 @@
           "monthly_minor",
           "currency",
           "close_reason",
+          "close_note",
           "closed_from_status_id",
+          "won_stage_id",
           "customer_group_label"
         ]
       },
@@ -114773,6 +115103,10 @@
             "type": "number",
             "description": "Records in this status that the reader can read and the filters keep"
           },
+          "won_count": {
+            "type": "number",
+            "description": "Won records whose won_stage_id is this status, closed at or after closed_since, else in the last 30 days. count has them under the completed status, not here."
+          },
           "amount_minor": {
             "type": "number",
             "nullable": true,
@@ -114797,6 +115131,7 @@
           "position",
           "win_chance",
           "count",
+          "won_count",
           "amount_minor",
           "one_time_minor",
           "monthly_minor"
@@ -114967,6 +115302,12 @@
               }
             ]
           },
+          "field_values": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The values of the custom fields of the business, by field key, each in the form work_records_update takes. A field with no value is left out, and so is one that restricted_fields has. The owner field of the work type is here too, as staff ids.",
+            "x-iris-untrusted-text": "business_fact"
+          },
           "status_entered_at": {
             "type": "string",
             "format": "date-time",
@@ -114979,7 +115320,7 @@
           },
           "can_edit": {
             "type": "boolean",
-            "description": "Whether the edit of this record (work_records_update) would accept the reader now: they reach the record for writes (location and own-records reach), hold the work_record.edit action, and on /api/v1 the credential holds work_records:write. false otherwise, for example on a record a member reads but cannot write. An archived record keeps it, because an edit of an archived record is accepted. The edit can still refuse a field the reader may not set, such as a location or contact out of their reach."
+            "description": "Whether the edit of this record (work_records_update) would accept the reader now: they reach the record for writes (location and own-records reach), hold the work_record.edit action, and on /api/v1 the credential holds work_records:write. false otherwise, for example on a record a member reads but cannot write. An archived record answers false until it is restored. The edit can still refuse a field the reader may not set, such as a location or contact out of their reach."
           },
           "amount_minor": {
             "type": "number",
@@ -115008,11 +115349,23 @@
             "description": "The reason given with the move into the current status when it is completed or cancelled (the lost reason of a lost deal), else null",
             "x-iris-untrusted-text": "business_fact"
           },
+          "close_note": {
+            "type": "string",
+            "nullable": true,
+            "description": "The note given beside close_reason with that move, else null",
+            "x-iris-untrusted-text": "business_fact"
+          },
           "closed_from_status_id": {
             "type": "string",
             "format": "uuid",
             "nullable": true,
             "description": "The status the record left on its move into the current status when it is completed or cancelled, else null"
+          },
+          "won_stage_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The stage a won record (completed status) was won from: the last open stage it left. When that stage was removed, the stage its records moved to. null for a record that is not won"
           }
         },
         "required": [
@@ -115035,6 +115388,7 @@
           "expected_close_date",
           "owner",
           "sale_type",
+          "field_values",
           "status_entered_at",
           "can_close",
           "can_edit",
@@ -115043,7 +115397,9 @@
           "monthly_minor",
           "currency",
           "close_reason",
-          "closed_from_status_id"
+          "close_note",
+          "closed_from_status_id",
+          "won_stage_id"
         ]
       },
       "WorkRecordLinkDto": {
@@ -115119,7 +115475,7 @@
             "type": "string",
             "format": "uuid",
             "nullable": true,
-            "description": "The staff id of the owner, stored as the value of the work type’s owner field. null clears it. A type with no owner field answers 400 work_type_has_no_owner_field; an id that is not one of the people who can own work (work_records_list_owners) answers 400 owner_not_staff."
+            "description": "The staff id of the owner, stored as the value of the work type’s owner field. Left out, a work type in round robin gives the record to the next person of its list. null means no owner and takes no turn. A type with no owner field answers 400 work_type_has_no_owner_field; an id that is not one of the people who can own work (work_records_list_owners) answers 400 owner_not_staff."
           },
           "sale_type": {
             "type": "string",
@@ -115268,11 +115624,29 @@
             "description": "The reason given with the move into the current status when it is completed or cancelled (the lost reason of a lost deal), else null",
             "x-iris-untrusted-text": "business_fact"
           },
+          "close_note": {
+            "type": "string",
+            "nullable": true,
+            "description": "The note given beside close_reason with that move, else null",
+            "x-iris-untrusted-text": "business_fact"
+          },
           "closed_from_status_id": {
             "type": "string",
             "format": "uuid",
             "nullable": true,
             "description": "The status the record left on its move into the current status when it is completed or cancelled, else null"
+          },
+          "won_stage_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The stage a won record (completed status) was won from: the last open stage it left. When that stage was removed, the stage its records moved to. null for a record that is not won"
+          },
+          "field_values": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The values of the custom fields, as work_records_get answers them. Left out by work_records_create.",
+            "x-iris-untrusted-text": "business_fact"
           },
           "can_close": {
             "type": "boolean",
@@ -115281,7 +115655,7 @@
           },
           "can_edit": {
             "type": "boolean",
-            "description": "Whether the edit of this record (work_records_update) would accept the reader now: they reach the record for writes (location and own-records reach), hold the work_record.edit action, and on /api/v1 the credential holds work_records:write. false otherwise, for example on a record a member reads but cannot write. An archived record keeps it, because an edit of an archived record is accepted. The edit can still refuse a field the reader may not set, such as a location or contact out of their reach. Left out with can_close, for an organization key with no person."
+            "description": "Whether the edit of this record (work_records_update) would accept the reader now: they reach the record for writes (location and own-records reach), hold the work_record.edit action, and on /api/v1 the credential holds work_records:write. false otherwise, for example on a record a member reads but cannot write. An archived record answers false until it is restored. The edit can still refuse a field the reader may not set, such as a location or contact out of their reach. Left out with can_close, for an organization key with no person."
           }
         },
         "required": [
@@ -115310,7 +115684,9 @@
           "monthly_minor",
           "currency",
           "close_reason",
-          "closed_from_status_id"
+          "close_note",
+          "closed_from_status_id",
+          "won_stage_id"
         ]
       },
       "UpdateWorkRecordDto": {
@@ -115319,6 +115695,16 @@
           "expected_revision": {
             "type": "number",
             "minimum": 1
+          },
+          "work_type_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Another work type for an open record. The record lands in the first open stage of that type. Custom field values and the sale type stay, and the owner is cleared when the type has no owner field. The type the record already has changes nothing."
+          },
+          "status_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Only beside a work_type_id that changes the work type, to undo the last change of work type: the open stage of that type that the record left then. The record lands there and not in the first open stage. Any other stage answers 400 work_record_stage_not_held."
           },
           "title": {
             "type": "string",
@@ -115361,10 +115747,142 @@
             "nullable": true,
             "maxLength": 200,
             "description": "The type of the sale: the key of an option of the field sale_type on work records. fields_list with subject work_record lists the options. The built-in keys are new_logo, renewal, upsell and cross_sell, and a type the business added has its own key. null means no type. The app does not show a type on a project. A key that is not an active option answers 400 sale_type_invalid. An update without the key keeps the type."
+          },
+          "field_values": {
+            "type": "object",
+            "additionalProperties": true,
+            "minProperties": 1,
+            "maxProperties": 50,
+            "description": "Values of the custom fields of the business, by field key. fields_list with subject work_record gives each key, type and option. A text, date or datetime value is a string, a number or duration (minutes) a number, a bool true or false, a money value {amount_minor, currency}, a choice an option key (an array of keys when the field takes many), a list an array of strings and a relationship an array of record ids. null clears the field, and a key left out keeps its value. The owner field of a work type is refused here: use owner_id."
           }
         },
         "required": [
           "expected_revision"
+        ]
+      },
+      "WorkRecordFieldRefusalDto": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "nullable": true,
+            "description": "The key of field_values that was refused, or null when the refusal is about no single key"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why, in words. message says the same"
+          }
+        },
+        "required": [
+          "field",
+          "reason"
+        ]
+      },
+      "WorkRecordUpdateRefusalDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "deny",
+              "needs_approval"
+            ],
+            "description": "SQL request decision. Neither value executes the operation."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason code from principal_can_perform."
+          },
+          "approvals_required": {
+            "type": "number",
+            "description": "Required approval count, preserved for approval integration."
+          },
+          "statusCode": {
+            "type": "number",
+            "description": "HTTP status code, repeated in the body",
+            "example": 401
+          },
+          "timestamp": {
+            "type": "string",
+            "description": "When the failure was answered",
+            "format": "date-time"
+          },
+          "path": {
+            "type": "string",
+            "description": "Path the request asked for, without its query string",
+            "example": "/api/v1/contacts"
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable explanation",
+            "example": "Invalid API key"
+          },
+          "error": {
+            "type": "string",
+            "description": "Machine-readable error code. Examples: on a 402, `trial_ended`. On a 403, `insufficient_scope`, `insufficient_role`, `role_access_closed`, `plan_location_limit`, `plan_feature_locked`, `never_paid_past_due` and `two_factor_setup_required`. The list is not complete.",
+            "example": "Unauthorized"
+          },
+          "required": {
+            "type": "string",
+            "description": "On a 403 only: the scope the key would need.",
+            "example": "contacts:write"
+          },
+          "limit": {
+            "type": "number",
+            "description": "On a 403 `plan_location_limit` only: the active location limit of the plan.",
+            "example": 1
+          },
+          "required_plan": {
+            "type": "string",
+            "description": "On a 403 `plan_location_limit` from a Core business, and on every 403 `plan_feature_locked`: the plan that has it.",
+            "example": "pro"
+          },
+          "feature": {
+            "type": "string",
+            "description": "On a 403 `plan_feature_locked` only: the plan feature the business lacks.",
+            "example": "team_scheduling"
+          },
+          "missing": {
+            "description": "The keys of the empty required fields, with 422 stage_requirements_unmet.",
+            "example": [
+              "expected_close_date"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "code": {
+            "type": "string",
+            "description": "A stable code beside `error`, on the contact write routes only. On a 409: `email_taken` or `phone_taken`, another contact holds the value. On a 400: `invalid_email` or `unknown_custom_field`.",
+            "example": "email_taken"
+          },
+          "field": {
+            "type": "string",
+            "enum": [
+              "email",
+              "phone"
+            ],
+            "description": "On a 409 `email_taken` or `phone_taken` only: the field whose value another contact holds."
+          },
+          "other_contact_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "On a 409 `email_taken` or `phone_taken` only: the contact that holds the value, when the credential can reach it. Absent when that contact is outside its reach or several contacts hold the value."
+          },
+          "details": {
+            "description": "On `work_record_field_invalid` and `field_value_invalid` only",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkRecordFieldRefusalDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "statusCode",
+          "timestamp",
+          "path"
         ]
       },
       "TransitionWorkRecordDto": {
@@ -115380,7 +115898,15 @@
           },
           "reason": {
             "type": "string",
-            "maxLength": 10000
+            "nullable": true,
+            "maxLength": 10000,
+            "description": "The picked reason, such as the lost reason. A move into a cancelled status needs one"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 10000,
+            "description": "Free text beside the reason, stored apart from it. A blank note is stored as null"
           }
         },
         "required": [
@@ -115504,6 +116030,153 @@
           "currency"
         ]
       },
+      "WorkRecordHistoryOwnerDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The staff label at the time of the change, Unnamed team member when it had none",
+            "x-iris-untrusted-text": "business_fact"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "WorkRecordOwnerChangeDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkRecordHistoryOwnerDto"
+              }
+            ]
+          },
+          "to": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkRecordHistoryOwnerDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      },
+      "WorkRecordFieldChangeDto": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "enum": [
+              "title",
+              "customer_contact_id",
+              "customer_group_id",
+              "location_id"
+            ]
+          },
+          "from": {
+            "type": "string",
+            "nullable": true,
+            "x-iris-untrusted-text": "business_fact"
+          },
+          "to": {
+            "type": "string",
+            "nullable": true,
+            "x-iris-untrusted-text": "business_fact"
+          }
+        },
+        "required": [
+          "field",
+          "from",
+          "to"
+        ]
+      },
+      "WorkRecordCustomFieldChangeDto": {
+        "type": "object",
+        "properties": {
+          "field_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The id of the field, as fields_list gives it"
+          },
+          "label": {
+            "type": "string",
+            "description": "The name of the field today",
+            "x-iris-untrusted-text": "business_fact"
+          },
+          "from": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "object",
+                "additionalProperties": true
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ],
+            "description": "The stored value, in the form field_values has, or null for none",
+            "x-iris-untrusted-text": "business_fact"
+          },
+          "to": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "object",
+                "additionalProperties": true
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ],
+            "description": "The stored value, in the form field_values has, or null for none",
+            "x-iris-untrusted-text": "business_fact"
+          }
+        },
+        "required": [
+          "field_id",
+          "label",
+          "from",
+          "to"
+        ]
+      },
       "WorkRecordStatusRefDto": {
         "type": "object",
         "properties": {
@@ -115551,12 +116224,52 @@
             "nullable": true,
             "description": "The reason given with the move, such as the lost reason of a lost deal",
             "x-iris-untrusted-text": "business_fact"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "description": "The note given beside the reason",
+            "x-iris-untrusted-text": "business_fact"
           }
         },
         "required": [
           "from",
           "to",
-          "reason"
+          "reason",
+          "note"
+        ]
+      },
+      "WorkRecordTypeRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string",
+            "description": "The name of the work type today",
+            "x-iris-untrusted-text": "business_fact"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ]
+      },
+      "WorkRecordTypeChangeDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "$ref": "#/components/schemas/WorkRecordTypeRefDto"
+          },
+          "to": {
+            "$ref": "#/components/schemas/WorkRecordTypeRefDto"
+          }
+        },
+        "required": [
+          "from",
+          "to"
         ]
       },
       "WorkRecordHistoryEntryDto": {
@@ -115614,11 +116327,41 @@
               }
             ]
           },
+          "owner_change": {
+            "description": "Only on a row whose changed_keys include owner_id or owner. from is null when the record had no owner, to is null when the change cleared it",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkRecordOwnerChangeDto"
+              }
+            ]
+          },
+          "field_changes": {
+            "description": "Only on an edit of the title, customer_contact_id, customer_group_id or location_id, one entry for each changed field, with names in place of ids and null for none. An entry is left out when this reader may not read one of its names: a contact name needs contacts:read and reach to the contact, an account or location name needs reach to it",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkRecordFieldChangeDto"
+            }
+          },
+          "custom_field_changes": {
+            "description": "Only on an edit of custom fields, one entry for each changed value. A field that is archived or that this reader may not see is left out here and in changed_keys",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkRecordCustomFieldChangeDto"
+            }
+          },
           "status_change": {
             "description": "Only on a row with a status event: a status move, or the first status of a new record (from null)",
             "allOf": [
               {
                 "$ref": "#/components/schemas/WorkRecordStatusChangeDto"
+              }
+            ]
+          },
+          "work_type_change": {
+            "description": "Only on a change of work type, beside the status_change of the same save",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkRecordTypeChangeDto"
               }
             ]
           }
@@ -115638,7 +116381,7 @@
         "type": "object",
         "properties": {
           "data": {
-            "description": "History rows, newest first. A row whose changed_keys include expected_close_date carries expected_close_date_change {from, to}. A row whose changed_keys include amount_minor carries amount_change {from_minor, to_minor, currency} for a reader with access to amounts. A status move carries status_change {from: {id, label, category} or null for the first status, to: {id, label, category}, reason}.",
+            "description": "History rows, newest first. A row whose changed_keys include expected_close_date carries expected_close_date_change {from, to}. A row whose changed_keys include amount_minor carries amount_change {from_minor, to_minor, currency} for a reader with access to amounts. A row whose changed_keys include owner_id or owner carries owner_change {from, to}, each {id, name} or null for no owner. A status move carries status_change {from: {id, label, category} or null for the first status, to: {id, label, category}, reason, note}. A change of work type also carries work_type_change {from, to}, each {id, label}. An edit of the title, contact, account or location carries field_changes [{field, from, to}] with names. An edit of custom fields carries custom_field_changes [{field_id, label, from, to}].",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/WorkRecordHistoryEntryDto"
@@ -115907,6 +116650,37 @@
           "upload_url"
         ]
       },
+      "NewRecordAssignmentDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "adder",
+              "round_robin"
+            ],
+            "description": "adder: the caller sets the owner. round_robin: the people of staff_ids get new records in turn"
+          },
+          "staff_ids": {
+            "description": "The active people of the list, in turn order",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "next_index": {
+            "type": "number",
+            "minimum": 0,
+            "description": "The place in staff_ids of the person who gets the next record"
+          }
+        },
+        "required": [
+          "mode",
+          "staff_ids",
+          "next_index"
+        ]
+      },
       "WorkTypeStatusDto": {
         "type": "object",
         "properties": {
@@ -115946,6 +116720,14 @@
             "minimum": 0,
             "maximum": 100,
             "description": "The stage win chance, a whole percent from 0 to 100, or null"
+          },
+          "required_fields": {
+            "description": "The fields a record needs before it enters this stage, [] when none: expected_close_date, customer_contact_id, customer_group_id, sale_type or field:<uuid> for a custom field",
+            "x-iris-untrusted-text": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -115956,7 +116738,8 @@
           "position",
           "is_initial",
           "archived_at",
-          "win_chance"
+          "win_chance",
+          "required_fields"
         ]
       },
       "WorkTypeTransitionDto": {
@@ -116008,6 +116791,14 @@
               "any"
             ]
           },
+          "new_record_assignment": {
+            "description": "Who gets a new record that names no owner",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NewRecordAssignmentDto"
+              }
+            ]
+          },
           "statuses": {
             "type": "array",
             "items": {
@@ -116045,6 +116836,7 @@
           "template_key",
           "assignment_field_id",
           "transition_rule",
+          "new_record_assignment",
           "statuses",
           "transitions",
           "revision",
@@ -116103,7 +116895,7 @@
             ]
           },
           "statuses": {
-            "description": "Each status is {key, label, category, is_initial?, win_chance?}. win_chance is the stage win chance, a whole percent from 0 to 100, or null to clear it. A status that already exists (matched by key) and omits win_chance keeps its stored value; a new status without it has none.",
+            "description": "Each status is {key, label, category, is_initial?, win_chance?, required_fields?}. win_chance is the stage win chance, a whole percent from 0 to 100, or null to clear it. A status that already exists (matched by key) and omits win_chance keeps its stored value; a new status without it has none. required_fields lists the fields a record needs before it enters the stage: expected_close_date, customer_contact_id, customer_group_id, sale_type, or field:<uuid> for an active custom field of work records (fields_list with subject work_record) that is not of type list. An existing status that omits it keeps its list, and [] clears it.",
             "type": "array",
             "items": {
               "type": "object"
@@ -116116,6 +116908,29 @@
             }
           }
         }
+      },
+      "NewRecordAssignmentInputDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "adder",
+              "round_robin"
+            ]
+          },
+          "staff_ids": {
+            "description": "Staff ids from work_records_list_owners in turn order, each at most once. Left out, round_robin uses the stored list. adder ignores it and keeps the stored list.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "mode"
+        ]
       },
       "UpdateWorkTypeDto": {
         "type": "object",
@@ -116134,6 +116949,14 @@
             "type": "string",
             "format": "uuid",
             "nullable": true
+          },
+          "new_record_assignment": {
+            "description": "Who gets a new record that names no owner. round_robin needs an owner field, an active person and the Pro plan.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NewRecordAssignmentInputDto"
+              }
+            ]
           }
         },
         "required": [
@@ -116148,7 +116971,7 @@
             "minimum": 1
           },
           "statuses": {
-            "description": "Each status is {key, label, category, is_initial?, win_chance?}. win_chance is the stage win chance, a whole percent from 0 to 100, or null to clear it. A status that already exists (matched by key) and omits win_chance keeps its stored value; a new status without it has none.",
+            "description": "Each status is {key, label, category, is_initial?, win_chance?, required_fields?}. win_chance is the stage win chance, a whole percent from 0 to 100, or null to clear it. A status that already exists (matched by key) and omits win_chance keeps its stored value; a new status without it has none. required_fields lists the fields a record needs before it enters the stage: expected_close_date, customer_contact_id, customer_group_id, sale_type, or field:<uuid> for an active custom field of work records (fields_list with subject work_record) that is not of type list. An existing status that omits it keeps its list, and [] clears it.",
             "type": "array",
             "items": {
               "type": "object"
@@ -118792,6 +119615,16 @@
             "type": "string",
             "description": "On a 403 `plan_feature_locked` only: the plan feature the business lacks.",
             "example": "team_scheduling"
+          },
+          "missing": {
+            "description": "The keys of the empty required fields, with 422 stage_requirements_unmet.",
+            "example": [
+              "expected_close_date"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "code": {
             "type": "string",

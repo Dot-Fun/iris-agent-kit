@@ -518,6 +518,8 @@ List approval requests visible to this credential
 
 - `cursor` (query, string): The `next_cursor` of the page before. Leave out for the first page.
 - `limit` (query, integer)
+- `work_record_id` (query, string uuid): Only requests that name this work record as their subject or in `records`.
+- `status` (query, string, one of `open`): `open`: only requests that are pending and not expired.
 
 ### approvals_withdraw
 
@@ -7297,7 +7299,8 @@ Create a task
 - `due_all_day` (body, boolean): The task is due on the day of `due_at`, at no set time.
 - `location_id` (body, string uuid): A location of the organization. Left out, the task belongs to the whole organization.
 - `parent_task_id` (body, string uuid): Makes the task a subtask of this task. A task tree holds at most 10 levels.
-- `assignee_ids` (body, array of string uuid): Staff ids for the type’s assignee field. A type with one assignee takes one (422 `assignee_limit`). An id that names no staff member, archived staff, or staff who cannot access the task location is refused with 422 `assignee_cannot_access`. A MEMBER may assign only their own staff record. A list that is not empty needs edit access to that field (403 `field_not_editable`). A member limited to their own records needs it for every create.
+- `assignee_ids` (body, array of string uuid): Staff ids for the type’s assignee field. A type with one assignee takes one (422 `assignee_limit`). An id that names no staff member, archived staff, or staff who cannot access the task location is refused with 422 `assignee_cannot_access`. A MEMBER may assign only their own staff record. A list that is not empty needs edit access to that field (403 `field_not_editable`), except as `work_record_id` says. A member limited to their own records needs it for every other create.
+- `work_record_id` (body, string uuid): The work record the task is added from. A caller who can edit it may name only themselves in `assignee_ids`, also without edit access to the assignee field. It does not link the task. One that is not in the organization is refused with 404.
 - `links` (body, array of TaskLinkDto): Records the task names, such as the contact to call back.
   - `record_kind` (body, string, required): The registered kind of the record, such as `contact`, `appointment` or `location`. A subtask uses `parent_task_id`.
   - `record_id` (body, string uuid, required): The record. A link to a contact merged into another reads as the surviving contact.
@@ -7351,7 +7354,7 @@ List tasks, newest first, with filters
 - `location_id` (query, string uuid): Only tasks at this location.
 - `record_kind` (query, string): With `record_id`: only tasks linked to this record, such as `contact` or `appointment`. `work_record` is refused with 400. Use `work_record_id` instead.
 - `record_id` (query, string uuid): With `record_kind`: the linked record. A contact also finds links to contacts merged into it.
-- `work_record_id` (query, string uuid): Only tasks linked to this work record through work_links. Use alone, without record_kind or record_id. A scoped credential must be able to read the work record, otherwise the response is 404.
+- `work_record_id` (query, string uuid): Only tasks linked to this work record through work_links. Use alone, without record_kind or record_id. It needs the `work_records:read` scope (403 `insufficient_scope`). An id that names no work record of the organization answers 404.
 - `parent_task_id` (query, string uuid): Only the subtasks of this task.
 - `include_archived` (query, boolean): Also list archived tasks.
 
@@ -7580,8 +7583,18 @@ Create a work record
   - `record_kind` (body, string, required, one of `task`, `appointment`, `asset`, `document`)
   - `record_id` (body, string uuid, required)
 - `expected_close_date` (body, string date): Use YYYY-MM-DD with a year from 2000 to 2100, inclusive. null clears the close date.
-- `owner_id` (body, string uuid): The staff id of the owner, stored as the value of the work type’s owner field. null clears it. A type with no owner field answers 400 work_type_has_no_owner_field; an id that is not one of the people who can own work (work_records_list_owners) answers 400 owner_not_staff.
+- `owner_id` (body, string uuid): The staff id of the owner, stored as the value of the work type’s owner field. Left out, a work type in round robin gives the record to the next person of its list. null means no owner and takes no turn. A type with no owner field answers 400 work_type_has_no_owner_field; an id that is not one of the people who can own work (work_records_list_owners) answers 400 owner_not_staff.
 - `sale_type` (body, string): The type of the sale: the key of an option of the field sale_type on work records. fields_list with subject work_record lists the options. The built-in keys are new_logo, renewal, upsell and cross_sell, and a type the business added has its own key. null means no type. The app does not show a type on a project. A key that is not an active option answers 400 sale_type_invalid. On a pipeline that sells, a create without the key stores new_logo.
+
+### work_records_delete_attachment
+
+`DELETE /api/v1/work-records/{workRecordId}/attachments/{attachmentId}`. Scope: `work_records:write`. Member: `action`. Action (`x-iris-action`): `work_record.edit`. Confirm: required. Changes: `work_records`.
+
+Delete an attachment of a work record with work_record.edit permission
+
+- `workRecordId` (path, string uuid, required)
+- `attachmentId` (path, string uuid, required)
+- `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
 
 ### work_records_get
 
@@ -7711,7 +7724,8 @@ Move a work record to another status
 - `workRecordId` (path, string uuid, required)
 - `to_status_id` (body, string uuid, required)
 - `expected_revision` (body, number, required)
-- `reason` (body, string)
+- `reason` (body, string): The picked reason, such as the lost reason. A move into a cancelled status needs one
+- `note` (body, string): Free text beside the reason, stored apart from it. A blank note is stored as null
 
 ### work_records_unlink
 
@@ -7732,6 +7746,8 @@ Update work record details
 
 - `workRecordId` (path, string uuid, required)
 - `expected_revision` (body, number, required)
+- `work_type_id` (body, string uuid): Another work type for an open record. The record lands in the first open stage of that type. Custom field values and the sale type stay, and the owner is cleared when the type has no owner field. The type the record already has changes nothing.
+- `status_id` (body, string uuid): Only beside a work_type_id that changes the work type, to undo the last change of work type: the open stage of that type that the record left then. The record lands there and not in the first open stage. Any other stage answers 400 work_record_stage_not_held.
 - `title` (body, string)
 - `description` (body, string)
 - `location_id` (body, string uuid)
@@ -7740,6 +7756,7 @@ Update work record details
 - `expected_close_date` (body, string date): Use YYYY-MM-DD with a year from 2000 to 2100, inclusive. null clears the close date.
 - `owner_id` (body, string uuid): The staff id of the owner, stored as the value of the work type’s owner field. null clears it. A type with no owner field answers 400 work_type_has_no_owner_field; an id that is not one of the people who can own work (work_records_list_owners) answers 400 owner_not_staff.
 - `sale_type` (body, string): The type of the sale: the key of an option of the field sale_type on work records. fields_list with subject work_record lists the options. The built-in keys are new_logo, renewal, upsell and cross_sell, and a type the business added has its own key. null means no type. The app does not show a type on a project. A key that is not an active option answers 400 sale_type_invalid. An update without the key keeps the type.
+- `field_values` (body, object): Values of the custom fields of the business, by field key. fields_list with subject work_record gives each key, type and option. A text, date or datetime value is a string, a number or duration (minutes) a number, a bool true or false, a money value {amount_minor, currency}, a choice an option key (an array of keys when the field takes many), a list an array of strings and a relationship an array of record ids. null clears the field, and a key left out keeps its value. The owner field of a work type is refused here: use owner_id.
 
 ## Work types
 
@@ -7763,7 +7780,7 @@ Create a work type from a template or full workflow
 - `description` (body, string)
 - `assignment_field_id` (body, string uuid)
 - `transition_rule` (body, string, one of `listed`, `any`)
-- `statuses` (body, array of object): Each status is {key, label, category, is_initial?, win_chance?}. win_chance is the stage win chance, a whole percent from 0 to 100, or null to clear it. A status that already exists (matched by key) and omits win_chance keeps its stored value; a new status without it has none.
+- `statuses` (body, array of object): Each status is {key, label, category, is_initial?, win_chance?, required_fields?}. win_chance is the stage win chance, a whole percent from 0 to 100, or null to clear it. A status that already exists (matched by key) and omits win_chance keeps its stored value; a new status without it has none. required_fields lists the fields a record needs before it enters the stage: expected_close_date, customer_contact_id, customer_group_id, sale_type, or field:<uuid> for an active custom field of work records (fields_list with subject work_record) that is not of type list. An existing status that omits it keeps its list, and [] clears it.
 - `transitions` (body, array of object)
 
 ### work_types_get
@@ -7798,7 +7815,7 @@ Replace a work type workflow
 
 - `workTypeId` (path, string uuid, required)
 - `expected_revision` (body, number, required)
-- `statuses` (body, array of object, required): Each status is {key, label, category, is_initial?, win_chance?}. win_chance is the stage win chance, a whole percent from 0 to 100, or null to clear it. A status that already exists (matched by key) and omits win_chance keeps its stored value; a new status without it has none.
+- `statuses` (body, array of object, required): Each status is {key, label, category, is_initial?, win_chance?, required_fields?}. win_chance is the stage win chance, a whole percent from 0 to 100, or null to clear it. A status that already exists (matched by key) and omits win_chance keeps its stored value; a new status without it has none. required_fields lists the fields a record needs before it enters the stage: expected_close_date, customer_contact_id, customer_group_id, sale_type, or field:<uuid> for an active custom field of work records (fields_list with subject work_record) that is not of type list. An existing status that omits it keeps its list, and [] clears it.
 - `transitions` (body, array of object, required)
 - `replacements` (body, object)
 - `allow_category_change` (body, boolean)
@@ -7808,10 +7825,13 @@ Replace a work type workflow
 
 `PATCH /api/v1/work-types/{workTypeId}`. Scope: `work_types:write`. Member: `deny`. Action (`x-iris-action`): `work_type.manage`. Changes: `work_types`.
 
-Update work type details or clear its assignment field with null
+Update work type details, its owner field or who gets new records
 
 - `workTypeId` (path, string uuid, required)
 - `expected_revision` (body, number, required)
 - `label` (body, string)
 - `description` (body, string)
 - `assignment_field_id` (body, string uuid)
+- `new_record_assignment` (body, NewRecordAssignmentInputDto): Who gets a new record that names no owner. round_robin needs an owner field, an active person and the Pro plan.
+  - `mode` (body, string, required, one of `adder`, `round_robin`)
+  - `staff_ids` (body, array of string uuid): Staff ids from work_records_list_owners in turn order, each at most once. Left out, round_robin uses the stored list. adder ignores it and keeps the stored list.
