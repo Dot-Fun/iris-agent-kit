@@ -74478,6 +74478,109 @@
         "x-member-access": "deny"
       }
     },
+    "/api/v1/payments/received": {
+      "get": {
+        "description": "Adds the recorded payments by `received_on` and takes off the money returned on them, whatever day it went\nback. A refund that waits for approval comes off too. A void payment does not count. `received_on` is the day\nstored on the payment. A payment through Stripe and an approved payment claim have their UTC day, so one near\nmidnight can count on the next or the previous day. With no dates it answers the last 30 days. Send both dates or neither.\n\nA MANAGER needs the `billing` power. They, and a key limited to locations, get the payments of their locations,\nwithout the payments that have no location. A caller who cannot view `payment.details` gets 403\n`field_not_viewable` and no amount.",
+        "operationId": "payments_get_received",
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "The first day. The range is compared with the day stored on each payment. A payment through Stripe and an approved payment claim have their UTC day. Leave out `from` and `to` for the last 30 days, today included.",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "The last day, which counts. Needs `from`.",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentsReceivedDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A date is not valid, only one date is sent, or the range ends before it starts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_role`: a MEMBER, or a MANAGER without the `billing` power. `field_not_viewable`: the caller cannot view `payment.details`\n\nThe key does not carry the `payments:read` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `billing` power, at their locations. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Get the money received in a date range, less refunds, for each currency",
+        "tags": [
+          "Payments",
+          "Public API"
+        ],
+        "x-iris-scope": "payments:read",
+        "x-manager-power": "billing",
+        "x-member-access": "deny"
+      }
+    },
     "/api/v1/payments/{id}": {
       "get": {
         "description": "When the caller cannot view `payment.details`, the row returns null for every amount, `reference`, `staff_note`, `dedupe_key` and `void_reason`. It names `payment.details` in `restricted_fields`. A member limited to their own records gets 404 `payment_not_found`. An organization key with no role reads as the owner. A key with a role follows that role and the powers frozen when it was made. Under the starter grants, a MEMBER key and a MANAGER key without the `billing` power cannot view `payment.details` or `document.figures`. A key limited to locations always has a role. When none is named, Iris stores a MANAGER key. For an OWNER or ADMIN creator, it holds every manager power, including `billing`. A MANAGER creator needs `staff` and can choose only their own locations. The key holds that manager's powers at creation.",
@@ -79298,6 +79401,327 @@
           "Public API"
         ],
         "x-iris-scope": "dashboards:read",
+        "x-member-access": "open"
+      }
+    },
+    "/api/v1/activity": {
+      "get": {
+        "description": "An OWNER, an ADMIN or an organization key with no role gets the Activity page, with every filter. Only these\ncallers may send `offset`.\n\nA MANAGER or MEMBER gets up to 5 of the newest events. View on Inbox conversations in Role access\n(`role_access_get`) decides which events the read looks at. With no saved level they are those of their locations,\nand for a MEMBER only those of their own clients. An event then shows only when the caller reaches its record as it\nis now: View on Bookings for an appointment, View on Contacts for a new lead, and View on Inbox conversations for a\ncall or a text conversation. A text outside a conversation has no record, so it follows its contact and location.\nYour day makes no such check, so it can show more. These roles may send `location_id` and `limit`. Any other filter,\nor an `offset`, answers 400 `filter_not_available`, because it would search only those 5 events.\n\nThat read looks through the 100 newest events at most. `has_more` true means that it stopped there, so older\nevents can exist that the caller may see. No request reads further.\n\nEach kind of event also needs its own read scope: `contacts:read` for new leads, `calls:read` for calls,\n`conversations:read` for texts and `appointments:read` for appointments. A kind without its scope is left out.",
+        "operationId": "activity_list",
+        "parameters": [
+          {
+            "name": "location_id",
+            "required": false,
+            "in": "query",
+            "description": "Only this active location. Leave out for every location.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "default": 25,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "How many of the newest to skip.",
+            "schema": {
+              "minimum": 0,
+              "default": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "action",
+            "required": false,
+            "in": "query",
+            "description": "Only this kind of event.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "appointment.created",
+                "appointment.rescheduled",
+                "appointment.cancelled",
+                "sms.message.sent",
+                "call.completed",
+                "crm.lead.created"
+              ]
+            }
+          },
+          {
+            "name": "actor",
+            "required": false,
+            "in": "query",
+            "description": "Only what Iris did, or only what staff did.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "iris",
+                "staff"
+              ]
+            }
+          },
+          {
+            "name": "contact",
+            "required": false,
+            "in": "query",
+            "description": "Part of the contact name.",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "detail",
+            "required": false,
+            "in": "query",
+            "description": "Part of the `detail` text.",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "The first day, in the time zone of the business.",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "The last day, which counts.",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicActivityPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query. `filter_not_available`: a filter that a MANAGER or MEMBER may not send",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not carry the `activity:read` scope; `required` names it. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such active location in this organization, or the credential does not reach it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "List recent activity: leads, calls, texts and appointments, newest first",
+        "tags": [
+          "Activity",
+          "Public API"
+        ],
+        "x-iris-scope": "activity:read",
+        "x-member-access": "scoped"
+      }
+    },
+    "/api/v1/notifications": {
+      "get": {
+        "description": "Newest first. An OWNER or ADMIN gets the notifications of the organization and those addressed to them, a\nMANAGER those of their locations and those addressed to them, and a MEMBER only those addressed to them. Nobody\ngets a notification that is addressed to another person. An organization key acts for no person, so it gets 403\n`no_acting_user`. This read marks nothing as read.\nA notification can name a customer: the name, phone number or company, or the title of a deal. This scope shows\nthose. The words of a customer message and the link to a conversation need `conversations:read`.\nWithout `conversations:read`, a notification of a new text, web chat or email reply, or of a request for human\nsupport, says only that it came in: no name, no words of the conversation and a null `action_url`.",
+        "operationId": "notifications_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "1-based page number",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size (capped at 100)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "filter",
+            "required": false,
+            "in": "query",
+            "description": "Only the unread ones. Leave out for all.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "unread"
+              ]
+            }
+          },
+          {
+            "name": "since",
+            "required": false,
+            "in": "query",
+            "description": "Only notifications created at or after this time, at most 30 days ago. It also bounds `unread_count`.",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicNotificationPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An unknown `filter`, or a `since` that is not a time or is more than 30 days ago",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`no_acting_user`: an organization key has no person, and so no bell\n\nThe key does not carry the `notifications:read` scope; `required` names it. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "List the notifications in the bell of the person behind the credential, with the unread count",
+        "tags": [
+          "Notifications",
+          "Public API"
+        ],
+        "x-iris-scope": "notifications:read",
         "x-member-access": "open"
       }
     },
@@ -85171,6 +85595,8 @@
                 "work_types:write",
                 "changes:read",
                 "dashboards:read",
+                "activity:read",
+                "notifications:read",
                 "offerings:write",
                 "staff:read",
                 "payments:read",
@@ -85358,6 +85784,8 @@
                 "work_types:write",
                 "changes:read",
                 "dashboards:read",
+                "activity:read",
+                "notifications:read",
                 "offerings:write",
                 "staff:read",
                 "payments:read",
@@ -85514,6 +85942,8 @@
               "work_types:write",
               "changes:read",
               "dashboards:read",
+              "activity:read",
+              "notifications:read",
               "offerings:write",
               "staff:read",
               "payments:read",
@@ -119097,6 +119527,57 @@
           "status"
         ]
       },
+      "PaymentsReceivedTotalDto": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string",
+            "x-iris-untrusted-text": false,
+            "description": "ISO 4217 code."
+          },
+          "amount_minor": {
+            "type": "integer",
+            "description": "Payments received in the range less the money returned on them, in minor units of `currency`. A refund that waits for approval comes off too."
+          }
+        },
+        "required": [
+          "currency",
+          "amount_minor"
+        ]
+      },
+      "PaymentsReceivedDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date",
+            "description": "The first day of the range."
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "description": "The last day of the range, which counts."
+          },
+          "time_zone": {
+            "type": "string",
+            "x-iris-untrusted-text": false,
+            "description": "The IANA time zone of the business. It sets today for a call with no dates."
+          },
+          "totals": {
+            "description": "One total for each currency. Empty when no payment came in. Never add two currencies.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentsReceivedTotalDto"
+            }
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "time_zone",
+          "totals"
+        ]
+      },
       "RecordPaymentDto": {
         "type": "object",
         "properties": {
@@ -122183,6 +122664,208 @@
           "numbers",
           "open_deals",
           "compare"
+        ]
+      },
+      "PublicActivityActorDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "iris",
+              "staff"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "x-iris-untrusted-text": "activity_text"
+          }
+        },
+        "required": [
+          "type",
+          "name"
+        ]
+      },
+      "PublicActivityEventDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "x-iris-untrusted-text": false
+          },
+          "event_key": {
+            "type": "string",
+            "enum": [
+              "appointment.created",
+              "appointment.rescheduled",
+              "appointment.cancelled",
+              "sms.message.sent",
+              "call.completed",
+              "crm.lead.created"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "x-iris-untrusted-text": false,
+            "description": "What happened, in words."
+          },
+          "actor": {
+            "$ref": "#/components/schemas/PublicActivityActorDto"
+          },
+          "contact_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "contact_name": {
+            "type": "string",
+            "nullable": true,
+            "x-iris-untrusted-text": "activity_text"
+          },
+          "detail": {
+            "type": "string",
+            "x-iris-untrusted-text": "activity_text",
+            "description": "More about the event, such as the time of the visit or the source of the lead."
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "href": {
+            "type": "string",
+            "nullable": true,
+            "x-iris-untrusted-text": false,
+            "description": "The page of the app that shows it."
+          }
+        },
+        "required": [
+          "id",
+          "event_key",
+          "title",
+          "actor",
+          "contact_id",
+          "contact_name",
+          "detail",
+          "occurred_at",
+          "href"
+        ]
+      },
+      "PublicActivityPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicActivityEventDto"
+            }
+          },
+          "has_more": {
+            "type": "boolean",
+            "description": "More events follow. Send a larger `offset`. For a MANAGER or MEMBER it means that the search stopped at the 100 newest events, and no request reads further."
+          }
+        },
+        "required": [
+          "items",
+          "has_more"
+        ]
+      },
+      "PublicNotificationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "x-iris-untrusted-text": false,
+            "description": "What the notification is about, for example `lead_created`."
+          },
+          "title": {
+            "type": "string",
+            "x-iris-untrusted-text": "activity_text"
+          },
+          "message": {
+            "type": "string",
+            "x-iris-untrusted-text": "activity_text"
+          },
+          "action_url": {
+            "type": "string",
+            "nullable": true,
+            "x-iris-untrusted-text": false,
+            "description": "The page of the app that a click opens."
+          },
+          "is_read": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "read_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "location_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The location it is about. Null for a notification of the whole organization."
+          },
+          "location_name": {
+            "type": "string",
+            "nullable": true,
+            "x-iris-untrusted-text": "activity_text"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "title",
+          "message",
+          "action_url",
+          "is_read",
+          "created_at",
+          "read_at",
+          "location_id",
+          "location_name"
+        ]
+      },
+      "PublicNotificationPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicNotificationDto"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "description": "How many match the filters, over all pages."
+          },
+          "page": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "unread_count": {
+            "type": "integer",
+            "description": "The unread count of the bell of this person."
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit",
+          "has_more",
+          "unread_count"
         ]
       },
       "ApprovalDecisionDto": {

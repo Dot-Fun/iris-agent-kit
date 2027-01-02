@@ -839,9 +839,11 @@ A key carries scopes, one read and one write per noun:
 | `tasks:write` | create, update, transition, assign, reclassify, link, unlink, archive and restore tasks (a member's or manager's credential at its own locations or with no location) |
 | `changes:read` | read who changed a record, when and why, together with the record's own read scope (`contacts:read` for a contact), and list the changes of the whole organization (owner, admin or organization key, iris growth plan) |
 | `dashboards:read` | read the dashboard numbers of the business or of yourself for a date range, and on request the leads by source and the call and text numbers (the amounts also need `proposals:read`) |
+| `activity:read` | list recent activity: the whole Activity page for an owner or an admin, up to 5 of the newest events that the View levels reach for a manager or a member. Each kind also needs its own read scope |
+| `notifications:read` | list the notifications in your own bell with the unread count (not with an organization key). A notification can name a customer (name, phone number, company, a deal title). The name, words and link of a new text, web chat, email reply or request for human support also need `conversations:read` |
 | `staff:read` | read the staff members, with or without a login, archived ones included, and where each works |
 | `staff:write`         | add staff, read and change their notification settings and login, activate, deactivate, and set services, hours, time off                                                                                   |
-| `payments:read`       | read recorded payments, their allocations and their refunds and returns. Without `payment.details`, payments show null for every amount, `reference`, `staff_note`, `dedupe_key` and `void_reason`. Returns show null for every amount, `reason`, `failure_reason`, `dedupe_key` and `execution_dedupe_key`. |
+| `payments:read`       | read recorded payments, their allocations and their refunds and returns. Without `payment.details`, payments show null for every amount, `reference`, `staff_note`, `dedupe_key` and `void_reason`. Returns show null for every amount, `reason`, `failure_reason`, `dedupe_key` and `execution_dedupe_key`. Get the money received in a date range. |
 | `payments:write`      | record payments, allocate or release funds, void unapplied payments, create payment claims, and request or record refunds                                                                   |
 | `receipts:read`       | read payment receipts. Amounts are null when the caller cannot view `document.figures`. |
 | `connected_account:read` | read the business's Stripe account for customer payments: onboarding state, what Stripe still needs, the hosted invoice setting, and the bank debit switch and capability |
@@ -3032,6 +3034,27 @@ are zero in either scope. A MEMBER still gets only those of their own clients. W
 Amounts are in minor units of `currency`. A null amount means that the key may not see it. It does not mean zero.
 `open_pipeline_minor` is the value of the deals open at the end of the range, at the value each deal has now. `open_deals` counts those
 deals, and also the open deals with no amount or in another currency.
+
+For how much money came in, call `payments_get_received` with `payments:read`. With no dates it answers the last 30
+days, less refunds, with one total for each currency. Never add two currencies. A member, a manager without the
+`billing` power and a caller who cannot view `payment.details` get 403. Then say that they cannot see it.
+
+### 52e. Say what happened lately, and what waits in the bell
+
+1. Call `activity_list` with `activity:read` for the newest leads, calls, texts and appointments. An owner or an admin
+   can send `location_id`, `action`, `actor`, `contact`, `detail`, `from`, `to`, `limit` and `offset`.
+   Each kind also needs its own read scope: `contacts:read` for new leads, `calls:read` for calls, `conversations:read`
+   for texts and `appointments:read` for appointments. A kind without its scope is left out.
+2. A manager or a member gets up to 5 of the newest events that View on Inbox conversations, Bookings and Contacts in
+   Role access reach. An empty list can mean that the role may not see them. On 400 `filter_not_available`, call again
+   with no filter but `location_id` and `limit`, and no `offset`.
+3. Do not count the items to answer "how many". Use `dashboards_get_numbers` for that.
+4. Call `notifications_list` with `notifications:read` for the bell of the person behind the credential. `unread_count`
+   is the number on the bell. `filter=unread` keeps the unread ones. Reading them here marks nothing as read.
+   Without `conversations:read`, a `text_received`, `web_chat_received`, `email_reply_received` or
+   `support_escalation_requested` notification says only that it came in, with no name, no words of the conversation
+   and a null `action_url`. Do not guess who wrote or what they said.
+5. On 403 `no_acting_user` the credential is an organization key, which has no bell.
 
 ### 53. Read the staff
 

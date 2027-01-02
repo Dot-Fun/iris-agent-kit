@@ -5,6 +5,24 @@ Generated from the Iris public OpenAPI document (Iris Public API 1.0.0) by
 
 Base URL: `https://api.iris.dotfun.co`. Send `Authorization: Bearer $IRIS_API_KEY` on every call.
 
+## Activity
+
+### activity_list
+
+`GET /api/v1/activity`. Scope: `activity:read`. Member: `scoped`.
+
+List recent activity: leads, calls, texts and appointments, newest first
+
+- `location_id` (query, string uuid): Only this active location. Leave out for every location.
+- `limit` (query, integer)
+- `offset` (query, integer): How many of the newest to skip.
+- `action` (query, string, one of `appointment.created`, `appointment.rescheduled`, `appointment.cancelled`, `sms.message.sent`, `call.completed`, `crm.lead.created`): Only this kind of event.
+- `actor` (query, string, one of `iris`, `staff`): Only what Iris did, or only what staff did.
+- `contact` (query, string): Part of the contact name.
+- `detail` (query, string): Part of the `detail` text.
+- `from` (query, string date): The first day, in the time zone of the business.
+- `to` (query, string date): The last day, which counts.
+
 ## Agents
 
 ### agents_activate
@@ -5444,6 +5462,19 @@ Change what managers and members may reach
   - `level` (body, object, required): How far the role reaches on a record, or whether a box or a switch is on.
 - `reset` (body, string, one of `MANAGER`, `MEMBER`): Takes every level of this role back to its default before `levels` is saved.
 
+## Notifications
+
+### notifications_list
+
+`GET /api/v1/notifications`. Scope: `notifications:read`. Member: `open`.
+
+List the notifications in the bell of the person behind the credential, with the unread count
+
+- `page` (query, integer): 1-based page number
+- `limit` (query, integer): Page size (capped at 100)
+- `filter` (query, string, one of `unread`): Only the unread ones. Leave out for all.
+- `since` (query, string date-time): Only notifications created at or after this time, at most 30 days ago. It also bounds `unread_count`.
+
 ## Offerings
 
 ### offerings_activate
@@ -5743,6 +5774,15 @@ Create a payment claim for approval
 Get a recorded payment with the figures the caller may view
 
 - `id` (path, string uuid, required)
+
+### payments_get_received
+
+`GET /api/v1/payments/received`. Scope: `payments:read`. Member: `deny`. Manager power: `billing`.
+
+Get the money received in a date range, less refunds, for each currency
+
+- `from` (query, string date): The first day. The range is compared with the day stored on each payment. A payment through Stripe and an approved payment claim have their UTC day. Leave out `from` and `to` for the last 30 days, today included.
+- `to` (query, string date): The last day, which counts. Needs `from`.
 
 ### payments_list
 

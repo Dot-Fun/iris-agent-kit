@@ -166,6 +166,8 @@ Call `me_get` to see the organization, the key's scopes and the full scope catal
 | `tasks:write` | Create, update, transition, assign, reclassify, link, unlink, archive and restore tasks. A member's or manager's key creates them at its own locations or with no location |
 | `changes:read` | Read who changed a record, when and why. Also needs the record's own read scope, such as `contacts:read`. Lists the changes of the whole organization for owners, admins and organization keys with no role, on the iris growth plan |
 | `dashboards:read` | Read the dashboard numbers of the business or of yourself for a date range. On request also the leads by source, and the call and text numbers. The amounts also need `proposals:read` |
+| `activity:read` | List recent activity. An owner, an admin or an organization key with no role gets the Activity page. A manager or a member gets up to 5 of the newest events that their View levels reach. Each kind also needs its own read scope |
+| `notifications:read` | List the notifications in your own bell with the unread count. An organization key gets 403 `no_acting_user`. A notification can name a customer (name, phone number, company, a deal title). The name, words and link of a new text, web chat, email reply or request for human support also need `conversations:read` |
 | `staff:read` | Read the staff members, with or without a login, archived ones included, and where each works |
 | `staff:write` | Add staff, read and change their notification settings and login, activate and deactivate them, and set their services, order, weekly hours and time off |
 
