@@ -4298,7 +4298,7 @@
         "x-member-access": "action"
       },
       "post": {
-        "description": "Records an opted-in or opted-out rule for one endpoint, channel and purpose through Iris communication policy.\nThe response returns the same communication facts as contacts_get_communication when this credential holds\n`contacts.details` for the contact. Otherwise `items` is empty because those facts are redacted.\nMarketing texts cannot be turned on for a phone whose customer opted out of them, or while any stop stands on the\nphone: a STOP text, or a stop that the team, the API or an import recorded. The answer is 409 `sms_not_permitted`\nwith `reason: opted_out`, and nothing changes. After an opt-out, a STOP text or an imported stop the customer must\ntext START. A stop that the team or the API recorded can be lifted with contacts_lift_suppression first.\nOnce an Admin saves View or Edit on Contacts in Role access, those levels decide which contacts the call can change.",
+        "description": "Records an opted-in or opted-out rule for one endpoint, channel and purpose through Iris communication policy.\nThe response returns the same communication facts as contacts_get_communication when this credential holds\n`contacts.details` for the contact. Otherwise `items` is empty because those facts are redacted.\nMarketing texts cannot be turned on for a phone whose customer opted out of them, or while any stop stands on the\nphone: a STOP text, or a stop that the team, the API or an import recorded. The answer is 409 `sms_not_permitted`\nwith `reason: opted_out`, and nothing changes. After an opt-out, a STOP text or an imported stop the customer must\ntext START. A stop that the team or the API recorded can be lifted with contacts_lift_suppression first.\nMarketing email cannot be turned on for an address whose customer turned it off on the email preferences page: the\nanswer is 409 `email_not_permitted` with `reason: opted_out`, nothing changes, and only the customer can turn it on\nagain, on that page.\nOnce an Admin saves View or Edit on Contacts in Role access, those levels decide which contacts the call can change.",
         "operationId": "contacts_set_communication",
         "parameters": [
           {
@@ -4373,7 +4373,7 @@
             }
           },
           "409": {
-            "description": "`sms_not_permitted` with `reason: opted_out`: the customer opted out of marketing texts, or a stop of any source stands on the phone. Nothing changed."
+            "description": "`sms_not_permitted` with `reason: opted_out`: the customer opted out of marketing texts, or a stop of any source stands on the phone. `email_not_permitted` with `reason: opted_out`: the customer turned off marketing email on the email preferences page, and only they can turn it on again there. Nothing changed."
           },
           "429": {
             "description": "More than 600 requests in 60 seconds from this client address",
@@ -8067,7 +8067,7 @@
     },
     "/api/v1/sequences": {
       "get": {
-        "description": "Every sequence the API key’s organization owns, newest first. A manager or member sees organization-wide sequences and those of their locations. While Role access closes `automations` or `campaigns` for the role, the list leaves out the automations or the broadcasts. Archived Broadcasts are left out unless `archived=true`, which lists only them. Each row carries its health, and `health=attention` keeps only the yellow and red ones. `last_sent_at` dates the last email or text, to the minute. A broadcast carries `replies`, summed over its sends, and while its newest send is still going out or is stopped, `sent_so_far`: the messages that send has sent. `latest_run` names the newest send’s `status`, `recipients_total` and `sent_so_far`. `kind` keeps one kind. A Workflow row carries `runs_30d`, `stopped_30d`, `last_run_at` and `first_activated_at`.",
+        "description": "Every sequence the API key’s organization owns, newest first. A manager or member sees organization-wide sequences and those of their locations. While Role access closes `automations` or `campaigns` for the role, the list leaves out the automations or the broadcasts. Archived Broadcasts are left out unless `archived=true`, which lists only them. Each row carries its health, and `health=attention` keeps only the yellow and red ones. `last_sent_at` dates the last email or text, to the minute. `drafted_by_iris` is true when Ask Iris wrote the first draft of a Sequence. It is always false for a Workflow or a Broadcast. A broadcast carries `replies`, summed over its sends, and while its newest send is still going out or is stopped, `sent_so_far`: the messages that send has sent. `latest_run` names the newest send’s `status`, `recipients_total` and `sent_so_far`. `kind` keeps one kind. A Workflow row carries `runs_30d`, `stopped_30d`, `last_run_at` and `first_activated_at`.",
         "operationId": "sequences_list",
         "parameters": [
           {
@@ -8181,7 +8181,7 @@
         "x-member-access": "action"
       },
       "post": {
-        "description": "Creates an inactive draft from a name, a trigger and ordered steps. Nothing sends until\n`sequences_activate`. Sending `is_active: true` is a 400. Take triggers, variables and\nconditions from the discovery operations. A `deal_stages` rule in an edge or a schedule filter also\nneeds the scope `work_records:read`, and so does an audience or saved view that reaches such a rule, in\n`recipients` or in an `audience_joined` start.",
+        "description": "Creates an inactive draft from a name, a trigger and ordered steps. Nothing sends until\n`sequences_activate`. Sending `is_active: true` is a 400. Take triggers, variables and\nconditions from the discovery operations. A `deal_stages` rule in an edge or a schedule filter also\nneeds the scope `work_records:read`, and so does an audience or saved view that reaches such a rule, in\n`recipients` or in an `audience_joined` start. The read-only `drafted_by_iris` tells you whether Ask Iris\nwrote the first draft of a Sequence. It is always false for a Workflow or a Broadcast.",
         "operationId": "sequences_create",
         "parameters": [],
         "requestBody": {
@@ -85465,6 +85465,10 @@
             "description": "The folder the sequence is filed under; null is no folder",
             "x-iris-untrusted-text": false
           },
+          "drafted_by_iris": {
+            "type": "boolean",
+            "description": "True when Ask Iris wrote the first draft of a Sequence. False for a Sequence that a person or an API key made, and for one made before this field. Always false for a Workflow or a Broadcast."
+          },
           "archived_at": {
             "type": "string",
             "nullable": true,
@@ -85559,6 +85563,7 @@
           "status",
           "location_id",
           "folder",
+          "drafted_by_iris",
           "archived_at",
           "last_sent_at",
           "runs_30d",
@@ -96129,6 +96134,10 @@
             "description": "The folder the sequence is filed under; null is no folder",
             "x-iris-untrusted-text": false
           },
+          "drafted_by_iris": {
+            "type": "boolean",
+            "description": "True when Ask Iris wrote the first draft of a Sequence. False for a Sequence that a person or an API key made, and for one made before this field. Always false for a Workflow or a Broadcast."
+          },
           "archived_at": {
             "type": "string",
             "nullable": true,
@@ -96363,6 +96372,7 @@
         "required": [
           "purpose",
           "folder",
+          "drafted_by_iris",
           "archived_at",
           "id",
           "name",
@@ -97796,6 +97806,10 @@
             "description": "The folder the sequence is filed under; null is no folder",
             "x-iris-untrusted-text": false
           },
+          "drafted_by_iris": {
+            "type": "boolean",
+            "description": "True when Ask Iris wrote the first draft of a Sequence. False for a Sequence that a person or an API key made, and for one made before this field. Always false for a Workflow or a Broadcast."
+          },
           "archived_at": {
             "type": "string",
             "nullable": true,
@@ -98030,6 +98044,7 @@
         "required": [
           "purpose",
           "folder",
+          "drafted_by_iris",
           "archived_at",
           "id",
           "name",
@@ -98085,6 +98100,10 @@
             "nullable": true,
             "description": "The folder the sequence is filed under; null is no folder",
             "x-iris-untrusted-text": false
+          },
+          "drafted_by_iris": {
+            "type": "boolean",
+            "description": "True when Ask Iris wrote the first draft of a Sequence. False for a Sequence that a person or an API key made, and for one made before this field. Always false for a Workflow or a Broadcast."
           },
           "archived_at": {
             "type": "string",
@@ -98324,6 +98343,7 @@
         "required": [
           "purpose",
           "folder",
+          "drafted_by_iris",
           "archived_at",
           "id",
           "name",
