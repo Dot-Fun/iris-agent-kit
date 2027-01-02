@@ -765,8 +765,8 @@ A key carries scopes, one read and one write per noun:
 |---|---|
 | `contacts:read` | search and read contacts, export them as CSV (`contacts_export`), export the data of one contact as a zip file (`contacts_data_export`, with the read scope of every area in it), list suppressed addresses, blocked senders and Never log addresses, and read a contact's company and owner at a location. List their phone numbers, email addresses, postal addresses and merge suggestions |
 | `contacts:write` | create and update contacts, notes, tags, suppression and SMS consent, read the stops, opt-ins and opt-outs of a contact's phones and emails, enroll contacts in sequences or cancel them through events, set a contact's locations, company and owner, suppress or lift an address, and change the blocked senders and Never log lists |
-| `sequences:read` | read sequences, a Workflow's runs, their saved versions, enrollments, send logs and totals, a broadcast's schedule, runs and replies, and the UTM tag defaults |
-| `sequences:write` | create, change, activate, pause, resume, duplicate, revert, lock and unlock sequences, enroll and cancel, run a Workflow now and make its webhook secret, and set, start and pause a broadcast's schedule, skip its next send or undo the skip, and stop, resume or cancel one run, archive and restore a broadcast, and create and change send windows and the UTM tag defaults |
+| `sequences:read` | read sequences, a Workflow's runs, their saved versions, enrollments, send logs and totals, a broadcast's schedule, runs and replies, shared and own send hours, and the UTM tag defaults |
+| `sequences:write` | create, change, activate, pause, resume, duplicate, revert, lock and unlock sequences, enroll and cancel, run a Workflow now and make its webhook secret, and set, start and pause a broadcast's schedule, skip its next send or undo the skip, and stop, resume or cancel one run, archive and restore a broadcast, and create and change shared send windows, own send hours and the UTM tag defaults |
 | `appointments:read` | read appointments, calendars, locations, booking options, open slots and territories, and list the appointments that need attention |
 | `appointments:write` | book, change, reschedule and cancel appointments, change their place, all-day flag, status and time zone, and keep a conflicted appointment |
 | `conversations:read` | read conversations and their messages, and count open conversations waiting for a reply (`conversations_count_needs_reply`); the `account_owner` filter also needs `groups:read` |
@@ -1680,10 +1680,15 @@ change `definition_revision`.
 ### 14a. Test a step and pick a send window
 
 1. To pick when a sequence may send, call `sequences_list_send_schedules`. It pages with `page` and `limit`, and the windows are in `items`. Pass the `id` you
-   choose as `send_schedule_id` on `sequences_create` or `sequences_update`. A sequence with none
-   uses the window where `is_default` is true. To add a window, ask the user, then call
+   choose as `send_schedule_id` on `sequences_create` or `sequences_update`. This removes own hours.
+   Send `send_schedule_id: null` to use the window where `is_default` is true. To add a shared window, ask the user, then call
    `sequences_create_send_schedule`. To change one, call `sequences_update_send_schedule` with the
    whole window: the change reaches every sequence that uses it. A window cannot be deleted.
+   For one automation only, read `sequences_get` and start from its `own_send_hours` or the shared window it follows.
+   Send all seven fields under `own_send_hours`, for example
+   `{"own_send_hours":{"weekdays":[1,2,3,4],"start_minute":600,"end_minute":960,"timezone_mode":"contact","skip_holidays":true,"holiday_calendar":"US","randomize_minutes":10}}`.
+   Omit `send_schedule_id` and `send_window`. Use `sequences_preview_update` before `sequences_update`.
+   These hours never appear in the shared list. If any step texts, the hours must overlap 08:00 to 21:00.
 2. To test a step, save it first: the test sends what is saved. Call `sequences_test_step` with
    the `sequenceId` and the `step_key` of the step.
 3. Send `to_email` (email step) or `to_phone` (SMS step) only to an address or number the user
@@ -2608,7 +2613,7 @@ Every save of a sequence keeps a version: the steps, edges and settings as they 
    `sequences_get`, with the purpose that a revert to it would put back.
 3. Show the user the version and ask before you revert.
 4. Call `sequences_revert_version` with the `revision` and `confirm: true`. It replaces the steps,
-   edges, name, description, triggers, exit conditions, send schedule and `utm_tags`. It also puts back the
+   edges, name, description, triggers, exit conditions, send schedule, `own_send_hours` and `utm_tags`. It also puts back the
    purpose when the version recorded one. A version kept before versions held the purpose, or kept
    while no purpose was set, keeps the current purpose. The location stays.
 5. On 409 `sequence_has_live_enrollments`, people are in the sequence: `active_enrollments` says

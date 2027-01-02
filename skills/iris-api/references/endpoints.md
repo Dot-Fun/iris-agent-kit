@@ -6219,7 +6219,7 @@ What sequence authoring this server allows
 
 `POST /api/v1/sequences`. Scope: `sequences:write`. Member: `action`. Action (`x-iris-action`): `sequences.manage`. Changes: `sequences`. Idempotent: send `idempotency_key`.
 
-Create a draft sequence
+Create a draft sequence with shared or own send hours
 
 - `idempotency_key` (body, string): Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`.
 - `purpose` (body, string, one of `service`, `billing`, `marketing`): Omitted or null derives on create. On update, omitted preserves the purpose and null clears it.
@@ -6237,7 +6237,15 @@ Create a draft sequence
   - `kind` (body, string, required, one of `audience`, `saved_view`)
   - `audience_id` (body, string uuid): Required when `kind` is `audience`.
   - `view_id` (body, string uuid): Required when `kind` is `saved_view`: a saved view of the contacts table. Each send reads the view’s filters when it starts.
-- `send_schedule_id` (body, string uuid): A saved send schedule. Null uses the organization default.
+- `send_schedule_id` (body, string uuid): Writing this field replaces own hours with a shared schedule. Null follows the business default.
+- `own_send_hours` (body, StoredSendHoursDto): Hours for this automation alone. Omit `send_schedule_id` and `send_window` or set them to null. Text steps need hours that overlap 08:00 to 21:00. Null removes own hours.
+  - `weekdays` (body, array of number, required): Days a send may go out: 0 is Sunday, 6 is Saturday
+  - `start_minute` (body, number, required): First minute of the day a send may go out
+  - `end_minute` (body, number, required): Last minute of the day, exclusive. Must be after the start.
+  - `timezone_mode` (body, string, required, one of `contact`, `organization`): Whose clock the window is read in
+  - `skip_holidays` (body, boolean, required)
+  - `holiday_calendar` (body, string, required, one of `US`)
+  - `randomize_minutes` (body, number, required): Minutes of random delay added to each send
 - `location_id` (body, string uuid): The location the sequence runs for: it enrolls only contacts at that location. Null or omitted is organization-wide, which only an owner or admin may set. A manager must name one of their locations. On an update, a move is refused while any enrollment, live or finished, holds a contact who is not at the new location.
 - `is_active` (body, boolean, one of `false`): Only `false`, and `true` is a 400. A new sequence is always an inactive draft. On an update, `false` turns the sequence off and cancels every enrollment. Turn a sequence on with `sequences_activate`, and hold contacts in place with `sequences_pause`.
 - `steps` (body, array of SequenceStepInputDto, required): The ordered steps. On an update, replaces them all.
@@ -6304,7 +6312,7 @@ Create a draft sequence
   - `priority` (body, number): Lower runs first. The first edge that matches wins.
   - `max_iterations` (body, number): Most passes through a loop. Required on an edge that goes back.
   - `variant_weight` (body, number): A/B split weight. Every edge from the step must carry one, and they sum to 100.
-- `send_window` (body, SendWindowInputDto): Hours of the day email and SMS may send. Null removes the window.
+- `send_window` (body, SendWindowInputDto): Legacy daily window. Writing this field without own hours clears them. Null removes the window.
   - `start_minute` (body, number, required): Opens at this minute of the day, organization time. 540 is 09:00.
   - `end_minute` (body, number, required): Closes at this minute (exclusive). 1080 is 18:00.
 - `utm_tags` (body, SequenceUtmTagsDto): UTM tags for the links in this sequence's emails and texts. Null follows the organization defaults from `sequences_get_utm_defaults`. `{ enabled: false }` removes them.
@@ -6319,15 +6327,15 @@ Create a draft sequence
 
 Create a send window
 
-- `name` (body, string, required)
 - `weekdays` (body, array of number, required): Days a send may go out: 0 is Sunday, 6 is Saturday
 - `start_minute` (body, number, required): First minute of the day a send may go out
-- `end_minute` (body, number, required): Last minute of the day, exclusive. After `start_minute`.
+- `end_minute` (body, number, required): Last minute of the day, exclusive. Must be after the start.
 - `timezone_mode` (body, string, required, one of `contact`, `organization`): Whose clock the window is read in
 - `skip_holidays` (body, boolean, required)
 - `holiday_calendar` (body, string, required, one of `US`)
 - `randomize_minutes` (body, number, required): Minutes of random delay added to each send
-- `is_default` (body, boolean, required): True makes it the window a sequence with no `send_schedule_id` uses
+- `name` (body, string, required)
+- `is_default` (body, boolean, required): True makes it the window a sequence with no `own_send_hours` or `send_schedule_id` uses
 
 ### sequences_delete
 
@@ -6376,7 +6384,7 @@ Enroll every current member of an audience in a sequence
 
 `GET /api/v1/sequences/{sequenceId}`. Scope: `sequences:read`. Member: `action`. Action (`x-iris-action`): `sequences.view`.
 
-Get one sequence with its steps
+Get one sequence with its steps and send hours
 
 - `sequenceId` (path, string uuid, required)
 
@@ -6415,7 +6423,7 @@ Get the UTM tag defaults
 
 `GET /api/v1/sequences/{sequenceId}/versions/{revision}`. Scope: `sequences:read`. Member: `open`.
 
-Get one saved version of a sequence
+Get one saved version of a sequence, including its send hours
 
 - `sequenceId` (path, string uuid, required)
 - `revision` (path, integer, required): A `revision` from `sequences_list_versions`
@@ -6471,7 +6479,7 @@ List the runs of a Workflow and what each step did
 
 `GET /api/v1/sequences/send-schedules`. Scope: `sequences:read`. Member: `action`. Action (`x-iris-action`): `sequences.view`.
 
-List the send windows a sequence can use
+List shared send windows, not the hours of individual sequences
 
 - `page` (query, integer): 1-based page number, at most 1000
 - `limit` (query, integer): Page size (capped at 100)
@@ -6534,7 +6542,7 @@ Report which contacts are already in this or another sequence before you enroll 
 
 `POST /api/v1/sequences/{sequenceId}/changes/preview`. Scope: `sequences:read`. Member: `deny`. Manager power: `sequences`. Changes: none.
 
-Preview what an update would do to enrolled contacts
+Check send hours and preview what an update would do to enrolled contacts
 
 - `sequenceId` (path, string uuid, required)
 - `purpose` (body, string, one of `service`, `billing`, `marketing`): Omitted or null derives on create. On update, omitted preserves the purpose and null clears it.
@@ -6552,7 +6560,15 @@ Preview what an update would do to enrolled contacts
   - `kind` (body, string, required, one of `audience`, `saved_view`)
   - `audience_id` (body, string uuid): Required when `kind` is `audience`.
   - `view_id` (body, string uuid): Required when `kind` is `saved_view`: a saved view of the contacts table. Each send reads the view’s filters when it starts.
-- `send_schedule_id` (body, string uuid): A saved send schedule. Null uses the organization default.
+- `send_schedule_id` (body, string uuid): Writing this field replaces own hours with a shared schedule. Null follows the business default.
+- `own_send_hours` (body, StoredSendHoursDto): Hours for this automation alone. Omit `send_schedule_id` and `send_window` or set them to null. Text steps need hours that overlap 08:00 to 21:00. Null removes own hours.
+  - `weekdays` (body, array of number, required): Days a send may go out: 0 is Sunday, 6 is Saturday
+  - `start_minute` (body, number, required): First minute of the day a send may go out
+  - `end_minute` (body, number, required): Last minute of the day, exclusive. Must be after the start.
+  - `timezone_mode` (body, string, required, one of `contact`, `organization`): Whose clock the window is read in
+  - `skip_holidays` (body, boolean, required)
+  - `holiday_calendar` (body, string, required, one of `US`)
+  - `randomize_minutes` (body, number, required): Minutes of random delay added to each send
 - `location_id` (body, string uuid): The location the sequence runs for: it enrolls only contacts at that location. Null or omitted is organization-wide, which only an owner or admin may set. A manager must name one of their locations. On an update, a move is refused while any enrollment, live or finished, holds a contact who is not at the new location.
 - `is_active` (body, boolean, one of `false`): Only `false`, and `true` is a 400. A new sequence is always an inactive draft. On an update, `false` turns the sequence off and cancels every enrollment. Turn a sequence on with `sequences_activate`, and hold contacts in place with `sequences_pause`.
 - `steps` (body, array of SequenceStepInputDto): The ordered steps. On an update, replaces them all.
@@ -6619,7 +6635,7 @@ Preview what an update would do to enrolled contacts
   - `priority` (body, number): Lower runs first. The first edge that matches wins.
   - `max_iterations` (body, number): Most passes through a loop. Required on an edge that goes back.
   - `variant_weight` (body, number): A/B split weight. Every edge from the step must carry one, and they sum to 100.
-- `send_window` (body, SendWindowInputDto): Hours of the day email and SMS may send. Null removes the window.
+- `send_window` (body, SendWindowInputDto): Legacy daily window. Writing this field without own hours clears them. Null removes the window.
   - `start_minute` (body, number, required): Opens at this minute of the day, organization time. 540 is 09:00.
   - `end_minute` (body, number, required): Closes at this minute (exclusive). 1080 is 18:00.
 - `utm_tags` (body, SequenceUtmTagsDto): UTM tags for the links in this sequence's emails and texts. Null follows the organization defaults from `sequences_get_utm_defaults`. `{ enabled: false }` removes them.
@@ -6764,7 +6780,7 @@ Undo the skip of the next send of a broadcast
 
 `PATCH /api/v1/sequences/{sequenceId}`. Scope: `sequences:write`. Member: `action`. Action (`x-iris-action`): `sequences.manage`. Confirm: required. Changes: `sequences`.
 
-Change a sequence
+Change a sequence, including its send hours
 
 - `sequenceId` (path, string uuid, required)
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
@@ -6783,7 +6799,15 @@ Change a sequence
   - `kind` (body, string, required, one of `audience`, `saved_view`)
   - `audience_id` (body, string uuid): Required when `kind` is `audience`.
   - `view_id` (body, string uuid): Required when `kind` is `saved_view`: a saved view of the contacts table. Each send reads the view’s filters when it starts.
-- `send_schedule_id` (body, string uuid): A saved send schedule. Null uses the organization default.
+- `send_schedule_id` (body, string uuid): Writing this field replaces own hours with a shared schedule. Null follows the business default.
+- `own_send_hours` (body, StoredSendHoursDto): Hours for this automation alone. Omit `send_schedule_id` and `send_window` or set them to null. Text steps need hours that overlap 08:00 to 21:00. Null removes own hours.
+  - `weekdays` (body, array of number, required): Days a send may go out: 0 is Sunday, 6 is Saturday
+  - `start_minute` (body, number, required): First minute of the day a send may go out
+  - `end_minute` (body, number, required): Last minute of the day, exclusive. Must be after the start.
+  - `timezone_mode` (body, string, required, one of `contact`, `organization`): Whose clock the window is read in
+  - `skip_holidays` (body, boolean, required)
+  - `holiday_calendar` (body, string, required, one of `US`)
+  - `randomize_minutes` (body, number, required): Minutes of random delay added to each send
 - `location_id` (body, string uuid): The location the sequence runs for: it enrolls only contacts at that location. Null or omitted is organization-wide, which only an owner or admin may set. A manager must name one of their locations. On an update, a move is refused while any enrollment, live or finished, holds a contact who is not at the new location.
 - `is_active` (body, boolean, one of `false`): Only `false`, and `true` is a 400. A new sequence is always an inactive draft. On an update, `false` turns the sequence off and cancels every enrollment. Turn a sequence on with `sequences_activate`, and hold contacts in place with `sequences_pause`.
 - `steps` (body, array of SequenceStepInputDto): The ordered steps. On an update, replaces them all.
@@ -6850,7 +6874,7 @@ Change a sequence
   - `priority` (body, number): Lower runs first. The first edge that matches wins.
   - `max_iterations` (body, number): Most passes through a loop. Required on an edge that goes back.
   - `variant_weight` (body, number): A/B split weight. Every edge from the step must carry one, and they sum to 100.
-- `send_window` (body, SendWindowInputDto): Hours of the day email and SMS may send. Null removes the window.
+- `send_window` (body, SendWindowInputDto): Legacy daily window. Writing this field without own hours clears them. Null removes the window.
   - `start_minute` (body, number, required): Opens at this minute of the day, organization time. 540 is 09:00.
   - `end_minute` (body, number, required): Closes at this minute (exclusive). 1080 is 18:00.
 - `utm_tags` (body, SequenceUtmTagsDto): UTM tags for the links in this sequence's emails and texts. Null follows the organization defaults from `sequences_get_utm_defaults`. `{ enabled: false }` removes them.
@@ -6870,15 +6894,15 @@ Change a sequence
 Change a send window
 
 - `sendScheduleId` (path, string uuid, required)
-- `name` (body, string, required)
 - `weekdays` (body, array of number, required): Days a send may go out: 0 is Sunday, 6 is Saturday
 - `start_minute` (body, number, required): First minute of the day a send may go out
-- `end_minute` (body, number, required): Last minute of the day, exclusive. After `start_minute`.
+- `end_minute` (body, number, required): Last minute of the day, exclusive. Must be after the start.
 - `timezone_mode` (body, string, required, one of `contact`, `organization`): Whose clock the window is read in
 - `skip_holidays` (body, boolean, required)
 - `holiday_calendar` (body, string, required, one of `US`)
 - `randomize_minutes` (body, number, required): Minutes of random delay added to each send
-- `is_default` (body, boolean, required): True makes it the window a sequence with no `send_schedule_id` uses
+- `name` (body, string, required)
+- `is_default` (body, boolean, required): True makes it the window a sequence with no `own_send_hours` or `send_schedule_id` uses
 
 ### sequences_update_utm_defaults
 

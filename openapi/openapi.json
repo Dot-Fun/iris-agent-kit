@@ -8181,7 +8181,7 @@
         "x-member-access": "action"
       },
       "post": {
-        "description": "Creates an inactive draft from a name, a trigger and ordered steps. Nothing sends until\n`sequences_activate`. Sending `is_active: true` is a 400. Take triggers, variables and\nconditions from the discovery operations. Omit `exit_conditions` for the default stops on reply and booking.\nThe field lists the exceptions.\nA `deal_stages` rule in an edge or a schedule filter also\nneeds the scope `work_records:read`, and so does an audience or saved view that reaches such a rule, in\n`recipients` or in an `audience_joined` start. The read-only `drafted_by_iris` tells you whether Ask Iris\nwrote the first draft of a Sequence. It is always false for a Workflow or a Broadcast.",
+        "description": "Creates an inactive draft from a name, a trigger and ordered steps. Nothing sends until\n`sequences_activate`. Sending `is_active: true` is a 400. Take triggers, variables and\nconditions from the discovery operations. Omit `exit_conditions` for the default stops on reply and booking.\nThe field lists the exceptions.\nA `deal_stages` rule in an edge or a schedule filter also\nneeds the scope `work_records:read`, and so does an audience or saved view that reaches such a rule, in\n`recipients` or in an `audience_joined` start. The read-only `drafted_by_iris` tells you whether Ask Iris\nwrote the first draft of a Sequence. It is always false for a Workflow or a Broadcast.\nFor an automation, `own_send_hours` sets hours for this sequence only.",
         "operationId": "sequences_create",
         "parameters": [],
         "requestBody": {
@@ -8284,7 +8284,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Create a draft sequence",
+        "summary": "Create a draft sequence with shared or own send hours",
         "tags": [
           "Sequences",
           "Public API"
@@ -26242,7 +26242,7 @@
     },
     "/api/v1/sequences/send-schedules": {
       "get": {
-        "description": "A send window sets the days and hours a sequence may send. Use an `id` as `send_schedule_id` on\n`sequences_create` or `sequences_update`. The window with `is_default` true applies to a sequence\nthat names none. This is not the broadcast schedule of `sequences_set_schedule`, which sets when a\nbroadcast starts. Paged by `page` (at most 1000) and `limit` (at most 100).",
+        "description": "A send window sets the days and hours a sequence may send. Use an `id` as `send_schedule_id` on\n`sequences_create` or `sequences_update`. The window with `is_default` true applies to a sequence\nwith neither a named window nor `own_send_hours`. This is not the schedule of `sequences_set_schedule`, which sets when a\nbroadcast starts. Paged by `page` (at most 1000) and `limit` (at most 100).",
         "operationId": "sequences_list_send_schedules",
         "parameters": [
           {
@@ -26330,7 +26330,7 @@
             "apiKey": []
           }
         ],
-        "summary": "List the send windows a sequence can use",
+        "summary": "List shared send windows, not the hours of individual sequences",
         "tags": [
           "Sequences",
           "Public API"
@@ -26343,7 +26343,7 @@
         "x-member-access": "action"
       },
       "post": {
-        "description": "A new window of days and hours a sequence may send in. Name it on a sequence with `send_schedule_id`.\n`is_default` true makes it the window every sequence with none uses. A credential limited to some\nlocations cannot set the default. Send windows cannot be deleted.",
+        "description": "A new window of days and hours a sequence may send in. Name it on a sequence with `send_schedule_id`.\n`is_default` true applies it to sequences without a named window or `own_send_hours`. A credential limited to some\nlocations cannot set the default. Send windows cannot be deleted.",
         "operationId": "sequences_create_send_schedule",
         "parameters": [],
         "requestBody": {
@@ -27137,7 +27137,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Get one sequence with its steps",
+        "summary": "Get one sequence with its steps and send hours",
         "tags": [
           "Sequences",
           "Public API"
@@ -27151,7 +27151,7 @@
         "x-member-access": "action"
       },
       "patch": {
-        "description": "Changes only the fields sent. A `deal_stages` rule in the `edges` or schedule filter you send, or in the audience or\nsaved view you name, also needs the scope `work_records:read`. `steps`, `edges` and `exit_conditions` each replace the whole\nlist: read the sequence with `sequences_get`, edit it, and send the full list back. Omit `exit_conditions`\nto keep the stops or send `[]` to clear them. Keep each\n`step_key` and `edge_key`. `is_active: false` turns the sequence off and cancels every enrollment. To hold\ncontacts in place, use `sequences_pause` instead. A step with `is_paused: true` holds the contacts who reach\nit until you send false. `is_locked` and `show_step_stats` go on their own: a locked sequence answers 409\n`sequence_locked` to any other change until you send `is_locked: false`. Send the `definition_revision` you read as\n`expected_revision` to save only when nothing changed since: a 409 `stale_revision` means read it again.\nOn a sequence that is on and not paused, an email step that links a deleted template answers 400\n`sequence_activation_blocked` with blocker `email_template_deleted`. A new audience, saved view or channel on a broadcast\nwhose schedule is `scheduled`, `sending` or `completed` answers 409 `opt_in_confirmation_required` with `opt_in` by the rules of\n`sequences_start_schedule`, until the call sends `confirm_opt_in: true`. Set it only after the user confirms that\neveryone on the list agreed to hear from them. While a Workflow with a `deal_close` step is on, also while it is\npaused, a change of its steps, edges, triggers, exit conditions, recipients or location answers 403\n`deal_close_needs_owner_or_admin`, and so does a change that adds the step or turns it on.",
+        "description": "Set `own_send_hours` on an automation to replace its schedule without changing shared hours.\nWriting `send_schedule_id` or `send_window`, even null, without own hours removes them.\nOther fields stay as they are. A `deal_stages` rule in the `edges` or schedule filter you send, or in the audience or\nsaved view you name, also needs the scope `work_records:read`. `steps`, `edges` and `exit_conditions` each replace the whole\nlist: read the sequence with `sequences_get`, edit it, and send the full list back. Omit `exit_conditions`\nto keep the stops or send `[]` to clear them. Keep each\n`step_key` and `edge_key`. `is_active: false` turns the sequence off and cancels every enrollment. To hold\ncontacts in place, use `sequences_pause` instead. A step with `is_paused: true` holds the contacts who reach\nit until you send false. `is_locked` and `show_step_stats` go on their own: a locked sequence answers 409\n`sequence_locked` to any other change until you send `is_locked: false`. Send the `definition_revision` you read as\n`expected_revision` to save only when nothing changed since: a 409 `stale_revision` means read it again.\nOn a sequence that is on and not paused, an email step that links a deleted template answers 400\n`sequence_activation_blocked` with blocker `email_template_deleted`. A new audience, saved view or channel on a broadcast\nwhose schedule is `scheduled`, `sending` or `completed` answers 409 `opt_in_confirmation_required` with `opt_in` by the rules of\n`sequences_start_schedule`, until the call sends `confirm_opt_in: true`. Set it only after the user confirms that\neveryone on the list agreed to hear from them. While a Workflow with a `deal_close` step is on, also while it is\npaused, a change of its steps, edges, triggers, exit conditions, recipients or location answers 403\n`deal_close_needs_owner_or_admin`, and so does a change that adds the step or turns it on.",
         "operationId": "sequences_update",
         "parameters": [
           {
@@ -27271,7 +27271,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Change a sequence",
+        "summary": "Change a sequence, including its send hours",
         "tags": [
           "Sequences",
           "Public API"
@@ -27291,7 +27291,8 @@
           "together": [
             [
               "send_window",
-              "send_schedule_id"
+              "send_schedule_id",
+              "own_send_hours"
             ],
             [
               "steps",
@@ -27953,7 +27954,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Preview what an update would do to enrolled contacts",
+        "summary": "Check send hours and preview what an update would do to enrolled contacts",
         "tags": [
           "Sequences",
           "Public API"
@@ -28090,7 +28091,7 @@
     },
     "/api/v1/sequences/{sequenceId}/versions/{revision}": {
       "get": {
-        "description": "The sequence as `sequences_get` returns it, with the steps, edges, triggers, exit conditions,\nsend schedule and `utm_tags` of that version, and its purpose when the version recorded one, as\n`sequences_revert_version` puts it back. `definition_revision` is the version’s revision, and each step’s\n`id` is its `step_key`: a version keeps no step rows. The status and `send_window` are the\nsequence’s now: a version keeps the send schedule id, not legacy send-window hours.",
+        "description": "The sequence as `sequences_get` returns it, with the steps, edges, triggers, exit conditions,\nsend schedule, `own_send_hours` and `utm_tags` of that version, and its purpose when the version recorded one, as\n`sequences_revert_version` puts it back. `definition_revision` is the version’s revision, and each step’s\n`id` is its `step_key`: a version keeps no step rows. The status and `send_window` are the\nsequence’s now: a version keeps the send schedule id, not legacy send-window hours.",
         "operationId": "sequences_get_version",
         "parameters": [
           {
@@ -28179,7 +28180,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Get one saved version of a sequence",
+        "summary": "Get one saved version of a sequence, including its send hours",
         "tags": [
           "Sequences",
           "Public API"
@@ -28194,7 +28195,7 @@
     },
     "/api/v1/sequences/{sequenceId}/versions/{revision}/revert": {
       "post": {
-        "description": "Replaces the steps, edges, name, description, triggers, exit conditions, send schedule and `utm_tags`, and the\npurpose when the version recorded one, with those of the version. The location stays. Only while nobody is in the sequence: with an active or\npaused enrollment it answers 409 `sequence_has_live_enrollments` with `active_enrollments`, and\nnothing changes. Cancel or finish those enrollments first. The revert keeps the current definition\nas a version, then saves the old one as a new version. `previous_revision` undoes it.\nA version kept before versions held the purpose, or kept while no purpose was set, keeps the current\npurpose, and the undo of such a revert keeps the purpose the revert put back.\nA sequence with a `deal_create`, `deal_move` or `deal_close` step also needs the scope `work_records:write`, and a\nversion that reaches a `deal_stages` rule needs `work_records:read`.\nOn a Workflow that is on, a `deal_close` step in the current or the old version answers 403 `deal_close_needs_owner_or_admin`.\nA system-managed sequence (an appointment automation that follows booking or SMS settings and platform copy) answers 409 `system_managed_revert_unsupported` and changes nothing.",
+        "description": "Replaces the steps, edges, name, description, triggers, exit conditions, send schedule, `own_send_hours` and `utm_tags`, and the\npurpose when the version recorded one, with those of the version. The location stays. Only while nobody is in the sequence: with an active or\npaused enrollment it answers 409 `sequence_has_live_enrollments` with `active_enrollments`, and\nnothing changes. Cancel or finish those enrollments first. The revert keeps the current definition\nas a version, then saves the old one as a new version. `previous_revision` undoes it.\nA version kept before versions held the purpose, or kept while no purpose was set, keeps the current\npurpose, and the undo of such a revert keeps the purpose the revert put back.\nA sequence with a `deal_create`, `deal_move` or `deal_close` step also needs the scope `work_records:write`, and a\nversion that reaches a `deal_stages` rule needs `work_records:read`.\nOn a Workflow that is on, a `deal_close` step in the current or the old version answers 403 `deal_close_needs_owner_or_admin`.\nA system-managed sequence (an appointment automation that follows booking or SMS settings and platform copy) answers 409 `system_managed_revert_unsupported` and changes nothing.",
         "operationId": "sequences_revert_version",
         "parameters": [
           {
@@ -95326,7 +95327,7 @@
           },
           "is_default": {
             "type": "boolean",
-            "description": "The window a sequence with no `send_schedule_id` uses"
+            "description": "The window a sequence with no `own_send_hours` or `send_schedule_id` uses"
           }
         },
         "required": [
@@ -95479,11 +95480,6 @@
       "SendScheduleSaveDto": {
         "type": "object",
         "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 100
-          },
           "weekdays": {
             "minItems": 1,
             "description": "Days a send may go out: 0 is Sunday, 6 is Saturday",
@@ -95502,7 +95498,7 @@
             "type": "number",
             "minimum": 1,
             "maximum": 1440,
-            "description": "Last minute of the day, exclusive. After `start_minute`."
+            "description": "Last minute of the day, exclusive. Must be after the start."
           },
           "timezone_mode": {
             "type": "string",
@@ -95527,13 +95523,17 @@
             "maximum": 120,
             "description": "Minutes of random delay added to each send"
           },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
           "is_default": {
             "type": "boolean",
-            "description": "True makes it the window a sequence with no `send_schedule_id` uses"
+            "description": "True makes it the window a sequence with no `own_send_hours` or `send_schedule_id` uses"
           }
         },
         "required": [
-          "name",
           "weekdays",
           "start_minute",
           "end_minute",
@@ -95541,6 +95541,7 @@
           "skip_holidays",
           "holiday_calendar",
           "randomize_minutes",
+          "name",
           "is_default"
         ]
       },
@@ -96020,6 +96021,63 @@
         },
         "required": [
           "kind"
+        ]
+      },
+      "StoredSendHoursDto": {
+        "type": "object",
+        "properties": {
+          "weekdays": {
+            "minItems": 1,
+            "description": "Days a send may go out: 0 is Sunday, 6 is Saturday",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "start_minute": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1439,
+            "description": "First minute of the day a send may go out"
+          },
+          "end_minute": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 1440,
+            "description": "Last minute of the day, exclusive. Must be after the start."
+          },
+          "timezone_mode": {
+            "type": "string",
+            "enum": [
+              "contact",
+              "organization"
+            ],
+            "description": "Whose clock the window is read in"
+          },
+          "skip_holidays": {
+            "type": "boolean"
+          },
+          "holiday_calendar": {
+            "type": "string",
+            "enum": [
+              "US"
+            ]
+          },
+          "randomize_minutes": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 120,
+            "description": "Minutes of random delay added to each send"
+          }
+        },
+        "required": [
+          "weekdays",
+          "start_minute",
+          "end_minute",
+          "timezone_mode",
+          "skip_holidays",
+          "holiday_calendar",
+          "randomize_minutes"
         ]
       },
       "SendWindowDto": {
@@ -96751,6 +96809,15 @@
           "send_schedule_id": {
             "type": "string",
             "nullable": true
+          },
+          "own_send_hours": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StoredSendHoursDto"
+              }
+            ]
           },
           "location_id": {
             "type": "string",
@@ -97495,7 +97562,17 @@
             "type": "string",
             "nullable": true,
             "format": "uuid",
-            "description": "A saved send schedule. Null uses the organization default."
+            "description": "Writing this field replaces own hours with a shared schedule. Null follows the business default."
+          },
+          "own_send_hours": {
+            "nullable": true,
+            "description": "Hours for this automation alone. Omit `send_schedule_id` and `send_window` or set them to null. Text steps need hours that overlap 08:00 to 21:00. Null removes own hours.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StoredSendHoursDto"
+              }
+            ]
           },
           "location_id": {
             "type": "string",
@@ -97533,7 +97610,7 @@
           },
           "send_window": {
             "nullable": true,
-            "description": "Hours of the day email and SMS may send. Null removes the window.",
+            "description": "Legacy daily window. Writing this field without own hours clears them. Null removes the window.",
             "type": "object",
             "allOf": [
               {
@@ -97628,7 +97705,17 @@
             "type": "string",
             "nullable": true,
             "format": "uuid",
-            "description": "A saved send schedule. Null uses the organization default."
+            "description": "Writing this field replaces own hours with a shared schedule. Null follows the business default."
+          },
+          "own_send_hours": {
+            "nullable": true,
+            "description": "Hours for this automation alone. Omit `send_schedule_id` and `send_window` or set them to null. Text steps need hours that overlap 08:00 to 21:00. Null removes own hours.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StoredSendHoursDto"
+              }
+            ]
           },
           "location_id": {
             "type": "string",
@@ -97666,7 +97753,7 @@
           },
           "send_window": {
             "nullable": true,
-            "description": "Hours of the day email and SMS may send. Null removes the window.",
+            "description": "Legacy daily window. Writing this field without own hours clears them. Null removes the window.",
             "type": "object",
             "allOf": [
               {
@@ -98468,6 +98555,15 @@
             "type": "string",
             "nullable": true
           },
+          "own_send_hours": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StoredSendHoursDto"
+              }
+            ]
+          },
           "location_id": {
             "type": "string",
             "nullable": true,
@@ -98762,6 +98858,15 @@
           "send_schedule_id": {
             "type": "string",
             "nullable": true
+          },
+          "own_send_hours": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StoredSendHoursDto"
+              }
+            ]
           },
           "location_id": {
             "type": "string",
