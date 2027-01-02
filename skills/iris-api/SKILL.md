@@ -249,8 +249,8 @@ Only one body is delivered. A body that waits for approval or resolves no recipi
 a same-key retry while staff approval is pending, or the retry that executes the approval.
 A same-key retry of a send that already created deliveries skips the check.
 The check blocks while the business's Stripe account lets the hosted invoice page save a payment method. It sends nothing. With `reason`
-`hosted_payment_method_save_not_never`, tell the user to set "Save payment method on hosted invoice
-page" to never in the Stripe Dashboard. With `hosted_payment_method_save_unverified`, try again later.
+`hosted_payment_method_save_not_never`, tell the user to turn off "Save customer payment information"
+in the Stripe Dashboard. With `hosted_payment_method_save_unverified`, try again later.
 While `connected_account_get` shows `hosted_payment_method_save` as null, a send key without deliveries answers
 `hosted_payment_method_save_unverified`. Tell an owner or admin to choose Check status on the payments
 settings page, which sets it to never.
@@ -3679,7 +3679,7 @@ Ambiguous and unmatched appointments have a null customer ID. `appointments_list
 3. Read `onboarding_state`. Customer payments work only while it is `enabled`.
    Tell the user what Stripe still needs from `requirements_due`.
 4. With a new key, `invoices_send` refuses an invoice when `hosted_payment_method_save` is not `never`. Tell the
-   user to set "Save payment method on hosted invoice page" back to never in the Stripe Dashboard.
+   user to turn off "Save customer payment information" in the Stripe Dashboard.
 5. When `paused` is true, Iris cannot onboard or check the account. With `paused_reason`
    `account_unknown`, tell the owner to contact Iris support. `demo_seed` marks the demo account.
 
