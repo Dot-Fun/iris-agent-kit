@@ -1309,9 +1309,14 @@ these on its own, with at most `expected_revision`.
    as `expected_revision`. On 409 `stale_revision`, read the sequence again and redo the edit.
    Read it back with `sequences_get`.
 5. If the sequence has contacts in it, call `sequences_preview_update` with the same body first.
-   Show the user each `affected` step that has `waiting` contacts, where its `destination`
-   sends them, where `advanced` sends the contacts moved on by hand when it is set, and each
-   edge in `removed_edges_with_traffic`. Ask before you send the update.
+   Show each `affected` step with people on it. `waiting` still counts everyone. `advanced`
+   counts the same contacts moved on by hand as before, across all channels. `destination`
+   now covers fewer contacts: it also excludes those in `other_runs`. If `advanced` is set
+   or `other_runs` has entries, never say that all `waiting` contacts go to `destination`.
+   For `destination`, subtract `advanced.waiting` (zero if null) and the sum of
+   `other_runs[].waiting` from `waiting`. Show where each group goes, including each entry
+   in `other_runs` with its `channel`. Show each edge in `removed_edges_with_traffic`.
+   Ask before you send the update.
 6. Show the user the draft and ask before you activate it. To also add the people who are in the
    audience now, set `addCurrentMembers: true` in the `config` of its `audience_joined` trigger while
    the sequence is off. Read their number with `audiences_get`, and name it when you ask.

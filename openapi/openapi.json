@@ -27843,7 +27843,7 @@
     },
     "/api/v1/sequences/{sequenceId}/changes/preview": {
       "post": {
-        "description": "Takes the same body as `sequences_update` and saves nothing. It checks the body as the update\ndoes, so a 400 here names what to fix, and a `deal_stages` rule needs the same scope. For a `deal_create`,\n`deal_move` or `deal_close` step it checks the pipeline, the stage and the starts, not the scope or who may save the step, so the\nupdate can still answer 403. It lists the saved steps the update changes or removes,\nwith the contacts sitting on each and the `destination` they go to once the update lands, and the\nsaved edges it removes that contacts have taken. Show the user any `affected` step with `waiting`\ncontacts and where they go before you send the update. Send the\n`definition_revision` you read as `expected_revision` here and on the update: a 409 `stale_revision` means read it again.",
+        "description": "Takes the same body as `sequences_update` and saves nothing. It checks the body as the update\ndoes, so a 400 here names what to fix, and a `deal_stages` rule needs the same scope. For a `deal_create`,\n`deal_move` or `deal_close` step it checks the pipeline, the stage and the starts, not the scope or who may save the step, so the\nupdate can still answer 403. It lists the saved steps the update changes or removes,\nwith the contacts sitting on each and the `destination` they go to once the update lands, and the\nsaved edges it removes that contacts have taken. `advanced` and `other_runs` name the contacts on a\nstep who go another way. Show the user any `affected` step with `waiting`\ncontacts and where they go before you send the update. Send the\n`definition_revision` you read as `expected_revision` here and on the update: a 409 `stale_revision` means read it again.",
         "operationId": "sequences_preview_update",
         "parameters": [
           {
@@ -97480,6 +97480,41 @@
           "destination"
         ]
       },
+      "SequenceChangeOtherRunsDto": {
+        "type": "object",
+        "properties": {
+          "waiting": {
+            "type": "number",
+            "description": "How many of the waiting contacts have this next step"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "email",
+              "sms",
+              "wait",
+              "task",
+              "add_to_sequence",
+              "create_task",
+              "action"
+            ],
+            "description": "The channel of the step they wait for"
+          },
+          "destination": {
+            "description": "Where they go once the update lands",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SequenceChangeDestinationDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "waiting",
+          "channel",
+          "destination"
+        ]
+      },
       "SequenceChangeAffectedStepDto": {
         "type": "object",
         "properties": {
@@ -97502,7 +97537,7 @@
             ]
           },
           "destination": {
-            "description": "Where the waiting contacts go once the update lands",
+            "description": "Where the waiting contacts go once the update lands, except those in `advanced` and `other_runs`. Their number is `waiting` minus `advanced.waiting` (zero if null) minus the sum of `other_runs[].waiting`, so never say that all `waiting` contacts go here when `advanced` is set or `other_runs` has entries. `waiting` counts everyone.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/SequenceChangeDestinationDto"
@@ -97518,6 +97553,13 @@
                 "$ref": "#/components/schemas/SequenceChangeAdvancedDto"
               }
             ]
+          },
+          "other_runs": {
+            "description": "Contacts waiting for another channel after an earlier update moved the steps, excluding those in `advanced`. One entry per channel and destination. Empty when there are none.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SequenceChangeOtherRunsDto"
+            }
           }
         },
         "required": [
@@ -97526,7 +97568,8 @@
           "waiting",
           "change",
           "destination",
-          "advanced"
+          "advanced",
+          "other_runs"
         ]
       },
       "SequenceChangeRemovedEdgeDto": {
