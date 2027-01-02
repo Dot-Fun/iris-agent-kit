@@ -6477,7 +6477,7 @@ List the saved versions of a sequence
 
 ### sequences_pause
 
-`POST /api/v1/sequences/{sequenceId}/pause`. Scope: `sequences:write`. Member: `action`. Action (`x-iris-action`): `sequences.manage`. Changes: `sequences`.
+`POST /api/v1/sequences/{sequenceId}/pause`. Scope: `sequences:write`. Member: `action`. Action (`x-iris-action`): `sequences.manage`. Confirm: required. Changes: `sequences`.
 
 Pause a sequence
 
@@ -6485,7 +6485,7 @@ Pause a sequence
 
 ### sequences_pause_schedule
 
-`POST /api/v1/sequences/{sequenceId}/schedule/pause`. Scope: `sequences:write`. Member: `action`. Action (`x-iris-action`): `sequences.manage`. Changes: `sequences`.
+`POST /api/v1/sequences/{sequenceId}/schedule/pause`. Scope: `sequences:write`. Member: `action`. Action (`x-iris-action`): `sequences.manage`. Confirm: required. Changes: `sequences`.
 
 Pause a broadcast's schedule
 

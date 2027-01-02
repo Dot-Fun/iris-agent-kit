@@ -1158,8 +1158,8 @@ continues each contact from its current step, with the same spacing. Use pause t
 of a live sequence.
 
 1. Call `sequences_get` and check `status` is `active`.
-2. Call `sequences_pause`. The answer shows `status: paused`, and `paused_by_name` names the
-   person behind your key, when it has one.
+2. Ask the user, then call `sequences_pause`. The answer shows `status: paused`, and
+   `paused_by_name` names the person behind your key, when it has one.
 3. Make the fix (recipe 8, step 4).
 4. Call `sequences_resume`. The answer shows `status: active`. On 400
    `sequence_activation_blocked`, the business cannot send what the sequence sends, for example
@@ -1590,8 +1590,8 @@ run. `sequences_activate` does not start a broadcast: only `sequences_start_sche
    - `sequences_list_replies` lists who replied to it, newest first.
    - To show the copy it sent, call `sequences_get_version` with the run's `revision`. Never show
      the current copy in its place: when `revision` is null, say the copy was not recorded.
-8. To stop later sends, call `sequences_pause_schedule`. A run that is already sending keeps
-   sending. Start again with `sequences_start_schedule`.
+8. To stop later sends, ask the user, then call `sequences_pause_schedule`. A run that is already
+   sending keeps sending. Start again with `sequences_start_schedule`.
 9. To hold one run, call `sequences_stop_schedule_run` with the run's `id` as `runId`. Its
    `status` becomes `stopped` and nobody else gets it. A message already handed to the email or
    SMS provider still arrives. Call `sequences_resume_schedule_run` to send it to the people who

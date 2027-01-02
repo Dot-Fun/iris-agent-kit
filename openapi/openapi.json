@@ -28490,7 +28490,7 @@
     },
     "/api/v1/sequences/{sequenceId}/pause": {
       "post": {
-        "description": "Holds every enrollment where it is. Nothing sends and nobody new enrolls until `sequences_resume`. Only an active sequence can pause, and not a broadcast or a sequence Iris manages. Pause a broadcast with `sequences_pause_schedule`.",
+        "description": "Holds every enrollment where it is. Nothing sends and nobody new enrolls until `sequences_resume`. Only an active sequence can pause, and not a broadcast or a sequence Iris manages. Pause a broadcast with `sequences_pause_schedule`. A pause cannot be taken back, and the person can ask to resume the sequence.",
         "operationId": "sequences_pause",
         "parameters": [
           {
@@ -28582,6 +28582,7 @@
         "x-iris-changes": [
           "sequences"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "irreversible": "Undoing a pause restarts messages to customers."
         },
@@ -30344,7 +30345,7 @@
     },
     "/api/v1/sequences/{sequenceId}/schedule/pause": {
       "post": {
-        "description": "Stops new runs: no send starts while the schedule is `paused`. A run that is already sending\nkeeps sending: cancel it with `sequences_cancel_schedule_run`. This is not `sequences_pause`,\nwhich holds every enrollment of an automation in place. Start again with\n`sequences_start_schedule`.",
+        "description": "Stops new runs: no send starts while the schedule is `paused`. A run that is already sending\nkeeps sending: cancel it with `sequences_cancel_schedule_run`. This is not `sequences_pause`,\nwhich holds every enrollment of an automation in place. Start again with\n`sequences_start_schedule`. A pause cannot be taken back, and the person can ask to resume the schedule.",
         "operationId": "sequences_pause_schedule",
         "parameters": [
           {
@@ -30433,6 +30434,7 @@
         "x-iris-changes": [
           "sequences"
         ],
+        "x-iris-confirm": true,
         "x-iris-reverse": {
           "irreversible": "Undoing a pause starts the schedule, which sends to its audience."
         },
