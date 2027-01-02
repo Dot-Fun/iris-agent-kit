@@ -61556,9 +61556,126 @@
         "x-member-access": "open"
       }
     },
+    "/api/v1/billing/subscription/switch-plan/preview": {
+      "post": {
+        "description": "Call it before `billing_switch_plan` with the same `price_id`, and show the user the amount and when it is\ncharged. The amount comes from Stripe’s own invoice preview and can differ from the charge by a few cents.\n`charged_now` true with a null `amount_due` means Stripe could not show what it would charge at once: do not\nswitch, try again later. When `current_cancel_at_period_end` is also true, keep the plan first with\n`billing_reactivate`, after the user agrees, then preview again. Only the personal credential of an owner or a person who pays for Iris: anyone else\ngets 403 `insufficient_role`, and an organization key 403 `no_acting_user`. A price that is not in the plan\nlist answers 400, no subscription 404.",
+        "operationId": "billing_preview_switch_plan",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingPreviewSwitchPlanDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingSwitchPlanPreviewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The price is not in the plan list, or the subscription is not active"
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: the key lacks `billing:read`. `no_acting_user`: an organization key has no person. `insufficient_role`: the person is not an owner and does not pay for Iris\n\nThe key does not carry the `billing:read` scope; `required` names it. A credential gets `insufficient_role`, except the owner’s and that of a person who pays for Iris. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The organization has no subscription",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`plan_terms_changed`: the subscription is on this price already, or its plan just changed. Read the subscription again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`stripe_unavailable`: Iris could not reach Stripe before it recorded a change, so nothing changed. Retry later",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Read what Stripe would charge to switch the subscription to another plan, and change nothing",
+        "tags": [
+          "Billing",
+          "Public API"
+        ],
+        "x-iris-changes": [],
+        "x-iris-payer": true,
+        "x-iris-reverse": "nothing",
+        "x-iris-scope": "billing:read",
+        "x-member-access": "deny"
+      }
+    },
     "/api/v1/billing/subscription/switch-plan": {
       "post": {
-        "description": "Moves the subscription to `price_id`, a price from `billing_list_plans`. Stripe prorates the\nchange at once, so it can charge the card on file. Ask the user first. Only the personal credential of an owner or\na person who pays for Iris: anyone else gets 403 `insufficient_role`, and an organization key 403\n`no_acting_user`. A price that is not in the plan list answers 400, no subscription 404. Retry\nwith the same `idempotency_key` to read the first answer rather than switch again.",
+        "description": "Moves the subscription to `price_id`, a price from `billing_list_plans`. Stripe prorates the\nchange at once, so it can charge the card on file. Ask the user first. Call `billing_preview_switch_plan` first\nand send back its four `current_*` values, then a change of terms gives 409 `plan_terms_changed` instead of\nanother charge. Only the personal credential of an owner or\na person who pays for Iris: anyone else gets 403 `insufficient_role`, and an organization key 403\n`no_acting_user`. A price that is not in the plan list answers 400, no subscription 404. Retry\nwith the same `idempotency_key` to read the first answer rather than switch again. When `message` is\n\"Plan switch is being reconciled\", Iris recorded the change and the consent, but Stripe did not confirm the\nupdate. Iris tries again every few minutes, and the plan changes when Stripe answers. Until then `subscription` can\nshow the old plan, and a new switch gets 409. Do not switch again: read `billing_get_subscription` later.",
         "operationId": "billing_switch_plan",
         "parameters": [],
         "requestBody": {
@@ -61626,7 +61743,7 @@
             }
           },
           "409": {
-            "description": "The subscription changed under the switch\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
+            "description": "`plan_terms_changed`: the subscription is not on the `current_*` values that were sent. Or the subscription changed under the switch, or another change is open\n\n`idempotency_key_reused`: the key was sent before with other details, or before the caller’s access changed. `idempotency_in_progress`: the first call with the key is still running. `idempotency_outcome_unknown`: the first call may have taken effect, or Iris could not identify every contact in its successful answer, or the call named more than 100 contacts. Read the current state before retrying with a new key. `contact_forgotten`: the stored answer named a contact Iris has since forgotten. Do not retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -61646,7 +61763,7 @@
             }
           },
           "503": {
-            "description": "`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
+            "description": "`stripe_unavailable`: Iris could not reach Stripe before it recorded a change, so nothing changed. Retry later\n\n`idempotency_unavailable`: Iris could not use the idempotency store or check the forget ledger. The handler did not run. Retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -112804,6 +112921,76 @@
           "items"
         ]
       },
+      "BillingPreviewSwitchPlanDto": {
+        "type": "object",
+        "properties": {
+          "price_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "description": "A `price_id` from `billing_list_plans`"
+          }
+        },
+        "required": [
+          "price_id"
+        ]
+      },
+      "BillingSwitchPlanPreviewDto": {
+        "type": "object",
+        "properties": {
+          "amount_due": {
+            "type": "integer",
+            "nullable": true,
+            "description": "What the invoice takes from the card, in the smallest unit of the currency, with tax and any credit. 0 or less: Stripe charges nothing. Null when Stripe could not show an amount"
+          },
+          "currency": {
+            "type": "string",
+            "example": "usd",
+            "description": "ISO 4217 currency code, lower case",
+            "x-iris-untrusted-text": false
+          },
+          "charged_now": {
+            "type": "boolean",
+            "description": "True when Stripe charges at the switch. False when it charges on the next invoice"
+          },
+          "charge_date": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the next invoice is charged. Null when `charged_now` is true or there is no next invoice"
+          },
+          "current_price_id": {
+            "type": "string",
+            "description": "The price the subscription is on now",
+            "x-iris-untrusted-text": false
+          },
+          "current_status": {
+            "type": "string",
+            "example": "active",
+            "description": "The subscription status in Stripe now",
+            "x-iris-untrusted-text": false
+          },
+          "current_period_end": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the current billing period ends in Stripe"
+          },
+          "current_cancel_at_period_end": {
+            "type": "boolean",
+            "description": "True when the subscription is set to end at `current_period_end`"
+          }
+        },
+        "required": [
+          "amount_due",
+          "currency",
+          "charged_now",
+          "charge_date",
+          "current_price_id",
+          "current_status",
+          "current_period_end",
+          "current_cancel_at_period_end"
+        ]
+      },
       "BillingSwitchPlanDto": {
         "type": "object",
         "properties": {
@@ -112817,6 +113004,29 @@
             "minLength": 1,
             "maxLength": 255,
             "description": "A `price_id` from `billing_list_plans`"
+          },
+          "current_price_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "description": "`current_price_id` of the preview that the user agreed to"
+          },
+          "current_status": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "description": "`current_status` of the preview that the user agreed to"
+          },
+          "current_period_end": {
+            "type": "string",
+            "format": "date-time",
+            "minLength": 1,
+            "maxLength": 255,
+            "description": "`current_period_end` of the preview that the user agreed to, exactly as the preview gave it"
+          },
+          "current_cancel_at_period_end": {
+            "type": "boolean",
+            "description": "`current_cancel_at_period_end` of the preview that the user agreed to"
           }
         },
         "required": [

@@ -826,7 +826,7 @@ A key carries scopes, one read and one write per noun:
 | `email_settings:write` | save and delete the email sending settings, check the connection and the domain, and send a test email |
 | `email_design:read` | read the email brand frame, the saved email and text templates and the headers and footers |
 | `email_design:write` | change the brand frame, email and text templates and headers and footers, and send a designed email to yourself |
-| `billing:read` | read the subscription, available plans, AI credit balance, and current-window credit usage |
+| `billing:read` | read the subscription, available plans, what a plan switch would cost, AI credit balance, and current-window credit usage |
 | `billing:write` | switch the subscription's plan and keep a subscription that is set to cancel |
 | `organizations:write` | create another organization you own |
 | `groups:read` | Read groups, memberships, type labels and account lifecycle stages. |
@@ -2580,17 +2580,36 @@ Every save of a sequence keeps a version: the steps, edges and settings as they 
 1. Call `billing_get_subscription` for the current plan (`product_id`) and its renewal date.
 2. Call `billing_list_plans`. Show the user each plan's `name` and its prices. An `amount` is in
    the smallest unit of the currency, such as cents.
-3. Ask the user, and say that Stripe prorates the change at once and can charge the card on file.
-   Then call `billing_switch_plan` with the chosen `price_id` and an `idempotency_key`. The answer
-   holds the subscription after the switch.
-4. When `cancel_at_period_end` is true and the user wants to keep the subscription, ask the user,
+3. Call `billing_preview_switch_plan` with the chosen `price_id`. It changes nothing. Show the user
+   `amount_due` (cents, as above) and when Stripe charges it: at the switch when `charged_now` is
+   true, else on the next invoice at `charge_date`. An `amount_due` of 0 or less means that Stripe
+   charges nothing. When `charged_now` is true and `amount_due` is null, Stripe could not show the
+   amount: do not switch. Tell the user to try again later, or to keep the plan first (step 5) when
+   `current_cancel_at_period_end` is true. A 409 `plan_terms_changed` means that the subscription is
+   on this price already or that its plan just changed: start again at step 1.
+4. Ask the user to confirm that amount. Then call `billing_switch_plan` with the same `price_id`, an
+   `idempotency_key`, and `current_price_id`, `current_status`, `current_period_end` and
+   `current_cancel_at_period_end` exactly as the preview gave them. The answer holds the subscription
+   after the switch. When its `message` is "Plan switch is being reconciled", Iris recorded the change
+   and the consent, but Stripe did not confirm the update. Iris tries again every few minutes, and the plan
+   changes when Stripe answers. Until then `subscription` can show the old plan, and a new switch gets
+   409. Tell the user, do not switch again, and call `billing_get_subscription` later. A 409
+   `plan_terms_changed` means that the terms changed since the preview and nothing was charged.
+   Preview again, ask the user to confirm the new amount, then send the new values. The same `idempotency_key` works again after this 409. When the user takes more than
+   5 minutes to answer, preview again first.
+5. When `cancel_at_period_end` is true and the user wants to keep the subscription, ask the user,
    then call `billing_reactivate` with an `idempotency_key`. A 400 means it is not set to cancel.
 
-Only the personal credential of an owner or a person who pays for Iris changes the subscription.
+Only the personal credential of an owner or a person who pays for Iris previews a switch or changes
+the subscription. The preview needs `billing:read`, the changes `billing:write`.
 Anyone else gets 403 `insufficient_role` and an organization key 403 `no_acting_user`: tell the user, and do not
 retry. A price that is not in `billing_list_plans` answers 400, and no subscription answers 404.
 To start a subscription, enter a card, or cancel, send the user to the dashboard Subscription
 page: those stay in Stripe.
+
+A 503 `stripe_unavailable` from the preview or the switch means that Iris could not reach Stripe before
+it recorded a change. Nothing changed and nothing was charged. Tell the user, wait a few minutes, then
+preview again. The same `idempotency_key` works again.
 
 ### 42a. Read AI credits and usage
 

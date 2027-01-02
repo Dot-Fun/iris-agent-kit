@@ -712,6 +712,14 @@ List AI credit ledger entries in the current window with cursor paging
 
 List the plans the subscription can switch to, with their prices
 
+### billing_preview_switch_plan
+
+`POST /api/v1/billing/subscription/switch-plan/preview`. Scope: `billing:read`. Member: `deny`. Also a person who pays for Iris. Changes: none.
+
+Read what Stripe would charge to switch the subscription to another plan, and change nothing
+
+- `price_id` (body, string, required): A `price_id` from `billing_list_plans`
+
 ### billing_reactivate
 
 `POST /api/v1/billing/subscription/reactivate`. Scope: `billing:write`. Member: `deny`. Also a person who pays for Iris. Confirm: required. Changes: `billing`. Idempotent: send `idempotency_key`.
@@ -728,6 +736,10 @@ Switch the subscription to another plan, which moves money
 
 - `idempotency_key` (body, string): Your own key for this call. A retry with the same key and the same details within 24 hours returns the first answer and does not run the call again. The same key with other details is a 409 `idempotency_key_reused`.
 - `price_id` (body, string, required): A `price_id` from `billing_list_plans`
+- `current_price_id` (body, string): `current_price_id` of the preview that the user agreed to
+- `current_status` (body, string): `current_status` of the preview that the user agreed to
+- `current_period_end` (body, string date-time): `current_period_end` of the preview that the user agreed to, exactly as the preview gave it
+- `current_cancel_at_period_end` (body, boolean): `current_cancel_at_period_end` of the preview that the user agreed to
 
 ## Booking policies
 
