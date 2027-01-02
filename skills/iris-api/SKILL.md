@@ -979,6 +979,9 @@ primary endpoints only. Use `contacts_list_groups` to list reachable contact gro
 Use `contacts_set_communication` with `endpoint_id`, `purpose`, `channel` and `state` to record an
 endpoint rule. The response returns the same communication facts as `contacts_get_communication`
 when the caller has `contacts.details`; otherwise its `items` is empty because the facts are redacted.
+A 409 `sms_not_permitted` with `reason: opted_out` means the customer opted out of marketing texts,
+or a stop stands on the phone. Do not retry. After an opt-out, a STOP text or an imported
+stop the customer must text START. A stop that the team or the API recorded has to be lifted first.
 
 When `contacts_upsert` includes an email and a phone, the email stays the key. A phone sent with +
 and a country code becomes the contact's main phone when it has none and no other contact holds it
