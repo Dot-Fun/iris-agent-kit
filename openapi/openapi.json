@@ -2851,7 +2851,7 @@
     },
     "/api/v1/contacts/{contactId}/timeline": {
       "get": {
-        "description": "Returns contact activity with stable cursors, per-kind counts, upcoming bookings and pending approvals. Recurring bookings expand over the next 92 days. One-off future bookings have no date window. Cancellations are omitted. History lists each stored event once, including cancelled events. Notes require the contact notes view grant and contacts.details. Calls require calls:read and calls.view. A call gives its length in `duration_secs`, and its `summary` only when the caller can view `contact.endpoints`. Texts and email require conversations:read and conversations.view. Bookings require appointments:read and appointment.list. Stage changes require changes:read and the stage field view grant. Owner changes require changes:read and contacts.details. Kind field_change is a change of the built-in contact field lifecycle: `detail` has the old and the new label, and `actor_name` the person who made it. It requires changes:read and the view grant of that field. A booking lists its notes in `notes`. When a step of a Workflow made a stage change or a field_change, `workflow` has its id, name, kind and start, or null when the caller cannot read the runs of that Workflow. Kind routed says which Workflow and Branch path gave the contact its owner, and requires changes:read. A reader of owner changes gets the same change as kind owner_change too, with the same `source`. It names the Workflow and sets `workflow` only when the caller can read the runs of that Workflow (sequences:read, sequences.manage and its location), else it reads \"Routed by an automation\". Payments require payments:read. When the caller cannot view `payment.details`, the payment item returns null for its amount in `detail`. Manually logged calls, meetings and emails use kind logged. Approvals require approvals:read. Kinds outside the credential’s access are omitted throughout the response.\nOnce an Admin saves View on Contacts, Inbox conversations or Bookings in Role access, each level decides which of its records the credential reads here.",
+        "description": "Returns contact activity with stable cursors, per-kind counts, upcoming bookings and pending approvals. Recurring bookings expand over the next 92 days. One-off future bookings have no date window. Cancellations are omitted. History lists each stored event once, including cancelled events. Notes require the contact notes view grant and contacts.details. Calls require calls:read and calls.view. A call gives its length in `duration_secs`, and its `summary` only when the caller can view `contact.endpoints`. Texts and email require conversations:read and conversations.view. Bookings require appointments:read and appointment.list. Stage changes require changes:read and the stage field view grant. Owner changes require changes:read and contacts.details. Kind field_change is a change of the built-in contact field lifecycle: `detail` has the old and the new label, and `actor_name` the person who made it. It requires changes:read and the view grant of that field. A booking lists its notes in `notes`. When a step of a Workflow made a stage change or a field_change, `workflow` has its id, name, kind and start, or null when the caller cannot read the runs of that Workflow or the deal that started the run. Kind routed says which Workflow and Branch path gave the contact its owner, and requires changes:read. A reader of owner changes gets the same change as kind owner_change too, with the same `source`. It names the Workflow and sets `workflow` only when the caller can read the runs of that Workflow (sequences:read, sequences.manage and its location) and the deal that started the run, else it reads \"Routed by an automation\". Payments require payments:read. When the caller cannot view `payment.details`, the payment item returns null for its amount in `detail`. Manually logged calls, meetings and emails use kind logged. Approvals require approvals:read. Kinds outside the credential’s access are omitted throughout the response.\nOnce an Admin saves View on Contacts, Inbox conversations or Bookings in Role access, each level decides which of its records the credential reads here.",
         "operationId": "contacts_list_timeline",
         "parameters": [
           {
@@ -8178,7 +8178,7 @@
         "x-member-access": "action"
       },
       "post": {
-        "description": "Creates an inactive draft from a name, a trigger and ordered steps. Nothing sends until\n`sequences_activate`. Sending `is_active: true` is a 400. Take triggers, variables and\nconditions from the discovery operations.",
+        "description": "Creates an inactive draft from a name, a trigger and ordered steps. Nothing sends until\n`sequences_activate`. Sending `is_active: true` is a 400. Take triggers, variables and\nconditions from the discovery operations. A `deal_stages` rule in an edge or a schedule filter also\nneeds the scope `work_records:read`, and so does an audience or saved view that reaches such a rule, in\n`recipients` or in an `audience_joined` start.",
         "operationId": "sequences_create",
         "parameters": [],
         "requestBody": {
@@ -8313,7 +8313,7 @@
     },
     "/api/v1/sequences/{sequenceId}/enrollments": {
       "get": {
-        "description": "Newest first. `email` resolves the contact in the key’s organization and then filters by\nit, so an email no contact carries returns an empty page rather than a 404.\n\nWhen the caller may not view `contact.endpoints`, `contact_email` and `contact_phone` are null,\n`restricted_fields` names the field, and `email` answers 422 `field_not_searchable`.\nWhile no View on Contacts is saved, a credential limited to locations reads the same nulls for a contact outside them,\nand `email` finds no such contact.\n\n`recipient_kind` says what each row messages: `contact` names `contact_id`, `document` is an\ninvoice reminder for the issued invoice `document_id`, sent to the invoice’s recipients.\n\nRead `next_step_due_at` for the next send time and fall back to `next_run_at`;\n`next_step_approval_request_id` identifies a held step. Its `next_step_due_at` is in the past by design.\n`current_step_index` is the step, `created_at` is when the contact was enrolled, and\n`updated_at` read together with `status` is when a completed or cancelled enrollment ended.\n`other_sequence_count` and `other_sequences` say which other live sequences the contact is in.\n`crowded_day` names the day the contact is due the most emails and texts across them, when that is 5 or more.\n\nOnce an Admin saves View on Contacts in Role access, that level decides which contacts the credential reaches. The list and its total leave the other contacts out.",
+        "description": "Newest first. `email` resolves the contact in the key’s organization and then filters by\nit, so an email no contact carries returns an empty page rather than a 404.\n\nWhen the caller may not view `contact.endpoints`, `contact_email` and `contact_phone` are null,\n`restricted_fields` names the field, and `email` answers 422 `field_not_searchable`.\nWhile no View on Contacts is saved, a credential limited to locations reads the same nulls for a contact outside them,\nand `email` finds no such contact.\n\n`recipient_kind` says what each row messages: `contact` names `contact_id`, `document` is an\ninvoice reminder for the issued invoice `document_id`, sent to the invoice’s recipients.\n\nRead `next_step_due_at` for the next send time and fall back to `next_run_at`;\n`next_step_approval_request_id` identifies a held step. Its `next_step_due_at` is in the past by design.\n`current_step_index` is the step, `created_at` is when the contact was enrolled, and\n`updated_at` read together with `status` is when a completed or cancelled enrollment ended.\n`other_sequence_count` and `other_sequences` say which other live sequences the contact is in.\n`crowded_day` names the day the contact is due the most emails and texts across them, when that is 5 or more.\n\nOnce an Admin saves View on Contacts in Role access, that level decides which contacts the credential reaches. The list and its total leave the other contacts out.\n\nA run that a deal started says what happened to that deal. A caller that may not read the deal (no scope `work_records:read`, no View on Deals, or a deal at another location) reads null for `contact_id`, `contact_name`, `contact_email`, `contact_phone`,\n`last_email_subject` and `next_step_approval_request_id`, and `contact_id` and `email` do not find the row.",
         "operationId": "sequences_list_enrollments",
         "parameters": [
           {
@@ -8485,7 +8485,7 @@
         "x-member-access": "action"
       },
       "post": {
-        "description": "Send exactly one of `contact_id`, `email` or `document_id`. Safe to retry: a contact or\ninvoice already active or paused in the sequence answers `status: skipped`,\n`reason: already_enrolled` with that enrollment, and nothing changes. A repeat of the same\nrequest from the same credential with the same `idempotency_key` (or `Idempotency-Key` header)\nanswers the first answer again; the same key with another sequence, invoice or a contact answers\n409 `idempotency_conflict` and changes nothing. Keys do not expire. An inactive sequence answers 409\n`sequence_inactive`, a paused one 409 `sequence_paused`. A sequence bound to a location\nenrolls only contacts linked to that location, and answers 409 `contact_not_at_location` for\nany other. A broadcast takes contacts from its audience, not from this call.\n`skip_if_in_other_sequence: true` leaves out a contact already active or paused in another\nsequence with 409 `in_other_sequence`. Without it the contact enrolls.\nA sequence that starts a Workflow with a `deal_create` step also needs the scope `work_records:write`, else\n403 `insufficient_scope`.\n\n`document_id` names an issued invoice of the organization, at one of the caller’s locations\nfor a location-limited credential (404 otherwise). It needs the `invoices:write` scope and\nbilling access (an owner, an admin, an organization key, or a manager with the billing power),\nelse 403, because the reminders show the invoice amounts. Only a sequence with purpose\n`billing` takes an invoice (409 `sequence_not_billing`). `start_step_key` works as for a contact.\nThe reminders go to the invoice’s recipients through the billing gate, and stop by themselves\nwhen the invoice is paid, voided, closed unpaid, held or paused. An invoice that is already\nnot collectable answers 409 `invoice_not_collectable` with the reason; a sequence bound to a\nlocation answers 409 `document_not_at_location` for an invoice of another location.\n\nOnce an Admin saves View on Contacts in Role access, that level decides which contacts the credential reaches. An invoice keeps the reach above.",
+        "description": "Send exactly one of `contact_id`, `email` or `document_id`. Safe to retry: a contact or\ninvoice already active or paused in the sequence answers `status: skipped`,\n`reason: already_enrolled` with that enrollment, and nothing changes. A repeat of the same\nrequest from the same credential with the same `idempotency_key` (or `Idempotency-Key` header)\nanswers the first answer again; the same key with another sequence, invoice or a contact answers\n409 `idempotency_conflict` and changes nothing. Keys do not expire. An inactive sequence answers 409\n`sequence_inactive`, a paused one 409 `sequence_paused`. A sequence bound to a location\nenrolls only contacts linked to that location, and answers 409 `contact_not_at_location` for\nany other. A broadcast takes contacts from its audience, not from this call.\n`skip_if_in_other_sequence: true` leaves out a contact already active or paused in another\nsequence with 409 `in_other_sequence`. Without it the contact enrolls.\nA sequence with a `deal_create`, `deal_move` or `deal_close` step, or one that leads to such a step in another sequence, also\nneeds the scope `work_records:write`, else 403 `insufficient_scope`. No key or grant enrolls into a Workflow with a\n`deal_close` step: 403 `deal_step_not_allowed`. So does a caller without Edit on every deal, for a sequence with a\n`deal_move` step or one that leads to it.\n\n`document_id` names an issued invoice of the organization, at one of the caller’s locations\nfor a location-limited credential (404 otherwise). It needs the `invoices:write` scope and\nbilling access (an owner, an admin, an organization key, or a manager with the billing power),\nelse 403, because the reminders show the invoice amounts. Only a sequence with purpose\n`billing` takes an invoice (409 `sequence_not_billing`). `start_step_key` works as for a contact.\nThe reminders go to the invoice’s recipients through the billing gate, and stop by themselves\nwhen the invoice is paid, voided, closed unpaid, held or paused. An invoice that is already\nnot collectable answers 409 `invoice_not_collectable` with the reason; a sequence bound to a\nlocation answers 409 `document_not_at_location` for an invoice of another location.\n\nOnce an Admin saves View on Contacts in Role access, that level decides which contacts the credential reaches. An invoice keeps the reach above.",
         "operationId": "sequences_enroll",
         "parameters": [
           {
@@ -8618,7 +8618,7 @@
     },
     "/api/v1/contacts/{contactId}/enrollments": {
       "get": {
-        "description": "Newest first. The contact must belong to the API key’s organization. `live_sequence_count` counts the active or paused sequences the contact is in, and `crowded_day` names the day they are due the most emails and texts across them, when that is 5 or more. While Role access closes `automations` or `campaigns` for the role, the list and `total` leave out the enrollments in automations or in broadcasts, and the two counts still include them.\nOnce an Admin saves View on Contacts in Role access, that level decides which contacts the credential reaches.",
+        "description": "Newest first. The contact must belong to the API key’s organization. `live_sequence_count` counts the active or paused sequences the contact is in, and `crowded_day` names the day they are due the most emails and texts across them, when that is 5 or more. While Role access closes `automations` or `campaigns` for the role, the list and `total` leave out the enrollments in automations or in broadcasts, and the two counts still include them. A run that a deal started says what happened to that deal. A caller that may not read the deal (no scope `work_records:read`, no View on Deals, or a deal at another location) does not find that run here, and `total` leaves it out.\nOnce an Admin saves View on Contacts in Role access, that level decides which contacts the credential reaches.",
         "operationId": "contacts_list_enrollments",
         "parameters": [
           {
@@ -17220,7 +17220,7 @@
             }
           },
           "403": {
-            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `audiences:write` scope; `required` names it. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "description": "`insufficient_scope`: a `deal_stages` rule, also inside a named audience, needs `work_records:read`\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `audiences:write` scope; `required` names it. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
             "content": {
               "application/json": {
                 "schema": {
@@ -17461,7 +17461,7 @@
             }
           },
           "403": {
-            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `audiences:write` scope; `required` names it. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "description": "`insufficient_scope`: a `deal_stages` rule, also inside a named audience, needs `work_records:read`\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `audiences:write` scope; `required` names it. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
             "content": {
               "application/json": {
                 "schema": {
@@ -17814,7 +17814,7 @@
             }
           },
           "403": {
-            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `audiences:read` scope; `required` names it. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "description": "`insufficient_scope`: a `deal_stages` rule, also inside a named audience, needs `work_records:read`\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `audiences:read` scope; `required` names it. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
             "content": {
               "application/json": {
                 "schema": {
@@ -17909,7 +17909,7 @@
             }
           },
           "403": {
-            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `audiences:read` scope; `required` names it. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "description": "`insufficient_scope`: a `deal_stages` rule, also inside a named audience, needs `work_records:read`\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `audiences:read` scope; `required` names it. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
             "content": {
               "application/json": {
                 "schema": {
@@ -18027,7 +18027,7 @@
             }
           },
           "403": {
-            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `audiences:read` scope; `required` names it. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "description": "`insufficient_scope`: a `deal_stages` rule, also inside a named audience, needs `work_records:read`\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `audiences:read` scope; `required` names it. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
             "content": {
               "application/json": {
                 "schema": {
@@ -27141,7 +27141,7 @@
         "x-member-access": "action"
       },
       "patch": {
-        "description": "Changes only the fields sent. `steps`, `edges` and `exit_conditions` each replace the whole\nlist: read the sequence with `sequences_get`, edit it, and send the full list back. Keep each\n`step_key` and `edge_key`. `is_active: false` turns the sequence off and cancels every enrollment. To hold\ncontacts in place, use `sequences_pause` instead. A step with `is_paused: true` holds the contacts who reach\nit until you send false. `is_locked` and `show_step_stats` go on their own: a locked sequence answers 409\n`sequence_locked` to any other change until you send `is_locked: false`. Send the `definition_revision` you read as\n`expected_revision` to save only when nothing changed since: a 409 `stale_revision` means read it again.\nOn a sequence that is on and not paused, an email step that links a deleted template answers 400\n`sequence_activation_blocked` with blocker `email_template_deleted`. A new audience, saved view or channel on a broadcast\nwhose schedule is `scheduled`, `sending` or `completed` answers 409 `opt_in_confirmation_required` with `opt_in` by the rules of\n`sequences_start_schedule`, until the call sends `confirm_opt_in: true`. Set it only after the user confirms that\neveryone on the list agreed to hear from them.",
+        "description": "Changes only the fields sent. A `deal_stages` rule in the `edges` or schedule filter you send, or in the audience or\nsaved view you name, also needs the scope `work_records:read`. `steps`, `edges` and `exit_conditions` each replace the whole\nlist: read the sequence with `sequences_get`, edit it, and send the full list back. Keep each\n`step_key` and `edge_key`. `is_active: false` turns the sequence off and cancels every enrollment. To hold\ncontacts in place, use `sequences_pause` instead. A step with `is_paused: true` holds the contacts who reach\nit until you send false. `is_locked` and `show_step_stats` go on their own: a locked sequence answers 409\n`sequence_locked` to any other change until you send `is_locked: false`. Send the `definition_revision` you read as\n`expected_revision` to save only when nothing changed since: a 409 `stale_revision` means read it again.\nOn a sequence that is on and not paused, an email step that links a deleted template answers 400\n`sequence_activation_blocked` with blocker `email_template_deleted`. A new audience, saved view or channel on a broadcast\nwhose schedule is `scheduled`, `sending` or `completed` answers 409 `opt_in_confirmation_required` with `opt_in` by the rules of\n`sequences_start_schedule`, until the call sends `confirm_opt_in: true`. Set it only after the user confirms that\neveryone on the list agreed to hear from them. While a Workflow with a `deal_close` step is on, also while it is\npaused, a change of its steps, edges, triggers, exit conditions, recipients or location answers 403\n`deal_close_needs_owner_or_admin`, and so does a change that adds the step or turns it on.",
         "operationId": "sequences_update",
         "parameters": [
           {
@@ -27423,7 +27423,7 @@
     },
     "/api/v1/sequences/{sequenceId}/runs": {
       "get": {
-        "description": "The runs of one Workflow (a sequence of kind `workflow`), newest first, 25 a page over the last 30 days.\nEach run says who it was about, the start that fired, and where and why it stopped. `steps` lists the\nsteps it reached in order. An assign step names the team and the person who took the record, and\n`fallback` says when the default owner took it. A contact outside the\nkey's locations comes back `restricted` with no id and no name. Pass `next_cursor` as `cursor` for the next\npage. A Sequence or a broadcast has no runs, so its list is empty.\nOnce an Admin saves View on Contacts in Role access, that level decides which contacts the credential reaches. Any other contact comes back `restricted` too.",
+        "description": "The runs of one Workflow (a sequence of kind `workflow`), newest first, 25 a page over the last 30 days.\nEach run says who it was about, the start that fired, and where and why it stopped. `steps` lists the\nsteps it reached in order. An assign step names the team and the person who took the record, and\n`fallback` says when the default owner took it. A contact outside the\nkey's locations comes back `restricted` with no id and no name. `work_record` is the deal that started the run,\nand comes back `restricted`, with its contact, without the scope `work_records:read`. Pass `next_cursor` as `cursor` for the next\npage. A Sequence or a broadcast has no runs, so its list is empty.\nOnce an Admin saves View on Contacts in Role access, that level decides which contacts the credential reaches. Any other contact comes back `restricted` too.\nA saved View on Deals decides in the same way which deals come back with their name and their contact.",
         "operationId": "sequences_list_runs",
         "parameters": [
           {
@@ -27573,7 +27573,7 @@
         "x-member-access": "action"
       },
       "post": {
-        "description": "Run now on a Workflow (a sequence of kind `workflow`). On a Workflow you start by hand (start `manual`),\nsend `contact_ids`, 1 to 100: each contact gets one run, and `run_ids` names them. A contact already in a\nlive run of this Workflow, outside its location or at the run cap gets none. On a scheduled Workflow send no\ncontacts: it fires once now over its filter, its schedule stays as it was, and `run_ids` is empty because\nthe runs start as it fans out. Any other start answers 409 `run_now_not_available`. A paused\nor draft Workflow answers 409 `sequence_not_active`. No contacts on a by-hand Workflow answers 422\n`contacts_required`, and contacts on a scheduled one 422 `contacts_not_allowed`. Read the runs with\n`sequences_list_runs`. Safe to retry with the same `Idempotency-Key`. A Workflow with a `deal_create` step\nalso needs the scope `work_records:write`, else 403 `insufficient_scope`.\nOnce an Admin saves View on Contacts in Role access, that level decides which contacts the credential reaches. Any other contact gets no run.",
+        "description": "Run now on a Workflow (a sequence of kind `workflow`). On a Workflow you start by hand (start `manual`),\nsend `contact_ids`, 1 to 100: each contact gets one run, and `run_ids` names them. A contact already in a\nlive run of this Workflow, outside its location or at the run cap gets none. On a scheduled Workflow send no\ncontacts: it fires once now over its filter, its schedule stays as it was, and `run_ids` is empty because\nthe runs start as it fans out. Any other start answers 409 `run_now_not_available`. A paused\nor draft Workflow answers 409 `sequence_not_active`. No contacts on a by-hand Workflow answers 422\n`contacts_required`, and contacts on a scheduled one 422 `contacts_not_allowed`. Read the runs with\n`sequences_list_runs`. Safe to retry with the same `Idempotency-Key`. A Workflow with a `deal_create` or\n`deal_move` step also needs the scope `work_records:write`, and one whose schedule filter reaches a `deal_stages`\nrule needs `work_records:read`, else 403 `insufficient_scope`. No key or grant starts a run of a Workflow with a\n`deal_close` step: 403 `deal_step_not_allowed`. So does a caller without Edit on every deal, for a Workflow that\nleads to a `deal_move` step.\nOnce an Admin saves View on Contacts in Role access, that level decides which contacts the credential reaches. Any other contact gets no run.",
         "operationId": "sequences_run",
         "parameters": [
           {
@@ -27720,7 +27720,7 @@
     },
     "/api/v1/sequences/{sequenceId}/webhook/rotate": {
       "post": {
-        "description": "Makes the secret another app sends to start a run of this Workflow, and answers it this one time: Iris\nkeeps it encrypted and shows only its last 4 characters after. A new secret stops the old one at once.\nThe first rotate lets the Workflow be turned on: `sequences_activate` answers 422 `webhook_secret_missing`\nbefore it. A Workflow that does not start from a webhook answers 409 `no_webhook_start`. A Workflow with a\n`deal_create` step also needs the scope `work_records:write`, else 403 `insufficient_scope`.",
+        "description": "Makes the secret another app sends to start a run of this Workflow, and answers it this one time: Iris\nkeeps it encrypted and shows only its last 4 characters after. A new secret stops the old one at once.\nThe first rotate lets the Workflow be turned on: `sequences_activate` answers 422 `webhook_secret_missing`\nbefore it. A Workflow that does not start from a webhook answers 409 `no_webhook_start`. A Workflow with a\n`deal_create` or `deal_move` step also needs the scope `work_records:write`, else 403 `insufficient_scope`, and\none with a `deal_close` step answers 403 `deal_step_not_allowed`.",
         "operationId": "sequences_rotate_webhook_secret",
         "parameters": [
           {
@@ -27833,7 +27833,7 @@
     },
     "/api/v1/sequences/{sequenceId}/changes/preview": {
       "post": {
-        "description": "Takes the same body as `sequences_update` and saves nothing. It checks the body as the update\ndoes, so a 400 here names what to fix. For a `deal_create` step it checks the pipeline and the stage, not\nthe scope or who may create deals, so the update can still answer 403. It lists the saved steps the update changes or removes,\nwith the contacts sitting on each and the `destination` they go to once the update lands, and the\nsaved edges it removes that contacts have taken. Show the user any `affected` step with `waiting`\ncontacts and where they go before you send the update. Send the\n`definition_revision` you read as `expected_revision` here and on the update: a 409 `stale_revision` means read it again.",
+        "description": "Takes the same body as `sequences_update` and saves nothing. It checks the body as the update\ndoes, so a 400 here names what to fix, and a `deal_stages` rule needs the same scope. For a `deal_create`,\n`deal_move` or `deal_close` step it checks the pipeline, the stage and the starts, not the scope or who may save the step, so the\nupdate can still answer 403. It lists the saved steps the update changes or removes,\nwith the contacts sitting on each and the `destination` they go to once the update lands, and the\nsaved edges it removes that contacts have taken. Show the user any `affected` step with `waiting`\ncontacts and where they go before you send the update. Send the\n`definition_revision` you read as `expected_revision` here and on the update: a 409 `stale_revision` means read it again.",
         "operationId": "sequences_preview_update",
         "parameters": [
           {
@@ -28184,7 +28184,7 @@
     },
     "/api/v1/sequences/{sequenceId}/versions/{revision}/revert": {
       "post": {
-        "description": "Replaces the steps, edges, name, description, triggers, exit conditions, send schedule and `utm_tags`, and the\npurpose when the version recorded one, with those of the version. The location stays. Only while nobody is in the sequence: with an active or\npaused enrollment it answers 409 `sequence_has_live_enrollments` with `active_enrollments`, and\nnothing changes. Cancel or finish those enrollments first. The revert keeps the current definition\nas a version, then saves the old one as a new version. `previous_revision` undoes it.\nA version kept before versions held the purpose, or kept while no purpose was set, keeps the current\npurpose, and the undo of such a revert keeps the purpose the revert put back.\nA Workflow with a `deal_create` step also needs the scope `work_records:write`.\nA system-managed sequence (an appointment automation that follows booking or SMS settings and platform copy) answers 409 `system_managed_revert_unsupported` and changes nothing.",
+        "description": "Replaces the steps, edges, name, description, triggers, exit conditions, send schedule and `utm_tags`, and the\npurpose when the version recorded one, with those of the version. The location stays. Only while nobody is in the sequence: with an active or\npaused enrollment it answers 409 `sequence_has_live_enrollments` with `active_enrollments`, and\nnothing changes. Cancel or finish those enrollments first. The revert keeps the current definition\nas a version, then saves the old one as a new version. `previous_revision` undoes it.\nA version kept before versions held the purpose, or kept while no purpose was set, keeps the current\npurpose, and the undo of such a revert keeps the purpose the revert put back.\nA sequence with a `deal_create`, `deal_move` or `deal_close` step also needs the scope `work_records:write`, and a\nversion that reaches a `deal_stages` rule needs `work_records:read`.\nOn a Workflow that is on, a `deal_close` step in the current or the old version answers 403 `deal_close_needs_owner_or_admin`.\nA system-managed sequence (an appointment automation that follows booking or SMS settings and platform copy) answers 409 `system_managed_revert_unsupported` and changes nothing.",
         "operationId": "sequences_revert_version",
         "parameters": [
           {
@@ -28347,7 +28347,7 @@
     },
     "/api/v1/sequences/{sequenceId}/activate": {
       "post": {
-        "description": "Checks that the organization can send what the sequence sends, then turns it on. The\nsequence starts enrolling and sending at once. When it cannot send, answers 400\n`sequence_activation_blocked` with `blockers`, and nothing changes. `activation_warnings`\non success name email setup that may keep mail from landing. A paused sequence stays paused:\ncall `sequences_resume` for it. For a broadcast, call `sequences_start_schedule`: a broadcast\nsends nothing until its schedule starts. A Workflow with a `deal_create` step also needs the scope\n`work_records:write`, else 403 `insufficient_scope`. A pipeline or stage that is archived or gone answers 422\n`deal_stage_unavailable`, and a closed stage 422 `deal_stage_closed`.\nAn `audience_joined` trigger with\n`addCurrentMembers: true` in its `config` also adds the people who are in the audience now,\nonce: `audience_members_queued` counts them, and each is checked for opt-out and consent in the\nbackground. People who were ever in the sequence are skipped. Tell the user the number first. A\nlarge or newly imported audience answers 409 `opt_in_confirmation_required` until the call sends\n`confirm_opt_in: true`. Set it only after the user confirms that everyone in it agreed to hear from\nthem.",
+        "description": "Checks that the organization can send what the sequence sends, then turns it on. The\nsequence starts enrolling and sending at once. When it cannot send, answers 400\n`sequence_activation_blocked` with `blockers`, and nothing changes. `activation_warnings`\non success name email setup that may keep mail from landing. A paused sequence stays paused:\ncall `sequences_resume` for it. For a broadcast, call `sequences_start_schedule`: a broadcast\nsends nothing until its schedule starts. A sequence with a `deal_create`, `deal_move` or `deal_close` step also needs the scope\n`work_records:write`, else 403 `insufficient_scope`. A pipeline or stage that is archived or gone answers 422\n`deal_stage_unavailable`, and a closed stage 422 `deal_stage_closed`. A `deal_move` step needs a deal or an\nappointment in every start, else 422 `deal_move_needs_deal_start`, and a `deal_close` step 422\n`deal_close_needs_deal_start`. A Workflow that starts on a deal needs the\nscope `work_records:read`, and the pipeline and stage its start names get the same check. A sequence whose start\nor broadcast audience reaches a `deal_stages` rule needs that scope too.\nNo key or grant turns on a Workflow with a `deal_close` step, also not one of an owner: 403\n`deal_close_needs_owner_or_admin`. Ask the user to have an owner or admin turn it on in the app.\nAn `audience_joined` trigger with\n`addCurrentMembers: true` in its `config` also adds the people who are in the audience now,\nonce: `audience_members_queued` counts them, and each is checked for opt-out and consent in the\nbackground. People who were ever in the sequence are skipped. Tell the user the number first. A\nlarge or newly imported audience answers 409 `opt_in_confirmation_required` until the call sends\n`confirm_opt_in: true`. Set it only after the user confirms that everyone in it agreed to hear from\nthem.",
         "operationId": "sequences_activate",
         "parameters": [
           {
@@ -28595,7 +28595,7 @@
     },
     "/api/v1/sequences/{sequenceId}/resume": {
       "post": {
-        "description": "Each enrollment continues from its current step. Due times move later by the time spent paused, so the spacing stays the same. A sequence that is not paused answers 409 `sequence_not_paused` and nothing changes. Checks first that the organization can send what the sequence sends, as `sequences_activate` does. When it cannot, answers 400 `sequence_activation_blocked` with `blockers`: the sequence stays paused, and no enrollment or due time changes. Fix each blocker, then resume. A sequence with a step that would send nothing answers 409 `sequence_health_red` with the reason and its fix, and stays paused until the step is written or turned off. `activation_warnings` on success name email setup that may keep mail from landing, as on `sequences_activate`. A Workflow with a `deal_create` step also needs the scope `work_records:write`, and a pipeline and an open stage that are not archived.",
+        "description": "Each enrollment continues from its current step. Due times move later by the time spent paused, so the spacing stays the same. A sequence that is not paused answers 409 `sequence_not_paused` and nothing changes. Checks first that the organization can send what the sequence sends, as `sequences_activate` does. When it cannot, answers 400 `sequence_activation_blocked` with `blockers`: the sequence stays paused, and no enrollment or due time changes. Fix each blocker, then resume. A sequence with a step that would send nothing answers 409 `sequence_health_red` with the reason and its fix, and stays paused until the step is written or turned off. `activation_warnings` on success name email setup that may keep mail from landing, as on `sequences_activate`. A sequence with a `deal_create`, `deal_move` or `deal_close` step also needs the scope `work_records:write`, and a pipeline and an open stage that are not archived. A sequence whose start reaches a `deal_stages` rule needs the scope `work_records:read`. With a `deal_close` step it answers 403 `deal_close_needs_owner_or_admin`: an owner or admin resumes it in the app.",
         "operationId": "sequences_resume",
         "parameters": [
           {
@@ -28986,7 +28986,7 @@
     },
     "/api/v1/sequences/{sequenceId}/duplicate": {
       "post": {
-        "description": "Copies the steps, edges, triggers, exit conditions and send window into a new inactive draft, and returns the draft. A Workflow with a `deal_create` step also needs the scope `work_records:write`.",
+        "description": "Copies the steps, edges, triggers, exit conditions and send window into a new inactive draft, and returns the draft. A sequence with a `deal_create`, `deal_move` or `deal_close` step also needs the scope `work_records:write`, and one that reaches a `deal_stages` rule needs `work_records:read`.",
         "operationId": "sequences_duplicate",
         "parameters": [
           {
@@ -29128,7 +29128,7 @@
     },
     "/api/v1/sequences/{sequenceId}/enrollments/{enrollmentId}": {
       "get": {
-        "description": "The enrollment, each step run in the order it was scheduled with the step and edge it took, and each event (sent, delivered, opened, clicked, replied, bounced) oldest first. Invoice reminder resolved_subject and resolved_body are null without billing access (an owner, an admin, or a manager with the billing power). Organization keys without a role read null copy.\nOnce an Admin saves View on Contacts in Role access, that level decides which contacts the credential reaches.",
+        "description": "The enrollment, each step run in the order it was scheduled with the step and edge it took, and each event (sent, delivered, opened, clicked, replied, bounced) oldest first. Invoice reminder resolved_subject and resolved_body are null without billing access (an owner, an admin, or a manager with the billing power). Organization keys without a role read null copy. A run that a deal started says what happened to that deal. A caller that may not read the deal (no scope `work_records:read`, no View on Deals, or a deal at another location) gets 404.\nOnce an Admin saves View on Contacts in Role access, that level decides which contacts the credential reaches.",
         "operationId": "sequences_get_enrollment",
         "parameters": [
           {
@@ -29233,7 +29233,7 @@
     },
     "/api/v1/sequences/{sequenceId}/enrollments/{enrollmentId}/advance": {
       "post": {
-        "description": "Makes a contact enrollment’s pending run due now. Send windows still apply. Returns 404 when the contact enrollment is outside reach and 409 enrollment_not_waiting when no future run can advance, or when the contact is held at a paused step. A Workflow with a `deal_create` step, or a sequence that starts one, also needs the scope `work_records:write`, else 403 `insufficient_scope`.\nOnce an Admin saves View on Contacts in Role access, that level decides which contacts the credential reaches.",
+        "description": "Makes a contact enrollment’s pending run due now. Send windows still apply. Returns 404 when the contact enrollment is outside reach and 409 enrollment_not_waiting when no future run can advance, or when the contact is held at a paused step. A sequence with a `deal_create`, `deal_move` or `deal_close` step, or one that leads to such a step in another sequence, also needs the scope `work_records:write`, else 403 `insufficient_scope`. No key or grant advances a run of a Workflow with a `deal_close` step: 403 `deal_step_not_allowed`. A run that a deal started says what happened to that deal. A caller that may not read the deal (no scope `work_records:read`, no View on Deals, or a deal at another location) gets 404.\nOnce an Admin saves View on Contacts in Role access, that level decides which contacts the credential reaches.",
         "operationId": "sequences_advance_enrollment",
         "parameters": [
           {
@@ -29462,7 +29462,7 @@
     },
     "/api/v1/sequences/{sequenceId}/enrollments/{enrollmentId}/cancel": {
       "post": {
-        "description": "Cancels the enrollment (a contact, or an invoice reminder) and its pending sends, and returns it. Safe to retry: an enrollment that already ended is returned as it is.\nOnce an Admin saves View on Contacts in Role access, that level decides which contacts the credential reaches.",
+        "description": "Cancels the enrollment (a contact, or an invoice reminder) and its pending sends, and returns it. Safe to retry: an enrollment that already ended is returned as it is. A run that a deal started says what happened to that deal. A caller that may not read the deal (no scope `work_records:read`, no View on Deals, or a deal at another location) gets 404.\nOnce an Admin saves View on Contacts in Role access, that level decides which contacts the credential reaches.",
         "operationId": "sequences_cancel_enrollment",
         "parameters": [
           {
@@ -29690,7 +29690,7 @@
     },
     "/api/v1/sequences/{sequenceId}/replies": {
       "get": {
-        "description": "Each reply a contact sent to the sequence, newest first: who and when. A contact who replied twice\nhas two items, so `total` matches the `replied` count of `sequences_analytics`. `run_id` names one\nrun of a broadcast schedule, from `sequences_get_schedule`, and lists only the replies to that send.\n`page` is at most 1000 and `limit` at most 100.\nOnce an Admin saves View on Contacts in Role access, that level decides which contacts the credential reaches. The list and its total then leave the other replies out.",
+        "description": "Each reply a contact sent to the sequence, newest first: who and when. A contact who replied twice\nhas two items, so `total` matches the `replied` count of `sequences_analytics`. `run_id` names one\nrun of a broadcast schedule, from `sequences_get_schedule`, and lists only the replies to that send.\n`page` is at most 1000 and `limit` at most 100.\nOnce an Admin saves View on Contacts in Role access, that level decides which contacts the credential reaches. The list and its total then leave the other replies out.\nA run that a deal started says what happened to that deal. A caller that may not read the deal (no scope `work_records:read`, no View on Deals, or a deal at another location) reads null for `contact_id` and `name`. The reply stays in the list and the total.",
         "operationId": "sequences_list_replies",
         "parameters": [
           {
@@ -30213,7 +30213,7 @@
     },
     "/api/v1/sequences/{sequenceId}/schedule/start": {
       "post": {
-        "description": "Starts a broadcast sending on its schedule: the schedule moves to `scheduled`, `next_fire_at`\nnames the first send, and the sequence turns on. This is how a broadcast goes live:\n`sequences_activate` only turns the sequence on, and a broadcast sends nothing until its\nschedule starts. Also restarts a paused schedule. Checks that the organization can send what\nthe broadcast sends. When it cannot, answers 400 `sequence_activation_blocked` with\n`blockers`, and nothing changes. A schedule with no future send answers 400. Otherwise a\nschedule that is not `draft` or `paused` answers 409. An archived broadcast answers 409\n`sequence_archived`. Ask the user first: this sends to every contact in the audience. A list of at\nleast the email settings `opt_in_audience_threshold` people, or with a contact imported in the last\n`opt_in_import_days` days, answers 409 `opt_in_confirmation_required` with `opt_in` (the counts and\n`reasons`) until the call sends `confirm_opt_in: true`. Set it only after the user confirms that everyone\non the list agreed to hear from them.",
+        "description": "Starts a broadcast sending on its schedule: the schedule moves to `scheduled`, `next_fire_at`\nnames the first send, and the sequence turns on. This is how a broadcast goes live:\n`sequences_activate` only turns the sequence on, and a broadcast sends nothing until its\nschedule starts. Also restarts a paused schedule. Checks that the organization can send what\nthe broadcast sends. When it cannot, answers 400 `sequence_activation_blocked` with\n`blockers`, and nothing changes. A schedule with no future send answers 400. Otherwise a\nschedule that is not `draft` or `paused` answers 409. An archived broadcast answers 409\n`sequence_archived`. Ask the user first: this sends to every contact in the audience. A list of at\nleast the email settings `opt_in_audience_threshold` people, or with a contact imported in the last\n`opt_in_import_days` days, answers 409 `opt_in_confirmation_required` with `opt_in` (the counts and\n`reasons`) until the call sends `confirm_opt_in: true`. Set it only after the user confirms that everyone\non the list agreed to hear from them. An audience or saved view that reaches a `deal_stages` rule also needs the\nscope `work_records:read`, else 403 `insufficient_scope`.",
         "operationId": "sequences_start_schedule",
         "parameters": [
           {
@@ -30678,7 +30678,7 @@
     },
     "/api/v1/sequences/{sequenceId}/schedule/runs/{runId}/resume": {
       "post": {
-        "description": "Sends the run to the contacts who did not get it. Nobody gets it twice. The run moves back to\n`completed` when it had reached every contact before the stop, otherwise to `pending`, and it\ncarries on. A run that is not `stopped`, or whose schedule was set again since, answers 409.\nAsk the user first: this sends messages.",
+        "description": "Sends the run to the contacts who did not get it. Nobody gets it twice. The run moves back to\n`completed` when it had reached every contact before the stop, otherwise to `pending`, and it\ncarries on. A run that is not `stopped`, or whose schedule was set again since, answers 409.\nAn audience or saved view that reaches a `deal_stages` rule also needs the scope `work_records:read`, else 403\n`insufficient_scope`. Ask the user first: this sends messages.",
         "operationId": "sequences_resume_schedule_run",
         "parameters": [
           {
@@ -31059,7 +31059,7 @@
     },
     "/api/v1/sequences/{sequenceId}/audience-enrollments": {
       "post": {
-        "description": "Queues every contact the audience holds now (a static audience) or matches now (a dynamic\none), and answers 202 with how many it queued. Each contact then enrolls in the background,\nthrough the same opt-out and consent checks as an audience join. A contact who is opted out\nor suppressed, already active or paused in the sequence, or not linked to the location of a\nlocation-bound sequence is skipped. Contacts who join the audience later are not enrolled:\nfor that, give an automation an `audience_joined` trigger on the audience. A retry with the\nsame `idempotency_key` answers the first answer and queues nothing new. Without a key, a\nsecond call queues the members again, and those already in the sequence are skipped.\nAn inactive sequence answers 409 `sequence_inactive`, a paused one 409 `sequence_paused`, an\narchived audience 409 `audience_archived`. A broadcast takes contacts from its own audience,\nnot from this call. A sequence that starts a Workflow with a `deal_create` step also needs the scope\n`work_records:write`, else 403 `insufficient_scope`. Ask the user first: the sequence sends real messages.",
+        "description": "Queues every contact the audience holds now (a static audience) or matches now (a dynamic\none), and answers 202 with how many it queued. Each contact then enrolls in the background,\nthrough the same opt-out and consent checks as an audience join. A contact who is opted out\nor suppressed, already active or paused in the sequence, or not linked to the location of a\nlocation-bound sequence is skipped. Contacts who join the audience later are not enrolled:\nfor that, give an automation an `audience_joined` trigger on the audience. A retry with the\nsame `idempotency_key` answers the first answer and queues nothing new. Without a key, a\nsecond call queues the members again, and those already in the sequence are skipped.\nAn inactive sequence answers 409 `sequence_inactive`, a paused one 409 `sequence_paused`, an\narchived audience 409 `audience_archived`. A broadcast takes contacts from its own audience,\nnot from this call. A sequence with a `deal_create`, `deal_move` or `deal_close` step, or one that leads to\nsuch a step in another sequence, also needs the scope `work_records:write`, and an audience that reaches a\n`deal_stages` rule needs `work_records:read`, else 403 `insufficient_scope`. No key or grant enrolls into a\nWorkflow with a `deal_close` step: 403 `deal_step_not_allowed`. So does a caller without Edit on every deal, for a\nsequence with a `deal_move` step or one that leads to it. Ask the user first: the sequence sends real messages.",
         "operationId": "sequences_enroll_audience",
         "parameters": [
           {
@@ -58832,7 +58832,7 @@
     },
     "/api/v1/marketing-agent/sessions/{sessionId}/approve": {
       "post": {
-        "description": "Runs each action of the proposed plan, which can create, change, turn on and turn off sequences.\nA sequence turned on sends to the contacts it enrolls. Send the `version` and `plan_hash` you read,\nso you approve the plan you saw: another one answers 409. Read each action’s outcome in `results`.\nAn action on a Workflow with a `deal_create` step fails without the scope `work_records:write`.",
+        "description": "Runs each action of the proposed plan, which can create, change, turn on and turn off sequences.\nA sequence turned on sends to the contacts it enrolls. Send the `version` and `plan_hash` you read,\nso you approve the plan you saw: another one answers 409. Read each action’s outcome in `results`.\nAn action on a sequence with a `deal_create`, `deal_move` or `deal_close` step fails without the scope `work_records:write`,\nand one on a Workflow that starts on a deal fails without `work_records:read`.\nA plan with a `deal_stages` rule, or with an audience that reaches one, also needs the scope `work_records:read`.",
         "operationId": "marketing_agent_approve",
         "parameters": [
           {
@@ -85287,7 +85287,7 @@
             "type": "string",
             "nullable": true,
             "format": "uuid",
-            "description": "Null for an invoice reminder"
+            "description": "Null for an invoice reminder, and for a run that a deal the caller may not read started"
           },
           "document_id": {
             "type": "string",
@@ -85298,7 +85298,7 @@
           "contact_name": {
             "type": "string",
             "nullable": true,
-            "description": "Null when the contact row was deleted"
+            "description": "Null when the contact row was deleted, or when a deal the caller may not read started the run"
           },
           "contact_email": {
             "type": "string",
@@ -85365,7 +85365,7 @@
           "last_email_subject": {
             "type": "string",
             "nullable": true,
-            "description": "Subject of that last email. Null for an invoice reminder when the caller has no billing access."
+            "description": "Subject of that last email. Null for an invoice reminder when the caller has no billing access. Null for a run that a deal the caller may not read started."
           },
           "next_step_due_at": {
             "type": "string",
@@ -90982,7 +90982,7 @@
             "pattern": "^[a-zA-Z0-9_.]+$",
             "maxLength": 200,
             "example": "total_calls",
-            "description": "The contact field the rule tests. Either a contact column: `display_name`, `email`, `phone_number` (text); `total_calls` (number); `first_seen_at`, `last_seen_at`, `created_at`, `updated_at` (dates, compared as ISO 8601 strings). Or `field_values.<key>`, which reads a CRM custom field of this organization: `<key>` is the name of an enabled custom field (letters, digits and underscore only). A custom field of type number or currency compares as a number, date or datetime as an ISO 8601 string, boolean as true or false, and any other type as text. To filter by pipeline stage, use the `audience_field` that `contacts_list_stages` answers, with stage ids as values. Three fields test records linked to the contact. `tags`: tag ids. `audiences`: audience ids. A static audience matches its members and a dynamic audience matches its own rules, through at most 3 nested audiences. `deal_stages`: the `pipelineStageId` of a deal that is not archived. These take `in` and `not_in` with a list, and `tags` and `deal_stages` also take `exists` and `not_exists`. Any other field makes `audiences_preview_count`, and `audiences_count` and `audiences_list_members` on a dynamic audience, answer 400. Create and update check only its format, at most 200 characters."
+            "description": "The contact field the rule tests. Either a contact column: `display_name`, `email`, `phone_number` (text); `total_calls` (number); `first_seen_at`, `last_seen_at`, `created_at`, `updated_at` (dates, compared as ISO 8601 strings). Or `field_values.<key>`, which reads a CRM custom field of this organization: `<key>` is the name of an enabled custom field (letters, digits and underscore only). A custom field of type number or currency compares as a number, date or datetime as an ISO 8601 string, boolean as true or false, and any other type as text. To filter by pipeline stage, use the `audience_field` that `contacts_list_stages` answers, with stage ids as values. Three fields test records linked to the contact. `tags`: tag ids. `audiences`: audience ids. A static audience matches its members and a dynamic audience matches its own rules, through at most 3 nested audiences. `deal_stages`: ids of pipeline stages, the `statuses` of `work_types_list`. These take `in` and `not_in` with a list, and `tags` and `deal_stages` also take `exists` and `not_exists`. An archived deal never counts. `deal_stages` with `in` or `not_in` reads open and closed deals, and with `exists` or `not_exists` only open ones. A rule on it needs the scope `work_records:read`. Any other field makes `audiences_preview_count`, and `audiences_count` and `audiences_list_members` on a dynamic audience, answer 400. Create and update check only its format, at most 200 characters."
           },
           "op": {
             "type": "string",
@@ -94321,7 +94321,7 @@
           },
           "step_action_types": {
             "type": "array",
-            "description": "Every `action_config.type` an `action` step of a Sequence or a broadcast may take. `post_to_slack` is listed only while Slack is connected, and `move_stage` only while the organization has a pipeline stage field. `assign` and `deal_create` are not listed, because only a Workflow takes them.",
+            "description": "Every `action_config.type` an `action` step of a Sequence or a broadcast may take. `post_to_slack` is listed only while Slack is connected, and `move_stage` only while the organization has a pipeline stage field. `assign`, `deal_create` and `deal_close` are not listed, because only a Workflow takes them. A broadcast also refuses `deal_move`.",
             "items": {
               "type": "string",
               "enum": [
@@ -94333,13 +94333,15 @@
                 "assign",
                 "move_stage",
                 "start_sequence_run",
-                "deal_create"
+                "deal_create",
+                "deal_move",
+                "deal_close"
               ]
             }
           },
           "workflow_step_action_types": {
             "type": "array",
-            "description": "Every `action_config.type` an `action` step of a Workflow may take: `step_action_types`, `assign` and `deal_create`, less `start_sequence_run`, because only a Sequence starts a Workflow.",
+            "description": "Every `action_config.type` an `action` step of a Workflow may take: `step_action_types`, `assign`, `deal_create` and `deal_close`, less `start_sequence_run`, because only a Sequence starts a Workflow.",
             "items": {
               "type": "string",
               "enum": [
@@ -94351,7 +94353,9 @@
                 "assign",
                 "move_stage",
                 "start_sequence_run",
-                "deal_create"
+                "deal_create",
+                "deal_move",
+                "deal_close"
               ]
             }
           }
@@ -94438,7 +94442,7 @@
           },
           "workflow_only": {
             "type": "boolean",
-            "description": "True when only a Workflow takes this start, such as `schedule`, `webhook` or `member_left`"
+            "description": "True when only a Workflow takes this start, such as `schedule`, `webhook` or `deal_created`"
           },
           "workflow_label": {
             "type": "string",
@@ -95385,9 +95389,11 @@
               "assign",
               "move_stage",
               "start_sequence_run",
-              "deal_create"
+              "deal_create",
+              "deal_move",
+              "deal_close"
             ],
-            "description": "`add_tag` and `remove_tag` change one tag on the contact. `update_field` sets one contact field. `remove_from_sequences` ends the contact's enrollment in one other automation, or in all the others. `post_to_slack` posts a message to a channel of the organization's Slack workspace. It saves without a connection, but turning the sequence on answers the blocker `slack_not_connected` until `slack_get_status` says `connected`. `assign`, which only a Workflow takes, gives the contact to one person, or to a team in turns, and in a `member_left` Workflow moves every record of the person who left. `move_stage` moves the contact to a stage of the pipeline stage field. `start_sequence_run` starts a Workflow for the contact, and only a Sequence takes it. `deal_create`, which only a Workflow takes, makes a deal for the contact in one pipeline and stage, and makes none while the contact has an open deal in that pipeline. A key needs the scope `work_records:write` to save, copy, turn on or run a Workflow with it, to make its webhook secret, or to save a Sequence that starts it, else 403 `insufficient_scope`. To save it or turn it on, a key bound to a person or a role that may not create deals, or to a Member, gets 403 `deal_step_not_allowed`. `sequences_capabilities` lists the types the organization can use."
+            "description": "`add_tag` and `remove_tag` change one tag on the contact. `update_field` sets one contact field. `remove_from_sequences` ends the contact's enrollment in one other automation, or in all the others. `post_to_slack` posts a message to a channel of the organization's Slack workspace. It saves without a connection, but turning the sequence on answers the blocker `slack_not_connected` until `slack_get_status` says `connected`. `assign`, which only a Workflow takes, gives the contact to one person, or to a team in turns, and in a `member_left` Workflow moves every record of the person who left. `move_stage` moves the contact to a stage of the pipeline stage field. `start_sequence_run` starts a Workflow for the contact, and only a Sequence takes it. `deal_create`, which only a Workflow takes, makes a deal for the contact in one pipeline and stage, and makes none while the contact has an open deal in that pipeline. `deal_move` moves the one open deal of the contact to a stage of its pipeline. A Workflow and a Sequence take it, and a broadcast does not. Each start must be on a deal or carry an appointment, else 422 `deal_move_needs_deal_start`. In a run that a deal started it moves that deal. `deal_close`, which only a Workflow takes, marks the deal that started the run, or else the one open deal of the contact, as won or lost, in the pipeline of the deal. Its starts follow the same rule, else 422 `deal_close_needs_deal_start`. No key can turn on, resume or change a live Workflow with it: 403 `deal_close_needs_owner_or_admin`. An owner or admin does that in the app, and the Workflow then closes deals with no approval for each one. For the deal types a key needs the scope `work_records:write` to save, copy, turn on or run the sequence, to enroll a contact in it, to make its webhook secret, or to save a sequence that leads to it, else 403 `insufficient_scope`. To save the step or turn it on, a key bound to a person or a role that may not create, move or close deals, or to a Member, gets 403 `deal_step_not_allowed`. `sequences_capabilities` lists the types the organization can use."
           },
           "tag": {
             "type": "string",
@@ -95498,12 +95504,27 @@
           "work_type_id": {
             "type": "string",
             "format": "uuid",
-            "description": "Required on `deal_create`: the `id` of a pipeline from `work_types_list`. An unknown one answers 422 `deal_stage_unavailable`, and so does an archived one, unless the saved step already names it. Turning the Workflow on needs a pipeline that is not archived."
+            "description": "Required on `deal_create` and `deal_move`: the `id` of a pipeline from `work_types_list`. An unknown one answers 422 `deal_stage_unavailable`, and so does an archived one, unless the saved step already names it. Turning the sequence on needs a pipeline that is not archived."
           },
           "status_id": {
             "type": "string",
             "format": "uuid",
-            "description": "Required on `deal_create`: the `id` of an open stage of that pipeline, where the deal starts. An unknown stage answers 422 `deal_stage_unavailable`, and a won or lost one 422 `deal_stage_closed`. An archived stage follows the rule of `work_type_id`."
+            "description": "Required on `deal_create` and `deal_move`: the `id` of an open stage of that pipeline, where the new deal starts or the deal goes. An unknown stage answers 422 `deal_stage_unavailable`, and a won or lost one 422 `deal_stage_closed`. An archived stage follows the rule of `work_type_id`."
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "won",
+              "lost"
+            ],
+            "description": "Required on `deal_close`. The deal goes to the first won or lost stage of its pipeline that is not archived."
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 10000,
+            "description": "Why the deal closed. Required on `deal_close` with `outcome` `lost`, else 422 `deal_close_reason_required`. Optional with `won`.",
+            "x-iris-untrusted-text": "business_fact"
           }
         },
         "required": [
@@ -96056,6 +96077,32 @@
           "restricted"
         ]
       },
+      "WorkflowRunDealDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Read it with `work_records_get`"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "description": "The title of the deal",
+            "x-iris-untrusted-text": "business_fact"
+          },
+          "restricted": {
+            "type": "boolean",
+            "description": "True without the scope `work_records:read`, or when the deal is outside the key's locations"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "restricted"
+        ]
+      },
       "WorkflowRunNamedDto": {
         "type": "object",
         "properties": {
@@ -96111,7 +96158,7 @@
           "reason": {
             "type": "string",
             "nullable": true,
-            "description": "Why an action step skipped or failed, such as `has_open_deal` or `stage_unavailable`. A `deal_create` step skips with `has_open_deal`, `not_needed` or `deal_outside_location`. On a step with `fallback: false` and `fallback_reason: \"no_rule_matched\"` that did not skip: why nobody got the lead, such as `needs_approval_not_supported`",
+            "description": "Why an action step skipped or failed, such as `has_open_deal` or `stage_unavailable`. A `deal_create` step skips with `has_open_deal`, `not_needed` or `deal_outside_location`. A `deal_move` step skips with `no_open_deal`, `several_open_deals`, `deal_in_other_pipeline`, `already_in_stage`, `transition_not_allowed`, `stage_requirements_unmet`, `deal_closed` or `deal_outside_location`. A `deal_close` step skips with `no_open_deal`, `several_open_deals`, `deal_outside_location`, `deal_closed`, `transition_not_allowed`, `stage_requirements_unmet` or `no_close_stage`. On a step with `fallback: false` and `fallback_reason: \"no_rule_matched\"` that did not skip: why nobody got the lead, such as `needs_approval_not_supported`",
             "x-iris-untrusted-text": false
           },
           "fallback": {
@@ -96184,6 +96231,16 @@
           "subject": {
             "$ref": "#/components/schemas/WorkflowRunSubjectDto"
           },
+          "work_record": {
+            "nullable": true,
+            "description": "The deal that started the run, with a start such as `deal_stage_changed`. Null for every other start",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkflowRunDealDto"
+              }
+            ]
+          },
           "start_type": {
             "type": "string",
             "description": "The start that fired: a trigger key such as `form_submitted`, `manual` for Run now, or `sequence_step`",
@@ -96233,6 +96290,7 @@
           "id",
           "status",
           "subject",
+          "work_record",
           "start_type",
           "started_by_membership_id",
           "stopped_step_key",
@@ -96326,7 +96384,7 @@
           "config": {
             "type": "object",
             "additionalProperties": true,
-            "description": "Trigger settings"
+            "description": "Trigger settings. Only a Workflow takes the starts on a deal, and a key needs the scope `work_records:read` to save, copy, revert, resume or turn on a Workflow with one, else 403 `insufficient_scope`. `deal_created` takes `{ \"work_type_id\" }`, or `{}` for every pipeline. `deal_stage_changed` needs `{ \"work_type_id\", \"status_id\" }`, a pipeline and one of its open stages from `work_types_list`. `deal_closed` takes `{ \"outcome\", \"work_type_id\" }`: `won` or `lost`, and a pipeline. Leave out `outcome` for both, and `work_type_id` for every pipeline. A pipeline or stage that is archived or gone answers 422 `deal_stage_unavailable`."
           }
         },
         "required": [
@@ -96589,7 +96647,7 @@
           "trigger_config": {
             "type": "object",
             "additionalProperties": true,
-            "description": "Settings of the primary trigger"
+            "description": "Settings of the primary trigger, as in `triggers`"
           },
           "triggers": {
             "description": "Every trigger. The first is the primary one and must match `trigger_type` when both are sent.",
@@ -96722,7 +96780,7 @@
           "trigger_config": {
             "type": "object",
             "additionalProperties": true,
-            "description": "Settings of the primary trigger"
+            "description": "Settings of the primary trigger, as in `triggers`"
           },
           "triggers": {
             "description": "Every trigger. The first is the primary one and must match `trigger_type` when both are sent.",
@@ -98788,7 +98846,7 @@
             "type": "string",
             "nullable": true,
             "format": "uuid",
-            "description": "Null when the contact was deleted"
+            "description": "Null when the contact was deleted, or when a deal the caller may not read started the run"
           },
           "name": {
             "type": "string",
@@ -116623,6 +116681,12 @@
             "type": "string",
             "nullable": true,
             "x-iris-untrusted-text": false
+          },
+          "label": {
+            "type": "string",
+            "nullable": true,
+            "description": "The current name of the workflow or sequence that made the change. Null for any other kind, when the workflow was deleted, and for a credential without sequences:read.",
+            "x-iris-untrusted-text": "business_fact"
           }
         },
         "required": [
@@ -116630,7 +116694,8 @@
           "user_id",
           "credential_id",
           "on_behalf_of",
-          "conversation_key"
+          "conversation_key",
+          "label"
         ]
       },
       "WorkRecordCloseDateChangeDto": {

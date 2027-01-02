@@ -1079,8 +1079,9 @@ and a primary flag.
 3. Confirm with the user before calling `sequences_advance_enrollment` with `sequences:write`.
    Only contact enrollments can advance. A 404 means the contact enrollment is outside reach.
    Send windows still apply. A 409 `enrollment_not_waiting` means no pending run can advance.
-   A Workflow with a `deal_create` step, or a sequence that starts one, also needs `work_records:write`,
-   to advance a run and to enroll with `sequences_enroll` or `sequences_enroll_audience`.
+   A sequence with a `deal_create`, `deal_move` or `deal_close` step, or one that leads to such a sequence, also needs `work_records:write`,
+   to advance a run and to enroll with `sequences_enroll` or `sequences_enroll_audience`. A Workflow with a `deal_close` step
+   answers 403 `deal_step_not_allowed` to each of them, with any scope: its runs go on by themselves.
 4. Read `sequences_get_enrollment` to see who advanced the run and when.
 
 ### Contact endpoints and addresses
@@ -1116,6 +1117,8 @@ A credential that may not view `contact.endpoints` gets null for `contact_email`
 `field_not_searchable` for the `email` filter. Then filter with `contact_id`. While no View on
 Contacts is saved in Role access, a credential limited to locations gets the same nulls for a contact outside
 them, and `email` finds no such contact. A saved View decides instead, and leaves the row out.
+A row with null for `contact_id` and `contact_name` can be a run that a deal started, when the credential may not read
+that deal. Say that the person is hidden, not that the contact was deleted.
 
 ### 3. Enroll a contact without double-enrolling
 
@@ -1382,10 +1385,13 @@ A Workflow is a sequence of `kind: "workflow"`. It changes records and never sen
    - A lead that matches no rule goes to the default owner too, when the else edge of the Branch has a null `to_step_key` and a path of the Branch reaches an `assign` step. The save marks that edge with `condition.toDefaultOwner: true`. Do not send the mark. A Workflow saved before 2026-12-30 gets it on its next save, so ask the user before you save one only for this.
    - A `member_left` Workflow with `{"type": "assign", "to": "person", "staff_id": "<id>", "mode": "move"}` moves a leaver's records. Only an owner or admin may save it, and it covers every location.
    - To make a deal for the contact, add `{"type": "deal_create", "work_type_id": "<pipeline id>", "status_id": "<stage id>"}`. Call `work_types_list` and `work_types_get`, and choose a `pipeline` type and one of its stages with `category` `not_started` or `in_progress` and a null `archived_at`. The deal gets the contact's name, no amount, and the contact's owner when that person can own it, else the default owner, else the next person of the pipeline's round robin. The key also needs `work_records:write`, to save, turn on, resume or run the Workflow, to make its webhook secret, or to save a Sequence that starts it. On 403 `deal_step_not_allowed`, tell the user that an owner or admin must save it. On 422 `deal_stage_unavailable` or `deal_stage_closed`, ask the user for another pipeline or stage.
+   - To move the open deal of the contact, add `{"type": "deal_move", "work_type_id": "<pipeline id>", "status_id": "<stage id>"}`, with the same choice of stage, the same scope and the same refusals as `deal_create`. A Sequence takes it too, and a broadcast does not. Every trigger must be on a deal or carry an appointment, such as `{"type": "event", "config": {"event_name": "appointment_created"}}`. In a run that a deal started it moves that deal. On 422 `deal_move_needs_deal_start`, ask the user for another start.
+   - To start from a deal, use the trigger `{"type": "deal_created", "config": {}}`, `{"type": "deal_stage_changed", "config": {"work_type_id": "<pipeline id>", "status_id": "<stage id>"}}` or `{"type": "deal_closed", "config": {"outcome": "won"}}`. `deal_created` and `deal_closed` take a `work_type_id` too. The key also needs `work_records:read`. To start from one form, send `{"type": "form_submitted", "config": {"formId": "<form id>"}}`.
+   - To mark the open deal of the contact as won or lost, add `{"type": "deal_close", "outcome": "lost", "reason": "Price"}` or `{"type": "deal_close", "outcome": "won"}`. Lost always needs a `reason`, else 422 `deal_close_reason_required`: ask the user for it, and do not make one up. Only a Workflow takes the step, with the same scope and the same starts as `deal_move` (422 `deal_close_needs_deal_start`). You can save it in a Workflow that is off. You cannot turn that Workflow on, resume it, or change what it does while it is on or paused: 403 `deal_close_needs_owner_or_admin`, also with the key of an owner. Tell the user that an owner or admin must do it in the app, and that the Workflow then closes deals with no approval for each one. Do not start this Workflow from a Sequence with `start_sequence_run`: the save passes, but the run stops with `chained_run_cannot_close` and closes nothing.
 3. For a `webhook` start, call `sequences_rotate_webhook_secret` with `confirm: true` and give the secret to the user once. Iris shows only its last 4 characters after. A webhook Workflow turns on only after this.
 4. Show the saved draft and ask before you call `sequences_activate`. A live Workflow changes real records.
 5. On a by-hand Workflow, call `sequences_run` with `contact_ids` and `confirm: true`. On a scheduled one, call it with no contacts to fire it once now. `sequences_enroll` on a Workflow answers 409 `use_sequences_run`.
-6. Read what it did with `sequences_list_runs`. A run that stopped names the step and a `stop_code`, such as `needs_approval_not_supported` when the `contact.edit` rule asks for an approval. Each run's `steps` lists the steps it reached. On an assign step, `assignee` names who took the lead, and `fallback: true` with `fallback_reason: "nobody_free"` means nobody on the `team` was free, so the default owner took it, or the business owner when the default owner could not. On a Branch step, `fallback_reason: "no_rule_matched"` means the lead matched no rule and went the same way. With `fallback: false` there, nobody got the lead and `reason` says why. On a `deal_create` step, `result: "skipped"` means it made no deal and the run went on: `has_open_deal` when the contact has an open deal in that pipeline, `deal_outside_location` when the contact left the Workflow's location, or `not_needed`. A run that stopped with `pipeline_unavailable`, `stage_unavailable` or `stage_closed` needs another pipeline or stage in the step.
+6. Read what it did with `sequences_list_runs`. A run that stopped names the step and a `stop_code`, such as `needs_approval_not_supported` when the `contact.edit` rule asks for an approval. Each run's `steps` lists the steps it reached. On an assign step, `assignee` names who took the lead, and `fallback: true` with `fallback_reason: "nobody_free"` means nobody on the `team` was free, so the default owner took it, or the business owner when the default owner could not. On a Branch step, `fallback_reason: "no_rule_matched"` means the lead matched no rule and went the same way. With `fallback: false` there, nobody got the lead and `reason` says why. On a `deal_create` step, `result: "skipped"` means it made no deal and the run went on: `has_open_deal` when the contact has an open deal in that pipeline, `deal_outside_location` when the contact left the Workflow's location, or `not_needed`. On a `deal_move` step it means no deal moved: `no_open_deal`, `several_open_deals` when each owner got a notice that asks which one to move, `deal_in_other_pipeline`, `already_in_stage`, `transition_not_allowed` when the pipeline does not allow that move, `stage_requirements_unmet` when the deal lacks a field that the stage requires, `deal_closed` or `deal_outside_location`. On a `deal_close` step the reasons are the same, less `deal_in_other_pipeline` and `already_in_stage`, and with `no_close_stage` when the pipeline has no won or lost stage. A run that stopped with `pipeline_unavailable`, `stage_unavailable` or `stage_closed` needs another pipeline or stage in the step. One that stopped with `deal_close_needs_owner_or_admin` needs an owner or admin to turn the Workflow off and on again in the app. One that stopped with `chained_run_cannot_close` was started by a Sequence, and only a start of the Workflow itself can close a deal.
 
 ### 8a. Reserve a time while the customer decides
 
@@ -1621,7 +1627,10 @@ change `definition_revision`.
    reads an enabled CRM custom field. To filter by pipeline stage, call `contacts_list_stages`:
    use its `audience_field` as the `field`, with stage ids as values. To filter by linked records,
    use `tags` with tag ids, `audiences` with audience ids from `audiences_list`, or `deal_stages`
-   with deal stage ids, each with `in` or `not_in`.
+   with stage ids, each with `in` or `not_in`. The stage ids of `deal_stages` are the `statuses` of
+   `work_types_list`. `deal_stages` with `exists` matches a contact with an open deal, and with
+   `not_exists` a contact with none. A `deal_stages` rule needs the scope `work_records:read`,
+   also to save a sequence that holds it, and to send to or enroll an audience that reaches it.
 3. Call `audiences_preview_count` with the definition, either as the whole body (`match` and
    `rules` at the top) or wrapped in `definition` as `audiences_create` takes it. Both shapes at
    once answer 400. A 400 names the field, op or value to fix. If the answer has `ignored_keys`,
@@ -3785,6 +3794,7 @@ If the request is rejected or expires, nothing closes. The agent may ask again.
    `won_stage_id` is the last open stage of a won deal, and null on every other deal.
    `work_records_list_history` shows each stage move as a row with `status_change` `{from, to, reason}`.
    A move to another pipeline also has `work_type_change` `{from, to}`, each `{id, label}`.
+   When a Workflow made the change, `actor.kind` is `sequence` and `actor.label` is its name (needs `sequences:read`).
    `can_close` is true for an owner, admin or manager. For a member it is true for any record they can read, unless
    `organization_get` shows `member_close_own_only: true`; then only for a record they own. It describes the person
    behind the credential. It is null for an organization key, which has no person, and write answers for such a key
