@@ -33955,7 +33955,7 @@
     },
     "/api/v1/members/{membershipId}/manager-powers": {
       "put": {
-        "description": "Replaces the whole set. Each power applies only at the manager’s locations. The person must be a MANAGER.\nAn OWNER or ADMIN calls it with a personal credential, and a MANAGER only where this description says so.\nAny other MEMBER’s or MANAGER’s credential gets 403 `insufficient_role`, and an organization key gets 403\n`no_acting_user`: a change to a person is made by a person.\nNobody changes their own membership with it, and an ADMIN never changes an OWNER (403 `ACCESS_DENIED`, unless a 409 of this operation already refuses the OWNER’s role).\nRead the member with `members_get` first and send its `updated_at` as `expected_updated_at`.",
+        "description": "Replaces all powers for a MANAGER. The `media` power covers the whole business.\nOther powers apply only at the manager’s locations.\nAn OWNER or ADMIN calls it with a personal credential, and a MANAGER only where this description says so.\nAny other MEMBER’s or MANAGER’s credential gets 403 `insufficient_role`, and an organization key gets 403\n`no_acting_user`: a change to a person is made by a person.\nNobody changes their own membership with it, and an ADMIN never changes an OWNER (403 `ACCESS_DENIED`, unless a 409 of this operation already refuses the OWNER’s role).\nRead the member with `members_get` first and send its `updated_at` as `expected_updated_at`.",
         "operationId": "members_set_manager_powers",
         "parameters": [
           {
@@ -60632,6 +60632,325 @@
         "x-member-access": "open"
       }
     },
+    "/api/v1/email-design/images": {
+      "get": {
+        "description": "Lists up to 48 images per page, newest first. Use `folder` to limit the images to one folder.\nSend `next_cursor` as `cursor` with the same filter until `next_cursor` is null.\nFolder counts and storage totals cover the whole business. `folders` always includes Logos and Photos, even when empty.",
+        "operationId": "email_design_list_images",
+        "parameters": [
+          {
+            "name": "folder",
+            "required": false,
+            "in": "query",
+            "description": "Only images in this folder. Omit for all folders.",
+            "schema": {
+              "maxLength": 60,
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Send the previous page’s `next_cursor`. Omit for the first page.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailDesignMediaImageListDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid cursor or folder name"
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not carry the `email_design:read` scope; `required` names it. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "List the media library images",
+        "tags": [
+          "Email design",
+          "Public API"
+        ],
+        "x-iris-scope": "email_design:read",
+        "x-member-access": "open"
+      }
+    },
+    "/api/v1/email-design/images/{imageId}": {
+      "get": {
+        "description": "Use an id from `email_design_list_images` to get the public URL, folder and details of one image.",
+        "operationId": "email_design_get_image",
+        "parameters": [
+          {
+            "name": "imageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailDesignMediaImageDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not carry the `email_design:read` scope; `required` names it. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such media library image in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Get one media library image",
+        "tags": [
+          "Email design",
+          "Public API"
+        ],
+        "x-iris-scope": "email_design:read",
+        "x-member-access": "open"
+      },
+      "patch": {
+        "description": "An owner, admin or manager with `media` can change the folder without changing the public URL. Send the image’s `updated_at` as `expected_updated_at` to move it only if it has not changed.",
+        "operationId": "email_design_update_image",
+        "parameters": [
+          {
+            "name": "imageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "expected_updated_at",
+            "required": false,
+            "in": "query",
+            "description": "The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailDesignMediaImageUpdateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailDesignMediaImageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The folder name must have 1 to 60 characters after trimming."
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not carry the `email_design:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `media` power, across the whole business. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such media library image in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`stale_revision`: the record changed after the `expected_updated_at` you sent, and nothing changed. Read it again before you decide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Move a media library image to a folder",
+        "tags": [
+          "Email design",
+          "Public API"
+        ],
+        "x-iris-changes": [
+          "email_design"
+        ],
+        "x-iris-reverse": {
+          "restore": {
+            "operation": "email_design_get_image",
+            "args": {
+              "imageId": "request.imageId"
+            }
+          }
+        },
+        "x-iris-scope": "email_design:write",
+        "x-manager-power": "media",
+        "x-member-access": "deny"
+      }
+    },
     "/api/v1/email-design/frame-parts": {
       "get": {
         "description": "The organization’s header and footer parts, each kind’s default first, then by name. `kind` narrows the list to one kind.",
@@ -85782,7 +86101,8 @@
                 "appointments",
                 "access_levels",
                 "groups",
-                "billing"
+                "billing",
+                "media"
               ]
             }
           }
@@ -100088,7 +100408,8 @@
                 "appointments",
                 "access_levels",
                 "groups",
-                "billing"
+                "billing",
+                "media"
               ]
             }
           },
@@ -100229,7 +100550,8 @@
                 "appointments",
                 "access_levels",
                 "groups",
-                "billing"
+                "billing",
+                "media"
               ]
             }
           }
@@ -112752,6 +113074,152 @@
         },
         "required": [
           "sent_to"
+        ]
+      },
+      "EmailDesignMediaImageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "url": {
+            "type": "string",
+            "x-iris-untrusted-text": false
+          },
+          "name": {
+            "type": "string",
+            "x-iris-untrusted-text": "business_fact"
+          },
+          "folder": {
+            "type": "string",
+            "x-iris-untrusted-text": "business_fact"
+          },
+          "content_type": {
+            "type": "string",
+            "x-iris-untrusted-text": false
+          },
+          "size_bytes": {
+            "type": "integer"
+          },
+          "width": {
+            "type": "integer",
+            "x-iris-untrusted-text": false,
+            "nullable": true
+          },
+          "height": {
+            "type": "integer",
+            "x-iris-untrusted-text": false,
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by_name": {
+            "type": "string",
+            "nullable": true,
+            "x-iris-untrusted-text": false
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "name",
+          "folder",
+          "content_type",
+          "size_bytes",
+          "width",
+          "height",
+          "created_at",
+          "updated_at",
+          "created_by_name"
+        ]
+      },
+      "EmailDesignMediaImageFolderDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "x-iris-untrusted-text": "business_fact"
+          },
+          "count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "count"
+        ]
+      },
+      "EmailDesignMediaImageStorageDto": {
+        "type": "object",
+        "properties": {
+          "used": {
+            "type": "integer",
+            "description": "Bytes in use"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Storage limit in bytes"
+          },
+          "full": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "used",
+          "limit",
+          "full"
+        ]
+      },
+      "EmailDesignMediaImageListDto": {
+        "type": "object",
+        "properties": {
+          "images": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmailDesignMediaImageDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true,
+            "x-iris-untrusted-text": false
+          },
+          "folders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmailDesignMediaImageFolderDto"
+            }
+          },
+          "storage": {
+            "$ref": "#/components/schemas/EmailDesignMediaImageStorageDto"
+          }
+        },
+        "required": [
+          "images",
+          "next_cursor",
+          "folders",
+          "storage"
+        ]
+      },
+      "EmailDesignMediaImageUpdateDto": {
+        "type": "object",
+        "properties": {
+          "folder": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "The new folder name, 1 to 60 characters after trimming."
+          }
+        },
+        "required": [
+          "folder"
         ]
       },
       "EmailFramePartDto": {

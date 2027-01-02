@@ -151,8 +151,8 @@ Call `me_get` to see the organization, the key's scopes and the full scope catal
 | `marketing_agent:write` | Start, answer, approve and cancel your own marketing agent sessions |
 | `email_settings:read` | Read the email sending settings, without the stored credential |
 | `email_settings:write` | Save, delete, check and test the email sending settings |
-| `email_design:read` | Read the email brand frame, templates, headers and footers |
-| `email_design:write` | Change the email brand frame, templates, headers and footers, and send a designed email to yourself |
+| `email_design:read` | Read the email brand frame, templates, headers, footers and media library images |
+| `email_design:write` | Change the email brand frame, templates, headers and footers, move images between folders and send a test email to yourself |
 | `billing:read` | Read the subscription, available plans, AI credit balance, and current-window credit usage, and preview what a plan switch would cost (an owner or a person who pays for Iris) |
 | `billing:write` | Switch the subscription's plan and reactivate a subscription set to cancel (an owner or a person who pays for Iris) |
 | `organizations:write` | Create another organization you own |

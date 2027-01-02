@@ -3358,6 +3358,14 @@ Get one header or footer
 
 - `partId` (path, string uuid, required)
 
+### email_design_get_image
+
+`GET /api/v1/email-design/images/{imageId}`. Scope: `email_design:read`. Member: `open`.
+
+Get one media library image
+
+- `imageId` (path, string uuid, required)
+
 ### email_design_get_template
 
 `GET /api/v1/email-design/templates/{templateId}`. Scope: `email_design:read`. Member: `open`.
@@ -3379,6 +3387,15 @@ Get the unsubscribe link settings
 List the headers and footers
 
 - `kind` (query, string, one of `header`, `footer`): Only headers or only footers. Leave it out for both.
+
+### email_design_list_images
+
+`GET /api/v1/email-design/images`. Scope: `email_design:read`. Member: `open`.
+
+List the media library images
+
+- `folder` (query, string): Only images in this folder. Omit for all folders.
+- `cursor` (query, string): Send the previous page’s `next_cursor`. Omit for the first page.
 
 ### email_design_list_templates
 
@@ -3444,6 +3461,16 @@ Change a header or footer
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
 - `name` (body, string): Unique among the organization’s parts of its kind
 - `blocks` (body, array of object): The part’s blocks, in the block format of a document’s `blocks`. Iris sanitizes them on write and on read. Block types: `heading`, `text`, `list`, `button`, `image`, `divider`, `spacer`, `html`, `social`, `video` and `table`, inside `columns` and `section` containers. Each of those blocks may set `format.padding` (`small`, `medium` or `large`), and a `section` keeps its own `padding` (`normal` or `tight`). A heading, text or list may also set `format.font` (`serif` or `sans`), `format.size` (`small`, `body`, `large` or `heading`), `format.weight` (`regular`, `medium` or `bold`) and `format.lineHeight` (`tight` or `loose`). A `section` may set an https `backgroundImage`. A save answers 400 when an `html` block leaves a tag open or a `table` has more than 20 rows or 6 columns.
+
+### email_design_update_image
+
+`PATCH /api/v1/email-design/images/{imageId}`. Scope: `email_design:write`. Member: `deny`. Manager power: `media`. Changes: `email_design`.
+
+Move a media library image to a folder
+
+- `imageId` (path, string uuid, required)
+- `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
+- `folder` (body, string, required): The new folder name, 1 to 60 characters after trimming.
 
 ### email_design_update_template
 
@@ -5413,7 +5440,7 @@ Set a manager’s powers
 
 - `membershipId` (path, string uuid, required)
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
-- `manager_powers` (body, array of string, required, one of `contacts`, `location_settings`, `sequences`, `staff`, `leader_schedules`, `appointments`, `access_levels`, `groups`, `billing`): The whole set, replacing the current one.
+- `manager_powers` (body, array of string, required, one of `contacts`, `location_settings`, `sequences`, `staff`, `leader_schedules`, `appointments`, `access_levels`, `groups`, `billing`, `media`): The whole set, replacing the current one.
 
 ### members_set_sms_send
 

@@ -824,8 +824,8 @@ A key carries scopes, one read and one write per noun:
 | `marketing_agent:write` | start a marketing agent session, answer its questions, approve its plan and cancel it |
 | `email_settings:read` | read the email sending settings, without the stored credential |
 | `email_settings:write` | save and delete the email sending settings, check the connection and the domain, and send a test email |
-| `email_design:read` | read the email brand frame, the saved email and text templates and the headers and footers |
-| `email_design:write` | change the brand frame, email and text templates and headers and footers, and send a designed email to yourself |
+| `email_design:read` | read the email brand frame, email and text templates, headers, footers and media library images |
+| `email_design:write` | change the brand frame, templates, headers and footers, move images between folders and send a test email to yourself |
 | `billing:read` | read the subscription, available plans, what a plan switch would cost, AI credit balance, and current-window credit usage |
 | `billing:write` | switch the subscription's plan and keep a subscription that is set to cancel |
 | `organizations:write` | create another organization you own |
@@ -2557,9 +2557,16 @@ credential's locations.
 Ask the user before a delete. Deleting a template answers 204. Every email keeps its copy, and each
 active Sequence that used it is paused. Such a Sequence refuses to resume or turn on (blocker
 `email_template_deleted`) until you send its email step again with another template, or without
-`meta.templateId`. The default header or footer
-answers 409: make another part the default first. Every write but the test send needs an owner or
-admin.
+`meta.templateId`. The default header or footer answers 409: make another part the default first.
+
+Call `email_design_list_images` for up to 48 images, newest first. Send `next_cursor` as `cursor`
+with the same `folder` filter until `next_cursor` is null. Logos and Photos appear even when empty.
+Call `email_design_get_image` with `imageId` for the public URL. To move the image without changing
+its URL, call `email_design_update_image` with `imageId` and a `folder` name of 1 to 60 characters.
+Upload images in the web app.
+
+Any member can read images and send a test email to themselves. Managers with `media` can also move
+images. Other writes require an owner or admin.
 
 ### 41. Go back to an earlier version of a sequence
 
