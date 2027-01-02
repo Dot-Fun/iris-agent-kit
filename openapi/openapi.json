@@ -8181,7 +8181,7 @@
         "x-member-access": "action"
       },
       "post": {
-        "description": "Creates an inactive draft from a name, a trigger and ordered steps. Nothing sends until\n`sequences_activate`. Sending `is_active: true` is a 400. Take triggers, variables and\nconditions from the discovery operations. A `deal_stages` rule in an edge or a schedule filter also\nneeds the scope `work_records:read`, and so does an audience or saved view that reaches such a rule, in\n`recipients` or in an `audience_joined` start. The read-only `drafted_by_iris` tells you whether Ask Iris\nwrote the first draft of a Sequence. It is always false for a Workflow or a Broadcast.",
+        "description": "Creates an inactive draft from a name, a trigger and ordered steps. Nothing sends until\n`sequences_activate`. Sending `is_active: true` is a 400. Take triggers, variables and\nconditions from the discovery operations. Omit `exit_conditions` for the default stops on reply and booking.\nThe field lists the exceptions.\nA `deal_stages` rule in an edge or a schedule filter also\nneeds the scope `work_records:read`, and so does an audience or saved view that reaches such a rule, in\n`recipients` or in an `audience_joined` start. The read-only `drafted_by_iris` tells you whether Ask Iris\nwrote the first draft of a Sequence. It is always false for a Workflow or a Broadcast.",
         "operationId": "sequences_create",
         "parameters": [],
         "requestBody": {
@@ -27151,7 +27151,7 @@
         "x-member-access": "action"
       },
       "patch": {
-        "description": "Changes only the fields sent. A `deal_stages` rule in the `edges` or schedule filter you send, or in the audience or\nsaved view you name, also needs the scope `work_records:read`. `steps`, `edges` and `exit_conditions` each replace the whole\nlist: read the sequence with `sequences_get`, edit it, and send the full list back. Keep each\n`step_key` and `edge_key`. `is_active: false` turns the sequence off and cancels every enrollment. To hold\ncontacts in place, use `sequences_pause` instead. A step with `is_paused: true` holds the contacts who reach\nit until you send false. `is_locked` and `show_step_stats` go on their own: a locked sequence answers 409\n`sequence_locked` to any other change until you send `is_locked: false`. Send the `definition_revision` you read as\n`expected_revision` to save only when nothing changed since: a 409 `stale_revision` means read it again.\nOn a sequence that is on and not paused, an email step that links a deleted template answers 400\n`sequence_activation_blocked` with blocker `email_template_deleted`. A new audience, saved view or channel on a broadcast\nwhose schedule is `scheduled`, `sending` or `completed` answers 409 `opt_in_confirmation_required` with `opt_in` by the rules of\n`sequences_start_schedule`, until the call sends `confirm_opt_in: true`. Set it only after the user confirms that\neveryone on the list agreed to hear from them. While a Workflow with a `deal_close` step is on, also while it is\npaused, a change of its steps, edges, triggers, exit conditions, recipients or location answers 403\n`deal_close_needs_owner_or_admin`, and so does a change that adds the step or turns it on.",
+        "description": "Changes only the fields sent. A `deal_stages` rule in the `edges` or schedule filter you send, or in the audience or\nsaved view you name, also needs the scope `work_records:read`. `steps`, `edges` and `exit_conditions` each replace the whole\nlist: read the sequence with `sequences_get`, edit it, and send the full list back. Omit `exit_conditions`\nto keep the stops or send `[]` to clear them. Keep each\n`step_key` and `edge_key`. `is_active: false` turns the sequence off and cancels every enrollment. To hold\ncontacts in place, use `sequences_pause` instead. A step with `is_paused: true` holds the contacts who reach\nit until you send false. `is_locked` and `show_step_stats` go on their own: a locked sequence answers 409\n`sequence_locked` to any other change until you send `is_locked: false`. Send the `definition_revision` you read as\n`expected_revision` to save only when nothing changed since: a 409 `stale_revision` means read it again.\nOn a sequence that is on and not paused, an email step that links a deleted template answers 400\n`sequence_activation_blocked` with blocker `email_template_deleted`. A new audience, saved view or channel on a broadcast\nwhose schedule is `scheduled`, `sending` or `completed` answers 409 `opt_in_confirmation_required` with `opt_in` by the rules of\n`sequences_start_schedule`, until the call sends `confirm_opt_in: true`. Set it only after the user confirms that\neveryone on the list agreed to hear from them. While a Workflow with a `deal_close` step is on, also while it is\npaused, a change of its steps, edges, triggers, exit conditions, recipients or location answers 403\n`deal_close_needs_owner_or_admin`, and so does a change that adds the step or turns it on.",
         "operationId": "sequences_update",
         "parameters": [
           {
@@ -96875,7 +96875,7 @@
           "condition": {
             "type": "object",
             "additionalProperties": true,
-            "description": "A condition in the DSL `sequences_get_condition_vocabulary` describes, e.g. `{ \"signal\": \"replied\" }`"
+            "description": "A condition from `sequences_get_condition_vocabulary`. For a customer goal, send `{ \"signal\": \"converted\" }` when Lifecycle has the customer option. Iris saves `params: { field: \"lifecycle\", stage: \"customer\" }`. `params.stage` without `field` still means the pipeline stage."
           },
           "cancel_reason": {
             "type": "string",
@@ -97058,7 +97058,7 @@
             }
           },
           "exit_conditions": {
-            "description": "Replaces the exit conditions. An enrollment stops when any of them is met.",
+            "description": "Omit to stop when the contact replies or books. Iris skips signals used by paths or event waits, and skips reply for reply or after-hours starts. No defaults for booking confirmations, reminders, reviews, appointment creation, rescheduling or completion, team notices, team-only steps, Workflows or broadcasts. Missed and cancelled visits keep the defaults. Send [] for no stored stops.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SequenceExitConditionInputDto"
@@ -97191,7 +97191,7 @@
             }
           },
           "exit_conditions": {
-            "description": "Replaces the exit conditions. An enrollment stops when any of them is met.",
+            "description": "Omit to keep the saved stops. A list replaces them all. Send [] for no stored stops.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SequenceExitConditionInputDto"
@@ -97355,6 +97355,7 @@
               "sequence_inactive",
               "sequence_paused",
               "audience_archived",
+              "lifecycle_invalid",
               "opt_in_confirmation_required"
             ]
           },

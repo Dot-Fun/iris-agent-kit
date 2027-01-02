@@ -1283,7 +1283,20 @@ these on its own, with at most `expected_revision`.
    name them. A `wait` step waits `delay_minutes` unless its `wait_kind` says otherwise: `until`, `window`, `anchor` (only in a
    sequence triggered by an appointment) or `event`. An `event` wait needs a positive edge on its
    `wait_config.signal` and `params`, plus a timeout edge, and `timeoutMinutes` becomes its
-   `delay_minutes`. `stage_reached` and `converted` need `params.stage`.
+   `delay_minutes`. On paths and waits, `stage_reached` and `converted` need `params.stage`.
+   Omit `exit_conditions` on create to stop when the contact replies or books. The response shows
+   the stored stops. A stop takes priority over a path or event wait, so Iris omits a signal that
+   either one uses. If a booking path or event wait leaves `booked` out, tell the user:
+   “A person who books before that path still gets the messages before it.”
+   To stop on booking instead, send the full `exit_conditions` list, including
+   `{ "condition": { "signal": "booked" }, "cancel_reason": "booked" }` and any other stops to keep.
+   A list replaces the defaults. Send `[]` only for no stored stops. Reply and after-hours starts
+   skip the reply stop. Booking starts (except missed or cancelled visits), team notices, team-only
+   sequences, Workflows and broadcasts get no defaults.
+   For a customer goal, include `{ "condition": { "signal": "converted" }, "cancel_reason": "converted" }`.
+   This requires the active `customer` option of Lifecycle. Without it, the call answers 400 `lifecycle_invalid`.
+   Keep the returned `params` on later edits.
+   A `params.stage` without `field` still selects a pipeline stage.
    To chain sequences, add an `add_to_sequence` step with `target_sequence_id`: the `id` of
    another automation from `sequences_list`. It sends nothing. It enrolls the contact in that
    automation, after the `wait` step before it. The sequence itself, a broadcast, a team notice or an
@@ -1305,7 +1318,8 @@ these on its own, with at most `expected_revision`.
 3. To start from a sequence that works, call `sequences_duplicate` instead and change the copy.
 4. Call `sequences_update` to change steps, waits or copy. `steps`, `edges` and
    `exit_conditions` each replace the whole list, so start from `sequences_get`, edit, and send
-   the full list back with every `step_key` and `edge_key` kept. Send its `definition_revision`
+   the full list back with every `step_key` and `edge_key` kept. Omit `exit_conditions` to keep the
+   saved stops. Send its `definition_revision`
    as `expected_revision`. On 409 `stale_revision`, read the sequence again and redo the edit.
    Read it back with `sequences_get`.
 5. If the sequence has contacts in it, call `sequences_preview_update` with the same body first.
