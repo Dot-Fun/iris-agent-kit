@@ -16001,7 +16001,7 @@
     },
     "/api/v1/conversations/{conversationId}/reply": {
       "post": {
-        "description": "Sends `body` into the conversation on its own channel, as the dashboard inbox does, and returns the messages it stored.\nSMS: a text to the conversation’s number from its line, at most 1600 characters. The number must have consented and must not have opted out.\nChat: an operator message to the visitor, at most 4000 characters. Email: an email to the contact, threaded.\nAn email reply counts as a service email, so it needs no marketing opt-in. When the contact rules refuse it, the answer is 409 `email_not_permitted` with a `reason`, and nothing is sent.\nAn SMS or chat reply hands the conversation to a person for 30 minutes: the AI stops answering until then, unless it is on hold.\nA staff member (MEMBER) key needs their SMS setting on for every channel, email and chat too. On every channel it\nreaches only their own clients’ conversations at their locations. A manager needs the contacts power.\nA staff member’s email reply also follows the dashboard rule, which can refuse it with 403.\nAny conversation the caller does not reach answers 404. Without `idempotency_key`, a retry after a 5xx can send twice.\nThe saved Edit level of Inbox conversations (`role_access_get`) takes the place of the contacts power of a manager, and limits a manager and a staff member to its reach.\nIn chat, on a member key, two identical replies sent at the same moment may report the same message id. The text is stored once per request.",
+        "description": "Sends `body` into the conversation on its own channel, as the dashboard inbox does, and returns the messages it stored.\nSMS: a text to the conversation’s number from its line, at most 1600 characters. The number must have consented and must not have opted out.\nChat: an operator message to the visitor, at most 4000 characters. Email: an email to the contact, threaded.\nAn email reply counts as a service email, so it needs no marketing opt-in. When the contact rules refuse it, the answer is 409 `email_not_permitted` with a `reason`, and nothing is sent.\nAn SMS or chat reply hands the conversation to a person for 30 minutes: the AI stops answering until then, unless it is on hold.\nA staff member (MEMBER) key needs their SMS setting on for every channel, email and chat too. On every channel it\nreaches only their own clients’ conversations at their locations. A manager needs the contacts power.\nA staff member’s email reply also follows the dashboard rule, which can refuse it with 403.\nIf the business From address has not passed its check, show the 422 `from_address_not_checked` message to the user. No reply was sent.\nAny conversation the caller does not reach answers 404. Without `idempotency_key`, a retry after a 5xx can send twice.\nThe saved Edit level of Inbox conversations (`role_access_get`) takes the place of the contacts power of a manager, and limits a manager and a staff member to its reach.\nIn chat, on a member key, two identical replies sent at the same moment may report the same message id. The text is stored once per request.",
         "operationId": "conversations_reply",
         "parameters": [
           {
@@ -16089,7 +16089,14 @@
             }
           },
           "422": {
-            "description": "`phone_line_invalid`: the SMS line is gone. `no_acting_user`: an email reply from a key with no person to send as"
+            "description": "`phone_line_invalid`: the SMS line is gone. `no_acting_user`: an email reply from a key with no person to send as. `from_address_not_checked`: check the business From address first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
           },
           "429": {
             "description": "The daily SMS cap for this contact is reached\n\nMore than 600 requests in 60 seconds from this client address",
@@ -16724,7 +16731,7 @@
             }
           },
           "422": {
-            "description": "No email endpoint or business mailbox",
+            "description": "No email endpoint or business mailbox, or `from_address_not_checked`. Show the message to the user. No thread was opened.",
             "content": {
               "application/json": {
                 "schema": {
@@ -59049,7 +59056,7 @@
     },
     "/api/v1/email-settings": {
       "get": {
-        "description": "The provider, the From address, the sending limits, the last connection check and the sending domain.\n`hold_active` says Sequence and Broadcast email from the From address waits until its domain passes SPF, DKIM and DMARC.\n`domain_checks` is that checklist, `hold_reason` says why it waits and `held_count` counts the email waiting now.\nThe two `opt_in_` numbers decide when starting a broadcast needs `confirm_opt_in`.\nThe stored credential never comes back: `has_credentials` says one is stored. 404 before the first save.",
+        "description": "The provider, the From address, the sending limits, the last connection check and the sending domain.\n`from_email_check_status` is null for an existing address that needs no check. If `from_email_blocked_reason` is not null, show it to the user before sending from the business mailbox.\n`hold_active` says Sequence and Broadcast email from the From address waits until its domain passes SPF, DKIM and DMARC.\n`domain_checks` is that checklist, `hold_reason` says why it waits and `held_count` counts the email waiting now.\nThe two `opt_in_` numbers decide when starting a broadcast needs `confirm_opt_in`.\nThe stored credential never comes back: `has_credentials` says one is stored. 404 before the first save.",
         "operationId": "email_settings_get",
         "parameters": [],
         "responses": {
@@ -59119,7 +59126,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Get the email sending settings",
+        "summary": "Get email settings and whether Conversations can use the business From address",
         "tags": [
           "Email settings",
           "Public API"
@@ -59128,7 +59135,7 @@
         "x-member-access": "open"
       },
       "put": {
-        "description": "Creates the settings on the first save, then changes the fields sent and keeps the rest.\nA new `provider` or credential clears the last connection check: run `email_settings_verify_connection` after it.\n`opt_in_audience_threshold` (1 to 100000, default 500) and `opt_in_import_days` (1 to 365, default 30)\nset when starting a broadcast needs `confirm_opt_in`.\n`expected_updated_at` is the `updated_at` from `email_settings_get`.",
+        "description": "Creates the settings on the first save, then changes the fields sent and keeps the rest.\nA new From address must pass its check before Conversations can send from it. Read `from_email_blocked_reason` for what to do.\nA new `provider` or credential clears the last connection check: run `email_settings_verify_connection` after it.\n`opt_in_audience_threshold` (1 to 100000, default 500) and `opt_in_import_days` (1 to 365, default 30)\nset when starting a broadcast needs `confirm_opt_in`.\n`expected_updated_at` is the `updated_at` from `email_settings_get`.",
         "operationId": "email_settings_update",
         "parameters": [
           {
@@ -59222,7 +59229,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Save the email sending settings",
+        "summary": "Save email settings and check a new business From address",
         "tags": [
           "Email settings",
           "Public API"
@@ -59237,7 +59244,8 @@
             "args": {}
           },
           "noUndo": {
-            "credentials": "Iris never returns a stored credential, so an undo cannot send the earlier one back."
+            "credentials": "Iris never returns a stored credential, so an undo cannot send the earlier one back.",
+            "from_email": "The check of a new address can register its domain with the provider, which keeps it."
           }
         },
         "x-iris-scope": "email_settings:write",
@@ -59315,7 +59323,7 @@
     },
     "/api/v1/email-settings/verify": {
       "post": {
-        "description": "Signs in to the provider with the stored credential and records the result as `connection_verified`. A credential that the provider rejects sets it to false. A Resend key that can only send passes the check and sets it to true. For another provider, a credential that may not read the account leaves it as it was, and so does an outage.\nA failed check answers 200 with `success` false, a `code` and a plain reason in `error`. It sends no email.",
+        "description": "Signs in to the provider with the stored credential and records the result as `connection_verified`. A credential that the provider rejects sets it to false. A Resend key that can only send passes the check and sets it to true. For another provider, a credential that may not read the account leaves it as it was, and so does an outage.\nA failed check answers 200 with `success` false, a `code` and a plain reason in `error`. It sends no email.\nWhen the settings kept changing during the check, `error` asks to check again and there is no `code`.",
         "operationId": "email_settings_verify_connection",
         "parameters": [],
         "responses": {
@@ -59388,7 +59396,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Check the email provider connection",
+        "summary": "Check the email provider connection and retry a pending From address check",
         "tags": [
           "Email settings",
           "Public API"
@@ -59396,14 +59404,16 @@
         "x-iris-changes": [
           "email_settings"
         ],
-        "x-iris-reverse": "nothing",
+        "x-iris-reverse": {
+          "irreversible": "The provider keeps the sending domain it registered."
+        },
         "x-iris-scope": "email_settings:write",
         "x-member-access": "deny"
       }
     },
     "/api/v1/email-settings/domain/verify": {
       "post": {
-        "description": "Registers the From address’s domain with the provider when needed, and answers the DNS records to publish with their status.\nCall it again to refresh the status. A provider without a domain API, such as SMTP, answers `supported` false and `status` `unsupported`.\nIt also checks SPF and DMARC of the domain, and for SMTP, SendGrid and Postmark DKIM at the DKIM selectors, then releases held Sequence and Broadcast email once SPF, DKIM and DMARC pass.\nCall it after setting `dkim_selector`: `email_settings_get` shows the result in `domain_checks`.",
+        "description": "Registers the From address’s domain with the provider when needed, and answers the DNS records to publish with their status.\nCall it again to refresh the status. A provider without a domain API, such as SMTP, answers `supported` false and `status` `unsupported`.\nIt also checks SPF and DMARC of the domain, and for SMTP, SendGrid and Postmark DKIM at the DKIM selectors, then releases held Sequence and Broadcast email once SPF, DKIM and DMARC pass.\nWhen the settings kept changing during the check, `error` asks to check again.\nCall it after setting `dkim_selector`: `email_settings_get` shows the result in `domain_checks`.",
         "operationId": "email_settings_verify_domain",
         "parameters": [],
         "responses": {
@@ -59473,7 +59483,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Check the sending domain",
+        "summary": "Check the sending domain and retry a pending From address check",
         "tags": [
           "Email settings",
           "Public API"
@@ -112310,6 +112320,22 @@
           "from_email": {
             "type": "string"
           },
+          "from_email_check_status": {
+            "type": "string",
+            "enum": [
+              "unverified",
+              "verified",
+              "failed"
+            ],
+            "nullable": true,
+            "description": "Null for an address in use before checks began."
+          },
+          "from_email_blocked_reason": {
+            "type": "string",
+            "nullable": true,
+            "description": "How to unblock the business From address in Conversations. Null when not blocked.",
+            "x-iris-untrusted-text": false
+          },
           "from_name": {
             "type": "string",
             "nullable": true
@@ -112453,6 +112479,8 @@
           "provider",
           "enabled",
           "from_email",
+          "from_email_check_status",
+          "from_email_blocked_reason",
           "from_name",
           "signature_html",
           "signature_text",

@@ -3497,7 +3497,7 @@ Delete the email sending settings
 
 `GET /api/v1/email-settings`. Scope: `email_settings:read`. Member: `open`.
 
-Get the email sending settings
+Get email settings and whether Conversations can use the business From address
 
 ### email_settings_send_test
 
@@ -3512,7 +3512,7 @@ Send a test email
 
 `PUT /api/v1/email-settings`. Scope: `email_settings:write`. Member: `deny`. Confirm: required. Changes: `email_settings`.
 
-Save the email sending settings
+Save email settings and check a new business From address
 
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
 - `provider` (body, string, one of `smtp`, `sendgrid`, `mailgun`, `ses`, `gmail`, `outlook`, `yahoo`, `zoho`, `icloud`, `fastmail`, `postmark`, `resend`): The provider Iris sends through
@@ -3537,13 +3537,13 @@ Save the email sending settings
 
 `POST /api/v1/email-settings/verify`. Scope: `email_settings:write`. Member: `deny`. Changes: `email_settings`.
 
-Check the email provider connection
+Check the email provider connection and retry a pending From address check
 
 ### email_settings_verify_domain
 
 `POST /api/v1/email-settings/domain/verify`. Scope: `email_settings:write`. Member: `deny`. Changes: `email_settings`.
 
-Check the sending domain
+Check the sending domain and retry a pending From address check
 
 ## Feedback
 

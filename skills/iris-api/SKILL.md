@@ -1066,7 +1066,7 @@ and a primary flag.
 4. The email goes from the user's own mailbox while it can send. `sender.source` says which mailbox it went from.
    When it is `business`, show the user `sender.fallback_reason`. Send `send_from` `business` to use the business mailbox.
    An organization key always sends from the business mailbox. `conversations_reply` on an email conversation takes the same `send_from` and answers the same `sender`.
-5. On 409 `email_not_permitted`, report the refusal `reason`. An email reply with `conversations_reply` answers the same code. On 422, check for an email endpoint and a business mailbox.
+5. On 409 `email_not_permitted`, report the refusal `reason`. An email reply with `conversations_reply` answers the same code. For a first email or reply, show the message of 422 `from_address_not_checked`. Ask an owner or admin to check the business From address. Do not change senders or retry on your own. For another 422, check for an email endpoint and a business mailbox.
 6. If `delivery_unconfirmed` is true, do not resend the email. Read the thread later with `conversations_get`.
 7. For callers without endpoint view, the response has `null` for outbound `to` and inbound `from`.
 
@@ -2483,6 +2483,9 @@ The guard maps a `record_not_accessible` decision to HTTP 404. After action admi
    list is empty, or the user's provider signs with another selector, ask the user for the DKIM host their
    provider shows. Call `email_settings_update` with it as `dkim_selector`, then `email_settings_verify_domain`
    and `email_settings_get` again.
+   For Conversations, check `from_email_blocked_reason` separately. Show that message when present.
+   After the user fixes the problem, retry `email_settings_verify_connection` or `email_settings_verify_domain`.
+   Read the settings again. A null `from_email_check_status` or `verified` means this check allows sending.
 6. Ask the user, then call `email_settings_send_test` with a `to_email` and an `idempotency_key`.
 
 Ask the user before `email_settings_delete`: Iris stops sending from the business mailbox and the credential is gone.
