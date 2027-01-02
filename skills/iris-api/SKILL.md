@@ -3770,6 +3770,7 @@ These reads use `work_records:read`. Creation uses `work_records:write`. Work ty
 7. Call `work_records_archive` or `work_records_restore` with `expected_revision` for lifecycle changes.
 8. Call `work_records_list_history`, `work_records_list_comments` or `work_records_list_attachments` to inspect the record.
    Pass history `next_cursor` unchanged as `cursor`. It is opaque. A cursor the call did not give returns 400.
+   A history page can be short or empty while `next_cursor` is set, so read on until it is null.
    Comment lists omit restricted comments without view access to the `restricted` class.
 9. Call `work_records_add_comment` with `body` and optional `restricted` to add a comment.
    Setting `restricted: true` requires edit access to that class. Otherwise, the call returns 403 `restricted_class_required`.
@@ -3779,6 +3780,16 @@ These reads use `work_records:read`. Creation uses `work_records:write`. Work ty
 11. Confirm with the user, then call `work_records_delete_attachment` with `workRecordId` and `attachmentId` to remove a file.
     It deletes the stored file, and no call restores it. A file that is not on this record returns 404.
 12. On 409 `revision_conflict`, call `work_records_get` again and review the new revision before retrying.
+13. To add, remove or change the main contact, call `work_records_set_contacts` with `expected_revision` and at least
+    one of `add`, `remove` (contact ids) and `primary_contact_id`. Find the ids with `contacts_search`.
+    `work_records_get` answers `contacts` `[{contact_id, primary}]` for a credential with `contacts:read`. It names only
+    the contacts the credential may open, so do not say that a record has no other contacts.
+    The old main contact stays on the record. A 400 `contact_is_primary` means: choose another main contact first.
+    A 400 `contact_not_in_account` means the new contact is not a current member of the account of the record.
+    A 400 `work_record_contact_limit` means the record already has 50 other contacts.
+14. Call `work_records_follow` when the user wants notices about a record, and `work_records_unfollow` to stop them.
+    Both act for the person behind the credential. A member gets 403 `follow_not_allowed`, and an organization key gets
+    403 `no_acting_user`. Do not retry either.
 
 ### 60a. Close a job
 
@@ -3818,7 +3829,8 @@ If the request is rejected or expires, nothing closes. The agent may ask again.
    Pass `owner=me` for the caller's own deals, or a staff id. A caller with no staff record gets an empty page.
    The page carries empty totals for an account read (`customer_group_id`) and for a contact read
    (`customer_contact_id`) with `category=open`. A customer the caller cannot read still returns 404.
-   Pass `q` (1 to 200 characters) to search the title, the account name and the contact name the caller can see.
+   Pass `q` (1 to 200 characters) to search the title, the account name and the contacts the caller can see. A contact
+   matches by a part of the name, or by a whole phone number or email.
    Pass `closed_since` for only the deals that closed at or after that time. Sort keys are `updated_at`, `created_at`,
    `expected_close_date`, `amount`, `title`, `customer`, `work_type`, `status` (the stage position), `owner`,
    `location` and `closed_at`, with a leading `-` for descending order. The default is `-updated_at`.
@@ -3832,6 +3844,7 @@ If the request is rejected or expires, nothing closes. The agent may ask again.
    `work_records_list_history` shows each stage move as a row with `status_change` `{from, to, reason}`.
    A move to another pipeline also has `work_type_change` `{from, to}`, each `{id, label}`.
    When a Workflow made the change, `actor.kind` is `sequence` and `actor.label` is its name (needs `sequences:read`).
+   A row of an owner change carries `owner_change` `{from, to}`, each side `{id, name}` or null.
    `can_close` is true for an owner, admin or manager. For a member it is true for any record they can read, unless
    `organization_get` shows `member_close_own_only: true`; then only for a record they own. It describes the person
    behind the credential. It is null for an organization key, which has no person, and write answers for such a key
@@ -3887,6 +3900,24 @@ If the request is rejected or expires, nothing closes. The agent may ask again.
    or null to clear it. A status that omits it keeps its stored value. Task types take no `win_chance`.
    `required_fields` on a status sets the keys of step 8 that a deal needs there. Omit it to keep the stored list, and
    send `[]` to clear it.
+11. Pass `forecast` to `work_records_create` or `work_records_update` to say how sure the team is: `pipeline`,
+   `best_case` or `commit`. Null clears it. A won deal always reads `closed`, and a change of it returns 400
+   `work_record_forecast_closed`. Reopen the deal first. `forecast_change` `{from, to}` shows a change in the history.
+   `iris_win_chance` `{percent, confidence, reasons}` is a second win chance beside the one of the stage. A fixed rule
+   works it out from the stage, the last change, the close date and the forecast. The `effect` numbers of `reasons` add
+   up to `percent`. It is null for a closed deal and for a project.
+12. Call `work_records_tiles` for sales numbers, and name only the ones you need: `tiles=upcoming,mrr`.
+   - `attention`: open deals the caller can edit whose details did not change for 5 days or more.
+   - `upcoming`: open deals that close from today to day 30, with their sum.
+   - `pushed`: deals whose close date moved out of this quarter into a later one.
+   - `conversion`: how many deals reached the second open stage. It needs `work_type_id`, else it is null.
+   - `size`: the average amount and days to close of won deals.
+   - `reason`, `source`, `owner`: the most common close reason, source and owner. `source` is null when it is not known,
+     or when it comes from a contact the caller cannot see. Without `contacts:read` it is always null.
+   - `mrr`, `renewals`: the whole business, whatever the filters. `renewals` is null for a caller who may not see the type.
+
+   `work_type_id`, `location_id` and `owner` filter the other tiles as they filter the list. Amounts need
+   `proposals:read` and are null without it.
 
 ### 60c. Price a deal with line items
 

@@ -66781,7 +66781,7 @@
     },
     "/api/v1/work-records": {
       "get": {
-        "description": "Lists work records newest by updated_at, or in the order of sort (updated_at, created_at, expected_close_date, amount, title, customer, work_type, status, owner, location or closed_at, - for descending; records with no value come last). An answer is one page of at most limit rows (25 by default), with next_cursor for the rest, so its rows are not a count. work_records_summary counts the records of a work type in each status. Filter by owner (me or a staff id), q (the title, the reached account name or the readable contact name contains it, without regard to case), customer_contact_id or customer_group_id. closed_since keeps only records in a completed or cancelled status that closed at or after it. Each row carries expected_close_date, owner {id, name}, sale_type {key, label}, status_entered_at, close_reason, close_note and closed_from_status_id (the reason, the note and the stage left on the move into a closed status, else null), won_stage_id (the stage a won record was won from, else null), can_close (null for an organization key with no person), and the pipeline amount: amount_minor, one_time_minor, monthly_minor and currency. customer_group_id adds totals across the matching records. include_child_groups adds the accounts below it that the reader reaches. Set category=open for work not started or in progress. For a contact, this includes totals across all matching pages: open_count, and open_minor with its currency. The value of a record is its pipeline amount, the sum of its line items. Any member of the organization lists every record of it, at every location and whoever owns it; the location and own-records reach limit only writes. A saved View level on Deals in Role access limits which records a role lists. Money fields need proposals:read, whatever the role, and are null without it; sort=amount without it answers 403 amounts_not_visible. Use ready_to_close to find work with no open links.",
+        "description": "Lists work records newest by updated_at, or in the order of sort (updated_at, created_at, expected_close_date, amount, title, customer, work_type, status, owner, location or closed_at, - for descending; records with no value come last). An answer is one page of at most limit rows (25 by default), with next_cursor for the rest, so its rows are not a count. work_records_summary counts the records of a work type in each status. Filter by owner (me or a staff id), q (the title, the reached account name or the readable contact name contains it, without regard to case), customer_contact_id or customer_group_id. closed_since keeps only records in a completed or cancelled status that closed at or after it. Each row carries expected_close_date, owner {id, name}, sale_type {key, label}, forecast, iris_win_chance, status_entered_at, close_reason, close_note and closed_from_status_id (the reason, the note and the stage left on the move into a closed status, else null), won_stage_id (the stage a won record was won from, else null), can_close (null for an organization key with no person), and the pipeline amount: amount_minor, one_time_minor, monthly_minor and currency. customer_group_id adds totals across the matching records. include_child_groups adds the accounts below it that the reader reaches. Set category=open for work not started or in progress. For a contact, this includes totals across all matching pages: open_count, and open_minor with its currency. The value of a record is its pipeline amount, the sum of its line items. Any member of the organization lists every record of it, at every location and whoever owns it; the location and own-records reach limit only writes. A saved View level on Deals in Role access limits which records a role lists. Money fields need proposals:read, whatever the role, and are null without it; sort=amount without it answers 403 amounts_not_visible. Use ready_to_close to find work with no open links. With contacts:read, customer_contact_id and q also match a further contact of a record, and q a full phone number or email of any contact of it.",
         "operationId": "work_records_list",
         "parameters": [
           {
@@ -66908,7 +66908,7 @@
             "name": "q",
             "required": false,
             "in": "query",
-            "description": "The title, the account name the reader reaches or the contact name the reader can read contains q, without regard to case. %, _ and \\ match literally. Empty after trimming is ignored.",
+            "description": "The title, the account name the reader reaches or the name of a contact of the record that the reader can read contains q, without regard to case. A full phone number or email of such a contact matches too. On /api/v1 a credential without contacts:read matches the name of the main contact only. %, _ and \\ match literally. Empty after trimming is ignored.",
             "schema": {
               "maxLength": 200,
               "type": "string"
@@ -67046,7 +67046,7 @@
         "x-member-access": "action"
       },
       "post": {
-        "description": "Creates an open work record of a work type and its initial status. It may name a contact, an account, or an account and one contact who is a current member of it (else 400 contact_not_in_account). expected_close_date and owner_id set the deal close date and owner (400 work_type_has_no_owner_field, 400 owner_not_staff). sale_type sets the type of the sale, an option key from fields_list (400 sale_type_invalid, or 403 field_not_editable for a caller who may not edit the field). Without it, a record on a pipeline that sells gets new_logo, a project gets no type, and null means no type. Without owner_id, a work type in round robin gives the record to the next person of its list, and the answer names that owner. Send owner_id, null included, to set the owner yourself. Creation does not check the required fields of the stage.",
+        "description": "Creates an open work record of a work type and its initial status. It may name a contact, an account, or an account and one contact who is a current member of it (else 400 contact_not_in_account). expected_close_date and owner_id set the deal close date and owner (400 work_type_has_no_owner_field, 400 owner_not_staff). sale_type sets the type of the sale, an option key from fields_list (400 sale_type_invalid, or 403 field_not_editable for a caller who may not edit the field). Without it, a record on a pipeline that sells gets new_logo, a project gets no type, and null means no type. forecast sets how sure the team is that it closes: pipeline, best_case or commit. Without owner_id, a work type in round robin gives the record to the next person of its list, and the answer names that owner. Send owner_id, null included, to set the owner yourself. Creation does not check the required fields of the stage.",
         "operationId": "work_records_create",
         "parameters": [],
         "requestBody": {
@@ -67144,7 +67144,7 @@
     },
     "/api/v1/work-records/summary": {
       "get": {
-        "description": "Answers every unarchived status of the work type in position order with its win_chance, the count of records (0 when empty; any member counts every record of the organization, or the records that a saved View level on Deals in Role access opens) and the sums of their amount_minor, one_time_minor and monthly_minor in the business currency (top-level currency). Records whose lines are in another currency are left out of the sums. The sums need proposals:read, whatever the role, and are null without it. location_id, owner (me or a staff id), q and include_archived filter the counts as they filter work_records_list. With closed_since a completed or cancelled status counts and sums only the records that closed at or after it (the last 30 days of Won and Lost, for example); open statuses count as without it. A record on a removed stage counts under the stage it moves to until the sweep moves it. won_count is the number of won records that left the status for a completed one: closed at or after closed_since, else in the last 30 days. It works for any work type, such as jobs or the deals of a pipeline. Each status carries its category. A status is open when its category is not_started or in_progress. Use it for counts by status and for pipeline board column totals.",
+        "description": "Answers every unarchived status of the work type in position order with its win_chance, the count of records (0 when empty; any member counts every record of the organization, or the records that a saved View level on Deals in Role access opens) and the sums of their amount_minor, one_time_minor and monthly_minor in the business currency (top-level currency). Records whose lines are in another currency are left out of the sums. The sums need proposals:read, whatever the role, and are null without it. location_id, owner (me or a staff id), q and include_archived filter the counts as they filter work_records_list, a further contact only with contacts:read. With closed_since a completed or cancelled status counts and sums only the records that closed at or after it (the last 30 days of Won and Lost, for example); open statuses count as without it. A record on a removed stage counts under the stage it moves to until the sweep moves it. won_count is the number of won records that left the status for a completed one: closed at or after closed_since, else in the last 30 days. It works for any work type, such as jobs or the deals of a pipeline. Each status carries its category. A status is open when its category is not_started or in_progress. Use it for counts by status and for pipeline board column totals.",
         "operationId": "work_records_summary",
         "parameters": [
           {
@@ -67180,7 +67180,7 @@
             "name": "q",
             "required": false,
             "in": "query",
-            "description": "Count only records whose title, reached account name or readable contact name contains q, as the list filters.",
+            "description": "Count only the records that q finds, as the list filters.",
             "schema": {
               "maxLength": 200,
               "type": "string"
@@ -67292,6 +67292,142 @@
         "x-member-access": "action"
       }
     },
+    "/api/v1/work-records/tiles": {
+      "get": {
+        "description": "The numbers of the tiles above the board and the list, only for the tiles named in tiles. attention counts the open records the reader can edit whose details did not change for 5 days or more. upcoming counts and sums the open records that close from today to day 30. pushed counts the records whose close date moved out of this quarter into a later one. conversion says how many records of one pipeline reached its second open stage, and is null without work_type_id. size gives the average amount and the average days to close of won records. reason, source and owner give the most common close reason of closed records, the most common source of won records and the person with the most won records. mrr sums the monthly amounts of won records, and renewals counts the open and won records of the type renewal: both count every pipeline and ignore the filters. The counts are those of the records list with the same filters, without the records of an archived work type unless work_type_id names it. Every tile except attention, upcoming, pushed and mrr is null when it has nothing to say. renewals is null for a reader who may not see the type. Amounts need proposals:read, whatever the role, and are null without it. The source needs contacts:read: without it every won record counts as one with no known source.",
+        "operationId": "work_records_tiles",
+        "parameters": [
+          {
+            "name": "tiles",
+            "required": true,
+            "in": "query",
+            "description": "The tiles to read, separated by commas or repeated. Ask only for the tiles you need.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "attention",
+                  "upcoming",
+                  "pushed",
+                  "conversion",
+                  "size",
+                  "reason",
+                  "source",
+                  "owner",
+                  "mrr",
+                  "renewals"
+                ]
+              }
+            }
+          },
+          {
+            "name": "work_type_id",
+            "required": false,
+            "in": "query",
+            "description": "Only records of this work type. conversion needs it.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "location_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "owner",
+            "required": false,
+            "in": "query",
+            "description": "Only records whose owner is this staff member. `me` is the caller’s own staff person.",
+            "schema": {
+              "pattern": "^(me|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkRecordTilesDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `work_records:read` scope; `required` names it. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The work type is not one of this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Read sales numbers: stalled, upcoming, pushed, conversion, deal size, top reason, source and owner, MRR",
+        "tags": [
+          "Work records",
+          "Public API"
+        ],
+        "x-iris-action": "work_record.list",
+        "x-iris-scope": "work_records:read",
+        "x-member-access": "action"
+      }
+    },
     "/api/v1/work-records/owners": {
       "get": {
         "description": "Answers { items: [{ id, name }] }: every person that work_records_update and work_records_create accept as owner_id, by name then id: each active member of the organization, bookable or not, and each active team member with no login. name is the staff label, Unnamed team member when it has none. Every role gets the whole list. Use an id as owner_id, or as the owner filter of work_records_list and work_records_summary.",
@@ -67366,7 +67502,7 @@
     },
     "/api/v1/work-records/{workRecordId}": {
       "get": {
-        "description": "Answers the record with expected_close_date, owner {id, name}, sale_type {key, label} (null when none is set), status_entered_at, close_reason, close_note and closed_from_status_id (the reason, the note and the stage left on the move into a completed or cancelled status, else null), won_stage_id (the stage a won record was won from, else null), field_values (the values of the custom fields of the business by field key, which work_records_list leaves out) and can_close (null for an organization key with no person, false on a record out of the person’s location or own-records reach). Any member reads every record of the organization, unless a saved View level on Deals in Role access opens less; a record outside it, a record of another organization or an unknown id answers 404. The amounts need proposals:read and are null without it.",
+        "description": "Answers the record with contacts [{contact_id, primary}] (only with contacts:read, only those the credential may open, the main one first), expected_close_date, owner {id, name}, sale_type {key, label} (null when none is set), forecast (pipeline, best_case or commit, closed for a won record, null when none is set), iris_win_chance {percent, confidence, reasons} (null for a closed record and a project), status_entered_at, close_reason, close_note and closed_from_status_id (the reason, the note and the stage left on the move into a completed or cancelled status, else null), won_stage_id (the stage a won record was won from, else null), field_values (the values of the custom fields of the business by field key, which work_records_list leaves out) and can_close (null for an organization key with no person, false on a record out of the person’s location or own-records reach). Any member reads every record of the organization, unless a saved View level on Deals in Role access opens less; a record outside it, a record of another organization or an unknown id answers 404. The amounts need proposals:read and are null without it.",
         "operationId": "work_records_get",
         "parameters": [
           {
@@ -67456,7 +67592,7 @@
         "x-member-access": "action"
       },
       "patch": {
-        "description": "Updates the given keys. expected_close_date (YYYY-MM-DD) and owner_id (a staff id) set the deal close date and owner, and null clears each. A type with no owner field answers 400 work_type_has_no_owner_field, an id that is not one of the people who can own work (work_records_list_owners) answers 400 owner_not_staff, and an account with a contact who is not a current member of it 400 contact_not_in_account. sale_type sets the type of the sale, an option key from fields_list, and null clears it. A key that is not an active option answers 400 sale_type_invalid, and a caller who may not edit the field gets 403 field_not_editable. field_values sets custom fields of the business, {field key: value}, and null clears one. fields_list with subject=work_record gives the keys, types and options. The whole update is one revision: when one value is refused, nothing changes. A change of expected_close_date adds a history row with expected_close_date_change. work_type_id moves an open record to the first open stage of another work type in the same save, and needs the right to edit and to move the record (else 403 action_not_allowed). Custom field values and the sale type stay. The owner moves to the owner field of the new type and is cleared when it has none. To undo that change, send the old work_type_id with status_id, the stage the record left: it lands there again (any other stage answers 400 work_record_stage_not_held). To move a record inside its work type, use work_records_transition.",
+        "description": "Updates the given keys. expected_close_date (YYYY-MM-DD) and owner_id (a staff id) set the deal close date and owner, and null clears each. A type with no owner field answers 400 work_type_has_no_owner_field, an id that is not one of the people who can own work (work_records_list_owners) answers 400 owner_not_staff, and an account with a contact who is not a current member of it 400 contact_not_in_account. sale_type sets the type of the sale, an option key from fields_list, and null clears it. A key that is not an active option answers 400 sale_type_invalid, and a caller who may not edit the field gets 403 field_not_editable. forecast sets how sure the team is that the record closes: pipeline, best_case or commit, and null clears it. A won record always reads closed, so forecast on it answers 400 work_record_forecast_closed. field_values sets custom fields of the business, {field key: value}, and null clears one. fields_list with subject=work_record gives the keys, types and options. The whole update is one revision: when one value is refused, nothing changes. A change of expected_close_date adds a history row with expected_close_date_change, and a change of forecast one with forecast_change. work_type_id moves an open record to the first open stage of another work type in the same save, and needs the right to edit and to move the record (else 403 action_not_allowed). Custom field values and the sale type stay. The owner moves to the owner field of the new type and is cleared when it has none. To undo that change, send the old work_type_id with status_id, the stage the record left: it lands there again (any other stage answers 400 work_record_stage_not_held). To move a record inside its work type, use work_records_transition.",
         "operationId": "work_records_update",
         "parameters": [
           {
@@ -67491,7 +67627,7 @@
             }
           },
           "400": {
-            "description": "Invalid input, contact_not_in_account, work_type_has_no_owner_field, owner_not_staff, or `sale_type_invalid`: the type is not an active option of the field sale_type. For field_values, `work_record_field_invalid`: the key is not an active custom field of work records, or it is an owner field, which owner_id sets. `field_value_invalid`: the value does not fit the field. `details.field` then holds the key and `message` says why. With work_type_id also `work_type_not_found` (no work type of this business), `work_type_archived`, `work_type_subject_mismatch` (a task type), `work_record_closed` (a completed or cancelled record keeps its work type), `work_record_status_not_open` (the work type has no open stage) and `work_record_stage_not_held` (status_id is not the open stage that the record left at its last change of work type, or no work_type_id changes the work type)",
+            "description": "Invalid input, contact_not_in_account, work_type_has_no_owner_field, owner_not_staff, `sale_type_invalid`: the type is not an active option of the field sale_type, or `work_record_forecast_closed`: the record is won, so its forecast cannot change. For field_values, `work_record_field_invalid`: the key is not an active custom field of work records, or it is an owner field, which owner_id sets. `field_value_invalid`: the value does not fit the field. `details.field` then holds the key and `message` says why. With work_type_id also `work_type_not_found` (no work type of this business), `work_type_archived`, `work_type_subject_mismatch` (a task type), `work_record_closed` (a completed or cancelled record keeps its work type), `work_record_status_not_open` (the work type has no open stage) and `work_record_stage_not_held` (status_id is not the open stage that the record left at its last change of work type, or no work_type_id changes the work type)",
             "content": {
               "application/json": {
                 "schema": {
@@ -67974,6 +68110,330 @@
         "x-member-access": "scoped"
       }
     },
+    "/api/v1/work-records/{workRecordId}/contacts": {
+      "post": {
+        "description": "A record has one main contact (customer_contact_id) and at most 50 others. add and remove take contact ids, and primary_contact_id makes one the main contact, also one that is new on the record. The old main contact stays on the record. Send at least one of the three, with expected_revision from work_records_get. Each contact must be one the credential may open, else 404. Errors: 400 contact_is_primary (choose another main contact before you remove this one), 400 contact_not_in_account (a new contact is not a current member of the account of the record), 400 work_record_contact_limit, 400 work_record_input_invalid, 409 revision_conflict. The answer carries contacts [{contact_id, primary}] with contacts:read. A write that changes nothing keeps the revision.",
+        "operationId": "work_records_set_contacts",
+        "parameters": [
+          {
+            "name": "workRecordId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetWorkRecordContactsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkRecordWriteDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`contact_is_primary`, `contact_not_in_account`, `work_record_contact_limit` or `work_record_input_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`role_access_closed`: Edit on Deals in Role access is closed for the role of the credential\n\nThe key does not carry the `work_records:write` scope; `required` names it. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such work record in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`revision_conflict`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Add contacts to a work record, remove them, or choose the main one",
+        "tags": [
+          "Work records",
+          "Public API"
+        ],
+        "x-iris-action": "work_record.edit",
+        "x-iris-changes": [
+          "work_records"
+        ],
+        "x-iris-reverse": {
+          "irreversible": "Read the contacts with work_records_get before the write, then call work_records_set_contacts again to put them back."
+        },
+        "x-iris-scope": "work_records:write",
+        "x-member-access": "scoped"
+      }
+    },
+    "/api/v1/work-records/{workRecordId}/follow": {
+      "post": {
+        "description": "The person behind the credential gets a notice in the app when the stage, owner, close date or amount of the record changes. Only an owner, an admin or a manager may follow (403 follow_not_allowed). An organization key has no person and gets 403 no_acting_user. A repeat changes nothing.",
+        "operationId": "work_records_follow",
+        "parameters": [
+          {
+            "name": "workRecordId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkRecordFollowingDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`follow_not_allowed`: the person is not an owner, an admin or a manager. `no_acting_user`: an organization key has no person\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `work_records:write` scope; `required` names it. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such work record in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Follow a work record as yourself",
+        "tags": [
+          "Work records",
+          "Public API"
+        ],
+        "x-iris-action": "work_record.list",
+        "x-iris-changes": [
+          "work_records"
+        ],
+        "x-iris-reverse": {
+          "irreversible": "The person may have followed the record before. Use work_records_unfollow to stop."
+        },
+        "x-iris-scope": "work_records:write",
+        "x-member-access": "action"
+      }
+    },
+    "/api/v1/work-records/{workRecordId}/unfollow": {
+      "post": {
+        "description": "Any member may stop their own notices about a record. An organization key has no person and gets 403 no_acting_user. A repeat changes nothing.",
+        "operationId": "work_records_unfollow",
+        "parameters": [
+          {
+            "name": "workRecordId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkRecordFollowingDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown, revoked or expired API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`trial_ended`: the free trial of this business ended and it has no plan. Nothing ran. An owner must pick a plan in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`no_acting_user`: an organization key has no person\n\nSQL action access is required. Denials return the decision reason and approvals_required. A needs_approval decision never executes. The key does not carry the `work_records:write` scope; `required` names it. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such work record in this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 600 requests in 60 seconds from this client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Stop following a work record as yourself",
+        "tags": [
+          "Work records",
+          "Public API"
+        ],
+        "x-iris-action": "work_record.list",
+        "x-iris-changes": [
+          "work_records"
+        ],
+        "x-iris-reverse": {
+          "irreversible": "The person may not have followed the record. Use work_records_follow to follow again."
+        },
+        "x-iris-scope": "work_records:write",
+        "x-member-access": "action"
+      }
+    },
     "/api/v1/work-records/{workRecordId}/archive": {
       "post": {
         "description": "This is the delete of the app, and work_records_restore takes it back. An archived record leaves the lists, the summary and the totals, and work_records_get still answers it with archived_at. Until it is restored, an update, a status move, a line write, a link change, a new comment and a new or deleted attachment answer 409 work_record_archived. It needs work_record.archive (an OWNER, ADMIN or MANAGER) and the location and own-records reach. Archiving an archived record changes nothing.",
@@ -68213,7 +68673,7 @@
     },
     "/api/v1/work-records/{workRecordId}/history": {
       "get": {
-        "description": "Pass next_cursor back unchanged as cursor. It is opaque. A cursor this route did not give returns 400. A row whose changed_keys include expected_close_date carries expected_close_date_change {from, to}, and a row whose changed_keys include amount_minor carries amount_change {from_minor, to_minor, currency}, and a row whose changed_keys include owner_id or owner carries owner_change {from, to}, each {id, name} or null for no owner, unless forgetting the contact of the record removed the old and new values. amount_change needs proposals:read, whatever the role. A status move carries status_change {from: {id, label, category} or null for the first status, to: {id, label, category}, reason, note}. A change of work type also carries work_type_change {from, to}, each {id, label}. An edit of the title, contact, account or location carries field_changes [{field, from, to}] with names, only those this reader may read; a contact name needs contacts:read. An edit of custom fields carries custom_field_changes [{field_id, label, from, to}] with the stored values. A field that is archived or that this reader may not see is left out there and in changed_keys.",
+        "description": "Pass next_cursor back unchanged as cursor. It is opaque. A cursor this route did not give returns 400. A row whose changed_keys include expected_close_date carries expected_close_date_change {from, to}, and a row whose changed_keys include amount_minor carries amount_change {from_minor, to_minor, currency}, and a row whose changed_keys include owner_id or owner carries owner_change {from, to}, each {id, name} or null for no owner, unless forgetting the contact of the record removed the old and new values. amount_change needs proposals:read, whatever the role. A status move carries status_change {from: {id, label, category} or null for the first status, to: {id, label, category}, reason, note}. A change of work type also carries work_type_change {from, to}, each {id, label}. An edit of the title, contact, account or location carries field_changes [{field, from, to}] with names, only those this reader may read; a contact name needs contacts:read. A row whose changed_keys include contacts carries contacts_change {before, after}, the contact ids this reader may open, and needs contacts:read; a row that changed only contacts this reader may not open is left out. An edit of custom fields carries custom_field_changes [{field_id, label, from, to}] with the stored values. A field that is archived or that this reader may not see is left out there and in changed_keys.",
         "operationId": "work_records_list_history",
         "parameters": [
           {
@@ -116019,6 +116479,23 @@
           "category"
         ]
       },
+      "WorkRecordContactDto": {
+        "type": "object",
+        "properties": {
+          "contact_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "primary": {
+            "type": "boolean",
+            "description": "Whether this is the main contact, customer_contact_id"
+          }
+        },
+        "required": [
+          "contact_id",
+          "primary"
+        ]
+      },
       "WorkRecordLinkResponseDto": {
         "type": "object",
         "properties": {
@@ -116081,6 +116558,65 @@
           "label"
         ]
       },
+      "WorkRecordWinChanceReasonDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "stage_chance",
+              "stage_place",
+              "no_recent_change",
+              "close_date_passed",
+              "limit"
+            ]
+          },
+          "effect": {
+            "type": "number",
+            "description": "Points this fact adds to percent, or takes off. All effects add up to percent."
+          },
+          "text": {
+            "type": "string",
+            "description": "The fact in words",
+            "x-iris-untrusted-text": false
+          }
+        },
+        "required": [
+          "code",
+          "effect",
+          "text"
+        ]
+      },
+      "WorkRecordWinChanceDto": {
+        "type": "object",
+        "properties": {
+          "percent": {
+            "type": "number",
+            "minimum": 5,
+            "maximum": 95
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "description": "low with no expected close date, high with one and a forecast of best_case or commit, else medium"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkRecordWinChanceReasonDto"
+            }
+          }
+        },
+        "required": [
+          "percent",
+          "confidence",
+          "reasons"
+        ]
+      },
       "WorkRecordListItemDto": {
         "type": "object",
         "properties": {
@@ -116117,6 +116653,13 @@
             "type": "string",
             "format": "uuid",
             "nullable": true
+          },
+          "contacts": {
+            "description": "The contacts of the record that this reader may open, the main one first. Others are left out with no trace. Left out without contacts:read",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkRecordContactDto"
+            }
           },
           "links": {
             "type": "array",
@@ -116182,6 +116725,27 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/WorkRecordSaleTypeDto"
+              }
+            ]
+          },
+          "forecast": {
+            "type": "string",
+            "enum": [
+              "pipeline",
+              "best_case",
+              "commit",
+              "closed"
+            ],
+            "nullable": true,
+            "description": "How sure the team is that the record closes: pipeline, best_case or commit, as a person set it. closed for a won record. null when nobody set one."
+          },
+          "iris_win_chance": {
+            "nullable": true,
+            "description": "The win chance Iris works out from facts of the record by a fixed rule, beside the win chance of its stage. null for a closed record and for a project.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkRecordWinChanceDto"
               }
             ]
           },
@@ -116270,6 +116834,8 @@
           "expected_close_date",
           "owner",
           "sale_type",
+          "forecast",
+          "iris_win_chance",
           "status_entered_at",
           "can_close",
           "can_edit",
@@ -116437,6 +117003,266 @@
           "statuses"
         ]
       },
+      "WorkRecordTileCountDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "count"
+        ]
+      },
+      "WorkRecordTileUpcomingDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number"
+          },
+          "amount_minor": {
+            "type": "number",
+            "nullable": true,
+            "description": "The sum of the amounts, in minor units of the business currency. null without access to amounts."
+          }
+        },
+        "required": [
+          "count",
+          "amount_minor"
+        ]
+      },
+      "WorkRecordTileConversionDto": {
+        "type": "object",
+        "properties": {
+          "stage": {
+            "type": "string",
+            "description": "The second open stage",
+            "x-iris-untrusted-text": "business_fact"
+          },
+          "count": {
+            "type": "number",
+            "description": "Records that are or were in an open stage after the first"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "stage",
+          "count",
+          "total"
+        ]
+      },
+      "WorkRecordTileSizeDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number",
+            "description": "Won records"
+          },
+          "average_minor": {
+            "type": "number",
+            "nullable": true,
+            "description": "The average amount, in minor units of the business currency. null without access to amounts."
+          },
+          "days": {
+            "type": "number",
+            "description": "Average days from made to closed"
+          }
+        },
+        "required": [
+          "count",
+          "average_minor",
+          "days"
+        ]
+      },
+      "WorkRecordTileReasonDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "description": "The most common close reason, null when no closed record has one",
+            "x-iris-untrusted-text": "business_fact"
+          },
+          "count": {
+            "type": "number",
+            "description": "Closed records with that reason"
+          },
+          "total": {
+            "type": "number",
+            "description": "Won and lost records"
+          }
+        },
+        "required": [
+          "reason",
+          "count",
+          "total"
+        ]
+      },
+      "WorkRecordTileSourceDto": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "nullable": true,
+            "description": "The most common original source of the customers. null for no known source, which is also how a customer the reader may not open counts",
+            "x-iris-untrusted-text": "business_fact"
+          },
+          "count": {
+            "type": "number",
+            "description": "Won records with that source"
+          }
+        },
+        "required": [
+          "source",
+          "count"
+        ]
+      },
+      "WorkRecordTileOwnerDto": {
+        "type": "object",
+        "properties": {
+          "staff_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "x-iris-untrusted-text": "business_fact"
+          },
+          "count": {
+            "type": "number",
+            "description": "Won records of that person"
+          }
+        },
+        "required": [
+          "staff_id",
+          "name",
+          "count"
+        ]
+      },
+      "WorkRecordTileMrrDto": {
+        "type": "object",
+        "properties": {
+          "monthly_minor": {
+            "type": "number",
+            "nullable": true,
+            "description": "The sum of monthly_minor over won records, in minor units of the business currency. null without access to amounts."
+          }
+        },
+        "required": [
+          "monthly_minor"
+        ]
+      },
+      "WorkRecordTileRenewalsDto": {
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "number"
+          },
+          "won": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "open",
+          "won"
+        ]
+      },
+      "WorkRecordTileNumbersDto": {
+        "type": "object",
+        "properties": {
+          "attention": {
+            "$ref": "#/components/schemas/WorkRecordTileCountDto"
+          },
+          "upcoming": {
+            "$ref": "#/components/schemas/WorkRecordTileUpcomingDto"
+          },
+          "pushed": {
+            "$ref": "#/components/schemas/WorkRecordTileCountDto"
+          },
+          "conversion": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkRecordTileConversionDto"
+              }
+            ]
+          },
+          "size": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkRecordTileSizeDto"
+              }
+            ]
+          },
+          "reason": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkRecordTileReasonDto"
+              }
+            ]
+          },
+          "source": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkRecordTileSourceDto"
+              }
+            ]
+          },
+          "owner": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkRecordTileOwnerDto"
+              }
+            ]
+          },
+          "mrr": {
+            "$ref": "#/components/schemas/WorkRecordTileMrrDto"
+          },
+          "renewals": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkRecordTileRenewalsDto"
+              }
+            ]
+          }
+        }
+      },
+      "WorkRecordTilesDto": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string",
+            "nullable": true,
+            "description": "The business currency of the amounts, or null when the business has none",
+            "x-iris-untrusted-text": false
+          },
+          "tiles": {
+            "description": "Only the tiles asked for",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkRecordTileNumbersDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "currency",
+          "tiles"
+        ]
+      },
       "WorkRecordOwnerOptionDto": {
         "type": "object",
         "properties": {
@@ -116507,6 +117333,13 @@
             "type": "string",
             "format": "uuid",
             "nullable": true
+          },
+          "contacts": {
+            "description": "The contacts of the record that this reader may open, the main one first. Others are left out with no trace. Left out without contacts:read",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkRecordContactDto"
+            }
           },
           "links": {
             "type": "array",
@@ -116580,6 +117413,27 @@
             "additionalProperties": true,
             "description": "The values of the custom fields of the business, by field key, each in the form work_records_update takes. A field with no value is left out, and so is one that restricted_fields has. The owner field of the work type is here too, as staff ids.",
             "x-iris-untrusted-text": "business_fact"
+          },
+          "forecast": {
+            "type": "string",
+            "enum": [
+              "pipeline",
+              "best_case",
+              "commit",
+              "closed"
+            ],
+            "nullable": true,
+            "description": "How sure the team is that the record closes: pipeline, best_case or commit, as a person set it. closed for a won record. null when nobody set one."
+          },
+          "iris_win_chance": {
+            "nullable": true,
+            "description": "The win chance Iris works out from facts of the record by a fixed rule, beside the win chance of its stage. null for a closed record and for a project.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkRecordWinChanceDto"
+              }
+            ]
           },
           "status_entered_at": {
             "type": "string",
@@ -116662,6 +117516,8 @@
           "owner",
           "sale_type",
           "field_values",
+          "forecast",
+          "iris_win_chance",
           "status_entered_at",
           "can_close",
           "can_edit",
@@ -116755,6 +117611,16 @@
             "nullable": true,
             "maxLength": 200,
             "description": "The type of the sale: the key of an option of the field sale_type on work records. fields_list with subject work_record lists the options. The built-in keys are new_logo, renewal, upsell and cross_sell, and a type the business added has its own key. null means no type. The app does not show a type on a project. A key that is not an active option answers 400 sale_type_invalid. On a pipeline that sells, a create without the key stores new_logo."
+          },
+          "forecast": {
+            "type": "string",
+            "enum": [
+              "pipeline",
+              "best_case",
+              "commit"
+            ],
+            "nullable": true,
+            "description": "How sure the team is that the record closes: pipeline, best_case or commit. null means that nobody set one. A won record always reads closed and refuses a change with 400 work_record_forecast_closed."
           }
         },
         "required": [
@@ -116797,6 +117663,13 @@
             "type": "string",
             "format": "uuid",
             "nullable": true
+          },
+          "contacts": {
+            "description": "The contacts of the record that this reader may open, the main one first. Others are left out with no trace. Left out without contacts:read",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkRecordContactDto"
+            }
           },
           "links": {
             "type": "array",
@@ -116862,6 +117735,27 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/WorkRecordSaleTypeDto"
+              }
+            ]
+          },
+          "forecast": {
+            "type": "string",
+            "enum": [
+              "pipeline",
+              "best_case",
+              "commit",
+              "closed"
+            ],
+            "nullable": true,
+            "description": "How sure the team is that the record closes: pipeline, best_case or commit, as a person set it. closed for a won record. null when nobody set one."
+          },
+          "iris_win_chance": {
+            "nullable": true,
+            "description": "The win chance Iris works out from facts of the record by a fixed rule, beside the win chance of its stage. null for a closed record and for a project.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkRecordWinChanceDto"
               }
             ]
           },
@@ -116951,6 +117845,8 @@
           "expected_close_date",
           "owner",
           "sale_type",
+          "forecast",
+          "iris_win_chance",
           "status_entered_at",
           "amount_minor",
           "one_time_minor",
@@ -117020,6 +117916,16 @@
             "nullable": true,
             "maxLength": 200,
             "description": "The type of the sale: the key of an option of the field sale_type on work records. fields_list with subject work_record lists the options. The built-in keys are new_logo, renewal, upsell and cross_sell, and a type the business added has its own key. null means no type. The app does not show a type on a project. A key that is not an active option answers 400 sale_type_invalid. An update without the key keeps the type."
+          },
+          "forecast": {
+            "type": "string",
+            "enum": [
+              "pipeline",
+              "best_case",
+              "commit"
+            ],
+            "nullable": true,
+            "description": "How sure the team is that the record closes: pipeline, best_case or commit. null means that nobody set one. A won record always reads closed and refuses a change with 400 work_record_forecast_closed."
           },
           "field_values": {
             "type": "object",
@@ -117214,6 +118120,54 @@
           "expected_revision"
         ]
       },
+      "SetWorkRecordContactsDto": {
+        "type": "object",
+        "properties": {
+          "add": {
+            "maxItems": 50,
+            "description": "Contacts to add. On a record with an account, each must be a current member of it.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "remove": {
+            "maxItems": 50,
+            "description": "Contacts to take off the record. The main contact cannot go before another one is main.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "primary_contact_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The contact to make the main one, stored as customer_contact_id. It may be new on the record. The old main contact stays on the record."
+          },
+          "expected_revision": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2147483647
+          }
+        },
+        "required": [
+          "expected_revision"
+        ]
+      },
+      "WorkRecordFollowingDto": {
+        "type": "object",
+        "properties": {
+          "following": {
+            "type": "boolean",
+            "description": "Whether the caller follows the record now"
+          }
+        },
+        "required": [
+          "following"
+        ]
+      },
       "WorkRecordRevisionDto": {
         "type": "object",
         "properties": {
@@ -117281,6 +118235,35 @@
           "to": {
             "type": "string",
             "format": "date",
+            "nullable": true
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      },
+      "WorkRecordForecastChangeDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "enum": [
+              "pipeline",
+              "best_case",
+              "commit",
+              "closed"
+            ],
+            "nullable": true
+          },
+          "to": {
+            "type": "string",
+            "enum": [
+              "pipeline",
+              "best_case",
+              "commit",
+              "closed"
+            ],
             "nullable": true
           }
         },
@@ -117382,6 +118365,29 @@
           "field",
           "from",
           "to"
+        ]
+      },
+      "WorkRecordContactsChangeDto": {
+        "type": "object",
+        "properties": {
+          "before": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "after": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "before",
+          "after"
         ]
       },
       "WorkRecordCustomFieldChangeDto": {
@@ -117599,6 +118605,14 @@
               }
             ]
           },
+          "forecast_change": {
+            "description": "Only on a row whose changed_keys include forecast. null for none",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkRecordForecastChangeDto"
+              }
+            ]
+          },
           "amount_change": {
             "description": "Only on a row whose changed_keys include amount_minor, for a reader with access to amounts",
             "allOf": [
@@ -117621,6 +118635,14 @@
             "items": {
               "$ref": "#/components/schemas/WorkRecordFieldChangeDto"
             }
+          },
+          "contacts_change": {
+            "description": "Only on a row whose changed_keys include contacts: the contact ids before and after, only those this reader may open. Needs contacts:read. A row that changed only contacts this reader may not open is left out",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkRecordContactsChangeDto"
+              }
+            ]
           },
           "custom_field_changes": {
             "description": "Only on an edit of custom fields, one entry for each changed value. A field that is archived or that this reader may not see is left out here and in changed_keys",
@@ -117661,7 +118683,7 @@
         "type": "object",
         "properties": {
           "data": {
-            "description": "History rows, newest first. A row whose changed_keys include expected_close_date carries expected_close_date_change {from, to}. A row whose changed_keys include amount_minor carries amount_change {from_minor, to_minor, currency} for a reader with access to amounts. A row whose changed_keys include owner_id or owner carries owner_change {from, to}, each {id, name} or null for no owner. A status move carries status_change {from: {id, label, category} or null for the first status, to: {id, label, category}, reason, note}. A change of work type also carries work_type_change {from, to}, each {id, label}. An edit of the title, contact, account or location carries field_changes [{field, from, to}] with names. An edit of custom fields carries custom_field_changes [{field_id, label, from, to}].",
+            "description": "History rows, newest first. A row whose changed_keys include expected_close_date carries expected_close_date_change {from, to}, and one whose changed_keys include forecast carries forecast_change {from, to}. A row whose changed_keys include amount_minor carries amount_change {from_minor, to_minor, currency} for a reader with access to amounts. A row whose changed_keys include owner_id or owner carries owner_change {from, to}, each {id, name} or null for no owner. A status move carries status_change {from: {id, label, category} or null for the first status, to: {id, label, category}, reason, note}. A change of work type also carries work_type_change {from, to}, each {id, label}. An edit of the title, contact, account or location carries field_changes [{field, from, to}] with names. An edit of custom fields carries custom_field_changes [{field_id, label, from, to}].",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/WorkRecordHistoryEntryDto"

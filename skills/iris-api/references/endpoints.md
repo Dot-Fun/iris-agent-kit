@@ -7670,6 +7670,7 @@ Create a work record
 - `expected_close_date` (body, string date): Use YYYY-MM-DD with a year from 2000 to 2100, inclusive. null clears the close date.
 - `owner_id` (body, string uuid): The staff id of the owner, stored as the value of the work type’s owner field. Left out, a work type in round robin gives the record to the next person of its list. null means no owner and takes no turn. A type with no owner field answers 400 work_type_has_no_owner_field; an id that is not one of the people who can own work (work_records_list_owners) answers 400 owner_not_staff.
 - `sale_type` (body, string): The type of the sale: the key of an option of the field sale_type on work records. fields_list with subject work_record lists the options. The built-in keys are new_logo, renewal, upsell and cross_sell, and a type the business added has its own key. null means no type. The app does not show a type on a project. A key that is not an active option answers 400 sale_type_invalid. On a pipeline that sells, a create without the key stores new_logo.
+- `forecast` (body, string, one of `pipeline`, `best_case`, `commit`): How sure the team is that the record closes: pipeline, best_case or commit. null means that nobody set one. A won record always reads closed and refuses a change with 400 work_record_forecast_closed.
 
 ### work_records_delete_attachment
 
@@ -7680,6 +7681,14 @@ Delete an attachment of a work record with work_record.edit permission
 - `workRecordId` (path, string uuid, required)
 - `attachmentId` (path, string uuid, required)
 - `expected_updated_at` (query, string date-time): The record’s `updated_at` exactly as its GET returned it. When the record changed after it, the call answers 409 `stale_revision` and changes nothing. Leave it out to write without the check.
+
+### work_records_follow
+
+`POST /api/v1/work-records/{workRecordId}/follow`. Scope: `work_records:write`. Member: `action`. Action (`x-iris-action`): `work_record.list`. Changes: `work_records`.
+
+Follow a work record as yourself
+
+- `workRecordId` (path, string uuid, required)
 
 ### work_records_get
 
@@ -7718,7 +7727,7 @@ List work records with readiness and links
 - `ready_to_close` (query, boolean)
 - `include_archived` (query, boolean)
 - `owner` (query, string): Records whose owner is this staff member. `me` is the caller’s own staff person; a caller with none gets no records.
-- `q` (query, string): The title, the account name the reader reaches or the contact name the reader can read contains q, without regard to case. %, _ and \ match literally. Empty after trimming is ignored.
+- `q` (query, string): The title, the account name the reader reaches or the name of a contact of the record that the reader can read contains q, without regard to case. A full phone number or email of such a contact matches too. On /api/v1 a credential without contacts:read matches the name of the main contact only. %, _ and \ match literally. Empty after trimming is ignored.
 - `sort` (query, string, one of `updated_at`, `-updated_at`, `created_at`, `-created_at`, `expected_close_date`, `-expected_close_date`, `amount`, `-amount`, `title`, `-title`, `customer`, `-customer`, `work_type`, `-work_type`, `status`, `-status`, `owner`, `-owner`, `location`, `-location`, `closed_at`, `-closed_at`): The order. `-` is descending. Ties break on id in the same direction. Records with no expected_close_date come last in both directions. amount orders by amount_minor and needs access to amounts (else 403 amounts_not_visible). title, customer (the account name the reader reaches, else the contact name the reader can read), work_type, owner and location order by their names without regard to case; status by the stage position; closed_at by when the record closed. Records with no value (no customer the reader sees, no owner, no location, an open record for closed_at) come last in both directions. A next_cursor works only with the sort it came from.
 - `closed_since` (query, string date-time): Only records in a completed or cancelled status that closed at or after this time (Z or an offset). A record closed when it entered its current status: its newest status move into it, else created_at. An open record never comes back.
 
@@ -7771,6 +7780,18 @@ Restore an archived work record
 - `workRecordId` (path, string uuid, required)
 - `expected_revision` (body, number, required)
 
+### work_records_set_contacts
+
+`POST /api/v1/work-records/{workRecordId}/contacts`. Scope: `work_records:write`. Member: `scoped`. Action (`x-iris-action`): `work_record.edit`. Changes: `work_records`.
+
+Add contacts to a work record, remove them, or choose the main one
+
+- `workRecordId` (path, string uuid, required)
+- `add` (body, array of string uuid): Contacts to add. On a record with an account, each must be a current member of it.
+- `remove` (body, array of string uuid): Contacts to take off the record. The main contact cannot go before another one is main.
+- `primary_contact_id` (body, string uuid): The contact to make the main one, stored as customer_contact_id. It may be new on the record. The old main contact stays on the record.
+- `expected_revision` (body, number, required)
+
 ### work_records_set_lines
 
 `PUT /api/v1/work-records/{workRecordId}/lines`. Scope: `work_records:write`. Member: `scoped`. Action (`x-iris-action`): `work_record.edit`. Changes: `work_records`.
@@ -7796,9 +7817,20 @@ Count the work records of one work type in each status
 - `work_type_id` (query, string uuid, required): The work type whose statuses are counted
 - `location_id` (query, string uuid)
 - `owner` (query, string): Count only records whose owner is this staff member. `me` is the caller’s own staff person.
-- `q` (query, string): Count only records whose title, reached account name or readable contact name contains q, as the list filters.
+- `q` (query, string): Count only the records that q finds, as the list filters.
 - `include_archived` (query, boolean)
 - `closed_since` (query, string date-time): A completed or cancelled status counts and sums only the records that closed at or after this time (Z or an offset): when they entered that status, else created_at. Open statuses count as without it.
+
+### work_records_tiles
+
+`GET /api/v1/work-records/tiles`. Scope: `work_records:read`. Member: `action`. Action (`x-iris-action`): `work_record.list`.
+
+Read sales numbers: stalled, upcoming, pushed, conversion, deal size, top reason, source and owner, MRR
+
+- `tiles` (query, array of string, required, one of `attention`, `upcoming`, `pushed`, `conversion`, `size`, `reason`, `source`, `owner`, `mrr`, `renewals`): The tiles to read, separated by commas or repeated. Ask only for the tiles you need.
+- `work_type_id` (query, string uuid): Only records of this work type. conversion needs it.
+- `location_id` (query, string uuid)
+- `owner` (query, string): Only records whose owner is this staff member. `me` is the caller’s own staff person.
 
 ### work_records_transition
 
@@ -7811,6 +7843,14 @@ Move a work record to another status
 - `expected_revision` (body, number, required)
 - `reason` (body, string): The picked reason, such as the lost reason. A move into a cancelled status needs one
 - `note` (body, string): Free text beside the reason, stored apart from it. A blank note is stored as null
+
+### work_records_unfollow
+
+`POST /api/v1/work-records/{workRecordId}/unfollow`. Scope: `work_records:write`. Member: `action`. Action (`x-iris-action`): `work_record.list`. Changes: `work_records`.
+
+Stop following a work record as yourself
+
+- `workRecordId` (path, string uuid, required)
 
 ### work_records_unlink
 
@@ -7841,6 +7881,7 @@ Update work record details
 - `expected_close_date` (body, string date): Use YYYY-MM-DD with a year from 2000 to 2100, inclusive. null clears the close date.
 - `owner_id` (body, string uuid): The staff id of the owner, stored as the value of the work type’s owner field. null clears it. A type with no owner field answers 400 work_type_has_no_owner_field; an id that is not one of the people who can own work (work_records_list_owners) answers 400 owner_not_staff.
 - `sale_type` (body, string): The type of the sale: the key of an option of the field sale_type on work records. fields_list with subject work_record lists the options. The built-in keys are new_logo, renewal, upsell and cross_sell, and a type the business added has its own key. null means no type. The app does not show a type on a project. A key that is not an active option answers 400 sale_type_invalid. An update without the key keeps the type.
+- `forecast` (body, string, one of `pipeline`, `best_case`, `commit`): How sure the team is that the record closes: pipeline, best_case or commit. null means that nobody set one. A won record always reads closed and refuses a change with 400 work_record_forecast_closed.
 - `field_values` (body, object): Values of the custom fields of the business, by field key. fields_list with subject work_record gives each key, type and option. A text, date or datetime value is a string, a number or duration (minutes) a number, a bool true or false, a money value {amount_minor, currency}, a choice an option key (an array of keys when the field takes many), a list an array of strings and a relationship an array of record ids. null clears the field, and a key left out keeps its value. The owner field of a work type is refused here: use owner_id.
 
 ## Work types
