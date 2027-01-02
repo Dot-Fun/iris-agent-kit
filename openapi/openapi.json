@@ -60692,7 +60692,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `email_design:read` scope; `required` names it. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "description": "The key does not carry the `email_design:read` scope; `required` names it. `role_access_closed`: an owner or admin closed `templates` for the role of the credential. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
             "content": {
               "application/json": {
                 "schema": {
@@ -60721,6 +60721,9 @@
         "tags": [
           "Email design",
           "Public API"
+        ],
+        "x-iris-role-access": [
+          "templates"
         ],
         "x-iris-scope": "email_design:read",
         "x-member-access": "open"
@@ -60773,7 +60776,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `email_design:read` scope; `required` names it. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "description": "The key does not carry the `email_design:read` scope; `required` names it. `role_access_closed`: an owner or admin closed `templates` for the role of the credential. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
             "content": {
               "application/json": {
                 "schema": {
@@ -60812,6 +60815,9 @@
         "tags": [
           "Email design",
           "Public API"
+        ],
+        "x-iris-role-access": [
+          "templates"
         ],
         "x-iris-scope": "email_design:read",
         "x-member-access": "open"
@@ -60885,7 +60891,7 @@
             }
           },
           "403": {
-            "description": "The key does not carry the `email_design:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `media` power, across the whole business. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
+            "description": "The key does not carry the `email_design:write` scope; `required` names it. A member’s credential gets `insufficient_role`, except a manager holding the `media` power, across the whole business. `role_access_closed`: an owner or admin closed `templates` for the role of the credential. `two_factor_setup_required`: the business requires two-factor authentication, and the person behind the personal key or connected app has not set it up in time. They set it up in Iris. Only `me_get` and the MCP endpoint still answer.",
             "content": {
               "application/json": {
                 "schema": {
@@ -60946,6 +60952,9 @@
             }
           }
         },
+        "x-iris-role-access": [
+          "templates"
+        ],
         "x-iris-scope": "email_design:write",
         "x-manager-power": "media",
         "x-member-access": "deny"
