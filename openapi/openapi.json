@@ -83606,7 +83606,7 @@
           "actor_name": {
             "type": "string",
             "x-iris-untrusted-text": false,
-            "description": "Who made an owner or field change. Absent on other kinds, and when the change names no person."
+            "description": "Who made an owner or field change. An item that Ask Iris made reads `Iris by <person>`, on every kind. Absent when the item names no person."
           },
           "direction": {
             "type": "string",
