@@ -27730,7 +27730,7 @@
     },
     "/api/v1/sequences/{sequenceId}/webhook/rotate": {
       "post": {
-        "description": "Makes the secret another app sends to start a run of this Workflow, and answers it this one time: Iris\nkeeps it encrypted and shows only its last 4 characters after. A new secret stops the old one at once.\nThe first rotate lets the Workflow be turned on: `sequences_activate` answers 422 `webhook_secret_missing`\nbefore it. A Workflow that does not start from a webhook answers 409 `no_webhook_start`. A Workflow with a\n`deal_create` or `deal_move` step also needs the scope `work_records:write`, else 403 `insufficient_scope`, and\none with a `deal_close` step answers 403 `deal_step_not_allowed`.",
+        "description": "Makes the secret another app sends to start a run of this Workflow, and answers it this one time: Iris\nkeeps it encrypted and shows only its last 4 characters after. A new secret stops the old one at once.\nThe first rotate lets the Workflow be turned on: `sequences_activate` answers 422 `webhook_secret_missing`\nbefore it. A Workflow that does not start from a webhook answers 409 `no_webhook_start`. A Workflow with a\n`deal_create` or `deal_move` step also needs the scope `work_records:write`, else 403 `insufficient_scope`, and\none with a `deal_close` step answers 403 `deal_step_not_allowed`. For a Workflow that leads to a `deal_move` step\nthe caller needs the right to edit every deal, else the same 403.",
         "operationId": "sequences_rotate_webhook_secret",
         "parameters": [
           {
